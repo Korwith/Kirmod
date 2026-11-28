@@ -215,6 +215,13 @@ public class KirChunkBuilder
                 finally
                 {
                     lock.readLock().unlock();
+
+                    // Vec3 and AABB pools are per thread, and vanilla only resets the main and server
+                    // threads' pools each tick. Without this each worker's pool grows by every vector a
+                    // build takes (fluid flow, raytraces...) until the heap is full and the game spends
+                    // its time in full GCs. Nothing from the pools outlives a build.
+                    Vec3.getVec3Pool().clear();
+                    AxisAlignedBB.getAABBPool().cleanPool();
                 }
 
                 var1.cache = null;
