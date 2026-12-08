@@ -307,10 +307,32 @@ public class KirUtil
 
     private static void setStatic(Field field, Object value) throws Exception
     {
-        Field var2 = Field.class.getDeclaredField("modifiers");
-        var2.setAccessible(true);
-        var2.setInt(field, field.getModifiers() & ~Modifier.FINAL);
-        field.set((Object)null, value);
+        field.setAccessible(true);
+
+        if (!Modifier.isFinal(field.getModifiers()) || field.getType().isPrimitive())
+        {
+            if (Modifier.isFinal(field.getModifiers()))
+            {
+                Field var2 = Field.class.getDeclaredField("modifiers");
+                var2.setAccessible(true);
+                var2.setInt(field, field.getModifiers() & ~Modifier.FINAL);
+            }
+
+            field.set((Object)null, value);
+            return;
+        }
+
+        // A static final field: Field.set refuses it once the field has been read through reflection (as
+        // setStaticFieldHolding does to find it), because the read caches a read-only accessor that clearing FINAL
+        // afterwards doesn't replace. Unsafe writes the field itself. Looked up by reflection, so nothing links
+        // against sun.misc at compile time.
+        Class var3 = Class.forName("sun.misc.Unsafe");
+        Field var4 = var3.getDeclaredField("theUnsafe");
+        var4.setAccessible(true);
+        Object var5 = var4.get((Object)null);
+        Object var6 = var3.getMethod("staticFieldBase", new Class[] {Field.class}).invoke(var5, new Object[] {field});
+        Object var7 = var3.getMethod("staticFieldOffset", new Class[] {Field.class}).invoke(var5, new Object[] {field});
+        var3.getMethod("putObjectVolatile", new Class[] {Object.class, Long.TYPE, Object.class}).invoke(var5, new Object[] {var6, var7, value});
     }
 
     /** Reads an int field found with findField, or returns fallback. */

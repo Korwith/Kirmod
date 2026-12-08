@@ -3,6 +3,10 @@ package net.minecraft.src;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.ImageObserver;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -20,6 +24,10 @@ import net.minecraft.client.Minecraft;
  * is stitched (startup, a texture pack change) init() gets the icon's place in the atlas and draws the image
  * there, scaled to the pack's tile size; update() redraws it when a module is switched, so a change shows
  * straight away like before 1.5, and puts the pack's own image back when the module is switched off.
+ *
+ * Forge's ModLoader has no addCustomAnimationLogic: there the icons go to TextureMap.setTextureEntry (Forge's)
+ * from a TextureStitchEvent.Pre listener, as the map forgets its icons at the start of every stitch. Forge's
+ * classes are only reached by reflection, so the mod builds against ModLoader alone.
  */
 public class KirIconOverride extends TextureStitched
 {
@@ -44,6 +52,12 @@ public class KirIconOverride extends TextureStitched
 
     private static final List all = new ArrayList();
     private static boolean installed;
+
+    /** TextureMap.textureType: 0 for terrain.png's map, 1 for items.png's. */
+    private static final Field TEXTURE_TYPE = KirUtil.findField(TextureMap.class, "textureType");
+
+    /** Whether the icons go to Forge's texture maps (TextureStitchEvent.Pre) rather than ModLoader. */
+    private static boolean forge;
 
     /** The terrain.png tile this icon is (for KirModuleTexture.getImage), or -1. */
     private final int tile;
@@ -73,6 +87,7 @@ public class KirIconOverride extends TextureStitched
         }
 
         installed = true;
+        forge = listenToForge();
 
         for (int var0 = 0; var0 < TILE_ICONS.length; var0 += 2)
         {
@@ -87,7 +102,104 @@ public class KirIconOverride extends TextureStitched
     private static void add(KirIconOverride icon)
     {
         all.add(icon);
-        ModLoader.addCustomAnimationLogic(icon.getIconName(), icon);
+
+        if (!forge)
+        {
+            ModLoader.addCustomAnimationLogic(icon.getIconName(), icon);
+        }
+    }
+
+    /**
+     * Under Forge, listens for TextureStitchEvent.Pre to hand the icons to each map as it stitches; true if it
+     * does. False without Forge (ModLoader's addCustomAnimationLogic is there instead).
+     */
+    private static boolean listenToForge()
+    {
+        final Class var0;
+
+        try
+        {
+            var0 = Class.forName("net.minecraftforge.client.event.TextureStitchEvent$Pre");
+        }
+        catch (ClassNotFoundException var9)
+        {
+            return false;
+        }
+
+        try
+        {
+            Class var1 = Class.forName("net.minecraftforge.event.EventBus");
+            Class var2 = Class.forName("net.minecraftforge.event.IEventListener");
+            Class var3 = Class.forName("net.minecraftforge.event.EventPriority");
+            Object var4 = Class.forName("net.minecraftforge.common.MinecraftForge").getField("EVENT_BUS").get((Object)null);
+            Field var5 = var1.getDeclaredField("busID");
+            var5.setAccessible(true);
+            final Field var6 = var0.getField("map");
+            final Method var7 = TextureMap.class.getMethod("setTextureEntry", new Class[] {String.class, TextureStitched.class});
+
+            // The Pre event's listener list, from an event made only to reach it (EventBus.register would need
+            // a method annotated with Forge's ForgeSubscribe).
+            Object var8 = var0.getConstructor(new Class[] {TextureMap.class}).newInstance(new Object[] {null});
+            Object var10 = var0.getMethod("getListenerList", new Class[0]).invoke(var8, new Object[0]);
+            Object var11 = Proxy.newProxyInstance(var2.getClassLoader(), new Class[] {var2}, new InvocationHandler()
+            {
+                public Object invoke(Object proxy, Method method, Object[] args) throws Throwable
+                {
+                    if (method.getDeclaringClass() == Object.class)
+                    {
+                        String name = method.getName();
+                        return name.equals("equals") ? Boolean.valueOf(proxy == args[0])
+                            : name.equals("hashCode") ? Integer.valueOf(System.identityHashCode(proxy))
+                            : "KirIconOverride's TextureStitchEvent.Pre listener";
+                    }
+
+                    if (var0.isInstance(args[0]))
+                    {
+                        stitching((TextureMap)var6.get(args[0]), var7);
+                    }
+
+                    return null;
+                }
+            });
+            var10.getClass().getMethod("register", new Class[] {Integer.TYPE, var3, var2})
+                .invoke(var10, new Object[] {Integer.valueOf(var5.getInt(var4)), Enum.valueOf(var3, "NORMAL"), var11});
+            return true;
+        }
+        catch (Throwable var12)
+        {
+            // Kirmod's images just aren't drawn into the icons; everything else works.
+            KirUtil.log("Could not listen for Forge's texture stitching", var12);
+            return true;
+        }
+    }
+
+    /** Forge: a texture map is about to stitch; hands it the icons that are its own (the emerald item's map is items.png). */
+    private static void stitching(TextureMap map, Method setTextureEntry)
+    {
+        if (map == null)
+        {
+            return;
+        }
+
+        boolean var2 = KirUtil.getInt(TEXTURE_TYPE, map, 0) == 1;
+        Iterator var3 = all.iterator();
+
+        while (var3.hasNext())
+        {
+            KirIconOverride var4 = (KirIconOverride)var3.next();
+
+            if (var4.getIconName().equals(EMERALD_ITEM) == var2)
+            {
+                try
+                {
+                    setTextureEntry.invoke(map, new Object[] {var4.getIconName(), var4});
+                }
+                catch (Throwable var6)
+                {
+                    KirUtil.log("Could not hand " + var4.getIconName() + " to Forge's texture map", var6);
+                }
+            }
+        }
     }
 
     /** The image to draw into this icon right now, or null for the pack's own. */
