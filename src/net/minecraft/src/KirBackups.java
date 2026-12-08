@@ -280,7 +280,7 @@ public class KirBackups
     public static IntegratedServer getServer(Minecraft mc)
     {
         IntegratedServer var1 = mc.getIntegratedServer();
-        return var1 != null && mc.theWorld != null && var1.theWorldServer != null && var1.isServerRunning() ? var1 : null;
+        return var1 != null && mc.theWorld != null && KirCompat.worldServers(var1) != null && var1.isServerRunning() ? var1 : null;
     }
 
     /** Why "Backup Now" can't be used right now, or null if it can. */
@@ -447,7 +447,7 @@ public class KirBackups
             }
 
             pendingServer = null;
-            var2 = var1.theWorldServer;
+            var2 = KirCompat.worldServers(var1);
             savedFlags = new boolean[var2.length];
 
             try

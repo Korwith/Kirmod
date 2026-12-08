@@ -109,12 +109,12 @@ public class KirMusic
     /** Music Frequency's delay range in ticks [min, max) for each of its values. */
     private static final int[][] DELAYS = {{24000, 48000}, {12000, 24000}, {6000, 12000}, {0, 0}};
 
-    private static final Field fieldSndSystem = KirUtil.findField(SoundManager.class, "sndSystem", "a");
-    private static final Field fieldLoaded = KirUtil.findField(SoundManager.class, "loaded", "g");
-    private static final Field fieldTicksBeforeMusic = KirUtil.findField(SoundManager.class, "ticksBeforeMusic", "i");
-    private static final Field fieldPoolMusic = KirUtil.findField(SoundManager.class, "soundPoolMusic", "d");
-    private static final Field fieldPoolStreaming = KirUtil.findField(SoundManager.class, "soundPoolStreaming", "c");
-    private static final Field fieldPoolEntries = KirUtil.findField(SoundPool.class, "allSoundPoolEntries", "e");
+    private static final Field fieldSndSystem = KirUtil.findField(SoundManager.class, "sndSystem");
+    private static final Field fieldLoaded = KirUtil.findField(SoundManager.class, "loaded");
+    private static final Field fieldTicksBeforeMusic = KirUtil.findField(SoundManager.class, "ticksBeforeMusic");
+    private static final Field fieldPoolMusic = KirUtil.findField(SoundManager.class, "soundPoolMusic");
+    private static final Field fieldPoolStreaming = KirUtil.findField(SoundManager.class, "soundPoolStreaming");
+    private static final Field fieldPoolEntries = KirUtil.findField(SoundPool.class, "allSoundPoolEntries");
 
     private static final Random rand = new Random();
 
@@ -492,9 +492,9 @@ public class KirMusic
 
     private static Soundtrack buildVanilla(Minecraft mc)
     {
-        Soundtrack var1 = new Soundtrack(VANILLA_ID, "Minecraft 1.3.2", KIND_VANILLA, null, "The game's own music and music discs");
+        Soundtrack var1 = new Soundtrack(VANILLA_ID, "Minecraft " + KirEdition.MC_VERSION, KIND_VANILLA, null, "The game's own music and music discs");
         var1.credits.add(C418_CREDIT);
-        var1.credits.add("The music and records that come with Minecraft 1.3.2.");
+        var1.credits.add("The music and records that come with Minecraft " + KirEdition.MC_VERSION + ".");
         List var2 = getPoolEntries(mc, fieldPoolMusic);
         ArrayList var3 = new ArrayList();
 

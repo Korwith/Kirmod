@@ -1,0 +1,3 @@
+# Paths of the build Minecraft 1.5.2 leaves out (see ci/layout.py).
+# The bundled texture packs are terrain.png atlases, which 1.5 does not read (KirEdition.TEXTURE_PACKS).
+resources/kirmod/texturepacks

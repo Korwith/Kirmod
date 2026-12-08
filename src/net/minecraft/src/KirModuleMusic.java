@@ -21,7 +21,7 @@ public class KirModuleMusic extends KirModule
     /** Delay range in ticks [min, max) for each value. */
     private static final int[][] DELAYS = new int[][] {{24000, 48000}, {12000, 24000}, {6000, 12000}, {0, 0}};
 
-    private static final Field fieldTicksBeforeMusic = KirUtil.findField(SoundManager.class, "ticksBeforeMusic", "i");
+    private static final Field fieldTicksBeforeMusic = KirUtil.findField(SoundManager.class, "ticksBeforeMusic");
 
     private final Random rand = new Random();
     private int lastMusicTicks = -1;

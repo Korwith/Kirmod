@@ -24,19 +24,19 @@ import java.util.List;
  */
 public class KirTessellator extends Tessellator
 {
-    static final Field fieldRawBuffer = KirUtil.findField(Tessellator.class, "rawBuffer", "h");
-    static final Field fieldVertexCount = KirUtil.findField(Tessellator.class, "vertexCount", "i");
-    static final Field fieldRawBufferIndex = KirUtil.findField(Tessellator.class, "rawBufferIndex", "r");
-    static final Field fieldAddedVertices = KirUtil.findField(Tessellator.class, "addedVertices", "s");
-    static final Field fieldHasColor = KirUtil.findField(Tessellator.class, "hasColor", "n");
-    static final Field fieldHasTexture = KirUtil.findField(Tessellator.class, "hasTexture", "o");
-    static final Field fieldHasBrightness = KirUtil.findField(Tessellator.class, "hasBrightness", "p");
-    static final Field fieldHasNormals = KirUtil.findField(Tessellator.class, "hasNormals", "q");
-    static final Field fieldDrawMode = KirUtil.findField(Tessellator.class, "drawMode", "u");
-    static final Field fieldIsDrawing = KirUtil.findField(Tessellator.class, "isDrawing", "z");
-    static final Field fieldXOffset = KirUtil.findField(Tessellator.class, "xOffset", "v");
-    static final Field fieldYOffset = KirUtil.findField(Tessellator.class, "yOffset", "w");
-    static final Field fieldZOffset = KirUtil.findField(Tessellator.class, "zOffset", "x");
+    static final Field fieldRawBuffer = KirUtil.findField(Tessellator.class, "rawBuffer");
+    static final Field fieldVertexCount = KirUtil.findField(Tessellator.class, "vertexCount");
+    static final Field fieldRawBufferIndex = KirUtil.findField(Tessellator.class, "rawBufferIndex");
+    static final Field fieldAddedVertices = KirUtil.findField(Tessellator.class, "addedVertices");
+    static final Field fieldHasColor = KirUtil.findField(Tessellator.class, "hasColor");
+    static final Field fieldHasTexture = KirUtil.findField(Tessellator.class, "hasTexture");
+    static final Field fieldHasBrightness = KirUtil.findField(Tessellator.class, "hasBrightness");
+    static final Field fieldHasNormals = KirUtil.findField(Tessellator.class, "hasNormals");
+    static final Field fieldDrawMode = KirUtil.findField(Tessellator.class, "drawMode");
+    static final Field fieldIsDrawing = KirUtil.findField(Tessellator.class, "isDrawing");
+    static final Field fieldXOffset = KirUtil.findField(Tessellator.class, "xOffset");
+    static final Field fieldYOffset = KirUtil.findField(Tessellator.class, "yOffset");
+    static final Field fieldZOffset = KirUtil.findField(Tessellator.class, "zOffset");
 
     /** Forge's growing buffer size; null without Forge. */
     private static final Field fieldRawBufferSize = quietField("rawBufferSize");
@@ -201,7 +201,7 @@ public class KirTessellator extends Tessellator
     {
         try
         {
-            Field var0 = KirUtil.findField(Tessellator.class, "instance", "a");
+            Field var0 = KirUtil.findField(Tessellator.class, "instance");
             return var0 != null && java.lang.reflect.Modifier.isFinal(var0.getModifiers());
         }
         catch (Exception var1)
@@ -226,33 +226,13 @@ public class KirTessellator extends Tessellator
             var1.proxy = true;
             var1.recording = false;
 
-            if (!KirUtil.setStaticField(Tessellator.class, var1, "instance", "a"))
+            if (!KirUtil.setStaticField(Tessellator.class, var1, "instance"))
             {
                 return false;
             }
 
             // Vanilla's WorldRenderer keeps its own copy of the reference.
-            try
-            {
-                WorldRenderer.class.getDeclaredField("tessellator");
-                KirUtil.setStaticField(WorldRenderer.class, var1, "tessellator");
-            }
-            catch (NoSuchFieldException var3)
-            {
-                try
-                {
-                    Field var4 = WorldRenderer.class.getDeclaredField("z");
-
-                    if (var4.getType() == Tessellator.class)
-                    {
-                        KirUtil.setStaticField(WorldRenderer.class, var1, "z");
-                    }
-                }
-                catch (NoSuchFieldException var5)
-                {
-                    ;
-                }
-            }
+            KirUtil.setStaticFieldHolding(WorldRenderer.class, var0, var1);
 
             return Tessellator.instance == var1;
         }

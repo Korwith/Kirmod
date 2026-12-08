@@ -25,10 +25,10 @@ import org.lwjgl.opengl.GL11;
  */
 public class KirRenderGlobal extends RenderGlobal
 {
-    private static final Field fieldStartupCounter = KirUtil.findField(RenderGlobal.class, "renderEntitiesStartupCounter", "G");
-    private static final Field fieldWorldRenderers = KirUtil.findField(RenderGlobal.class, "worldRenderers", "l");
-    private static final Field fieldSortedWorldRenderers = KirUtil.findField(RenderGlobal.class, "sortedWorldRenderers", "k");
-    private static final Field fieldWorldRenderersToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate", "j");
+    private static final Field fieldStartupCounter = KirUtil.findField(RenderGlobal.class, "renderEntitiesStartupCounter");
+    private static final Field fieldWorldRenderers = KirUtil.findField(RenderGlobal.class, "worldRenderers");
+    private static final Field fieldSortedWorldRenderers = KirUtil.findField(RenderGlobal.class, "sortedWorldRenderers");
+    private static final Field fieldWorldRenderersToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate");
 
     /** sun.misc.Unsafe and its allocateInstance(Class), which makes an object without a constructor. */
     private static Object unsafe;
@@ -463,7 +463,10 @@ public class KirRenderGlobal extends RenderGlobal
         {
             TileEntity var11 = (TileEntity)var10.next();
 
-            if (var11.getDistanceFrom(var6.playerX, var6.playerY, var6.playerZ) < var8)
+            // A tile entity vanilla draws further than 64 blocks (a beacon's beam) keeps its own distance if longer.
+            double var13 = KirCompat.renderDistanceSq(var11);
+
+            if (var11.getDistanceFrom(var6.playerX, var6.playerY, var6.playerZ) < (var13 > 4096.0D ? Math.max(var8, var13) : var8))
             {
                 int var12 = var7.getLightBrightnessForSkyBlocks(var11.xCoord, var11.yCoord, var11.zCoord, 0);
                 OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)(var12 % 65536), (float)(var12 / 65536));

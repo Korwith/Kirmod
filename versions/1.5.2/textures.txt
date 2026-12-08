@@ -1,0 +1,16 @@
+# Images exported as 1.5 block icons by ci/layout.py: "blocks" or "items", then an image or folder under resources/.
+# kirmod/festive/chest_top.png becomes textures/blocks/kirmod_festive_chest_top.png, the icon kirmod_festive_chest_top.
+blocks kirmod/chest_top.png
+blocks kirmod/chest_side.png
+blocks kirmod/chest_front.png
+blocks kirmod/chest_double_front_left.png
+blocks kirmod/chest_double_front_right.png
+blocks kirmod/chest_double_back_left.png
+blocks kirmod/chest_double_back_right.png
+blocks kirmod/enderchest_top.png
+blocks kirmod/enderchest_side.png
+blocks kirmod/enderchest_front.png
+blocks kirmod/sticky_piston_side.png
+blocks kirmod/festive
+blocks kirmod/storage
+blocks kirmod/ruby

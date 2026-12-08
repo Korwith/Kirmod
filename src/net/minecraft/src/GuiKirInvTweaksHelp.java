@@ -17,8 +17,8 @@ public class GuiKirInvTweaksHelp extends GuiScreen
 
     public void initGui()
     {
-        this.controlList.clear();
-        this.controlList.add(new GuiButton(0, this.width / 2 - 100, Math.min(this.height - 28, this.height / 6 + 168), "Done"));
+        KirCompat.buttons(this).clear();
+        KirCompat.buttons(this).add(new GuiButton(0, this.width / 2 - 100, Math.min(this.height - 28, this.height / 6 + 168), "Done"));
     }
 
     protected void actionPerformed(GuiButton button)

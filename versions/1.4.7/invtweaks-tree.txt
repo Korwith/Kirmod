@@ -1,0 +1,23 @@
+# Items and blocks added in Minecraft 1.4, for Inventory Tweaks' default tree (resources/kirmod/invtweaks/DefaultTree.dat).
+# Each line: a category of the tree, then the element ci/layout.py adds as its last child.
+fence           <cobblestoneWall id="139" damage="0" />
+fence           <mossyCobblestoneWall id="139" damage="1" />
+mechanism       <woodenButton id="143" />
+mechanism       <commandBlock id="137" />
+utility         <anvil id="145" />
+utility         <beacon id="138" />
+utility         <enchantedBook id="403" />
+decoration      <itemFrame id="389" />
+decoration      <flowerPot id="390" />
+decoration      <skull id="397" />
+decoration      <fireworkRocket id="401" />
+decoration      <fireworkCharge id="402" />
+instrument      <emptyMap id="395" />
+vehicle         <carrotOnAStick id="398" />
+huntingResources <netherStar id="399" />
+edibleFood      <carrot id="391" />
+edibleFood      <potato id="392" />
+edibleFood      <bakedPotato id="393" />
+edibleFood      <goldenCarrot id="396" />
+edibleFood      <pumpkinPie id="400" />
+poisonedFood    <poisonousPotato id="394" />

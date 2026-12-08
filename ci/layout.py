@@ -1,0 +1,325 @@
+"""Lays out one Kirmod build for MCPCommit: a Minecraft version, regular or Lite.
+
+    python3 ci/layout.py 1.4.7            -> build/1.4.7/omnimcp.json
+    python3 ci/layout.py 1.4.7 --lite     -> build/1.4.7-lite/omnimcp.json
+    python3 ci/layout.py --list           -> the versions, one per line (CI's build matrix)
+
+Kirmod's sources are shared by every version. The build folder gets:
+
+- src/: src/, then each folder listed in versions/<version>/layers.txt (code several versions share, such
+  as layers/atlas-textures/ for the versions before 1.5), then versions/<version>/: the src/ of each laid
+  over the last. A file replaces the one of the same path before it, or adds one (each version has its
+  own KirCompat and its own copies of the vanilla subclasses that differ). Paths in
+  versions/<version>/remove.txt are left out.
+- src/net/minecraft/src/KirNames.java, generated: the Minecraft version, and the obfuscated name of every
+  vanilla field and method Kirmod looks up by reflection (KirUtil.findField(RenderGlobal.class,
+  "worldRenderers") and the like), from versions/<version>/mappings.tsv.gz. A name that the version
+  doesn't have fails the layout, and so the CI build, instead of quietly turning a feature off in game.
+- resources/: resources/ with the layers' and the version's resources/ laid over it the same way, minus
+  remove.txt's paths, plus versions/<version>/textures.txt's images under new names (1.5's block textures),
+  the items of versions/<version>/invtweaks-tree.txt added to Inventory Tweaks' default tree.
+- omnimcp.json: versions/<version>/omnimcp.json, with its paths pointed at the above.
+
+With --lite, KirEdition.LITE is true, and the Texture Packs, Skin Packs and Capes screens and their
+bundled packs are left out (see KirEdition).
+"""
+import argparse
+import gzip
+import json
+import os
+import re
+import shutil
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VERSIONS = os.path.join(ROOT, 'versions')
+JAVA_DIR = os.path.join('net', 'minecraft', 'src')
+
+LITE_EXCLUDE = ['net/minecraft/src/GuiKirmodTexturePacks', 'net/minecraft/src/GuiKirmodSkins',
+                'net/minecraft/src/GuiKirmodCapes']
+LITE_REMOVE = ['resources/kirmod/texturepacks', 'resources/kirmod/skins', 'resources/kirmod/capes']
+
+# Calls whose string argument is the MCP name of a vanilla member: (regex, kind). Group 1 is the class,
+# group 2 the name.
+CALLS = [
+    (r'\b(?:findField|fieldNames|findOptionalField)\(\s*(\w+)\.class\s*,\s*"(\w+)"', 'F'),
+    (r'\bsetStaticField\(\s*(\w+)\.class\s*,[^;]*?,\s*"(\w+)"\s*\)', 'F'),
+    (r'\b(?:findMethod|methodNames)\(\s*(\w+)\.class\s*,\s*"(\w+)"', 'M'),
+    (r'\bfindSuper\(\s*(\w+)\.class\s*,\s*new Class\[\]\s*\{[^}]*\}\s*,\s*"(\w+)"', 'M'),
+]
+# The same calls with anything but a class literal and a string literal: the name can't be checked. A helper
+# that hands on its own (owner, name) is fine: its callers are checked.
+UNCHECKABLE = re.compile(r'\b(findField|fieldNames|findOptionalField|findMethod|methodNames|findSuper|setStaticField)'
+                         r'\((?!\s*(?:Class|String)\b)(?!\s*owner\s*,\s*name\b)(?!\s*\w+\.class\s*,[^;]*?"\w+")')
+
+
+def fail(msg):
+    sys.exit('layout: ' + msg)
+
+
+def versions():
+    return sorted(v for v in os.listdir(VERSIONS) if os.path.isfile(os.path.join(VERSIONS, v, 'omnimcp.json')))
+
+
+def overlay(src, dest):
+    """Copies src's files into dest, replacing what is there."""
+    if not os.path.isdir(src):
+        return []
+    added = []
+    for base, _, files in os.walk(src):
+        for name in files:
+            rel = os.path.relpath(os.path.join(base, name), src)
+            os.makedirs(os.path.join(dest, os.path.dirname(rel)), exist_ok=True)
+            shutil.copy2(os.path.join(base, name), os.path.join(dest, rel))
+            added.append(rel)
+    return added
+
+
+def remove(out, paths):
+    for rel in paths:
+        path = os.path.join(out, rel)
+        if os.path.isdir(path):
+            shutil.rmtree(path)
+        elif os.path.isfile(path):
+            os.remove(path)
+        else:
+            fail('remove: %s is not in the build' % rel)
+
+
+def read_list(path):
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding='utf-8') as fh:
+        return [l.strip() for l in fh if l.strip() and not l.lstrip().startswith('#')]
+
+
+def load_mappings(version):
+    """
+    classes: MCP name -> obfuscated; fields and methods: (class, name) -> names to try at runtime besides the
+    one asked for: the obfuscated name(s), then the member's other names in this version (a searge name's MCP
+    name and the other way round), so a lookup also works in a deobfuscated MCP run.
+    """
+    classes, members, aliases = {}, {}, {}
+    with gzip.open(os.path.join(VERSIONS, version, 'mappings.tsv.gz'), 'rt', encoding='utf-8') as fh:
+        for line in fh:
+            kind, cls, name, desc, obf = line.rstrip('\n').split('\t')
+            if kind == 'C':
+                classes[cls] = obf
+                continue
+            names = members.setdefault((kind, cls, name), [])
+            if obf not in names:
+                names.append(obf)
+            aliases.setdefault((kind, cls, obf), set()).add(name)
+    fields, methods = {}, {}
+    for (kind, cls, name), obfs in members.items():
+        others = sorted(set().union(*[aliases[(kind, cls, o)] for o in obfs]) - {name})
+        (fields if kind == 'F' else methods)[(cls, name)] = obfs + others
+    return classes, fields, methods
+
+
+TREE = os.path.join('resources', 'kirmod', 'invtweaks', 'DefaultTree.dat')
+
+
+def add_tree_items(version, out):
+    """Adds the items of versions/<version>/invtweaks-tree.txt to Inventory Tweaks' default tree."""
+    additions = read_list(os.path.join(VERSIONS, version, 'invtweaks-tree.txt'))
+    if not additions:
+        return 0
+    path = os.path.join(out, TREE)
+    with open(path, encoding='utf-8') as fh:
+        text = fh.read()
+    for line in additions:
+        category, element = line.split(None, 1)
+        end = text.find('</%s>' % category)
+        if end < 0:
+            fail('%s: the tree has no category <%s>' % (os.path.join('versions', version, 'invtweaks-tree.txt'), category))
+        start = text.rfind('\n', 0, end) + 1
+        indent = text[start:end]
+        text = text[:start] + indent + '  ' + element + '\n' + text[start:]
+    with open(path, 'w', encoding='utf-8') as fh:
+        fh.write(text)
+    return len(additions)
+
+
+def export_textures(version, out):
+    """
+    Copies images to where 1.5's texture maps load icons from: each line of versions/<version>/textures.txt
+    is "blocks" or "items" and an image or folder of images under resources/; kirmod/festive/chest_top.png
+    becomes textures/blocks/kirmod_festive_chest_top.png, the file of the icon "kirmod_festive_chest_top".
+    """
+    count = 0
+    for line in read_list(os.path.join(VERSIONS, version, 'textures.txt')):
+        kind, rel = line.split(None, 1)
+        if kind not in ('blocks', 'items'):
+            fail('textures.txt: "%s" is not blocks or items' % kind)
+        src = os.path.join(out, 'resources', rel)
+        if os.path.isdir(src):
+            files = [os.path.join(rel, f) for f in sorted(os.listdir(src)) if f.endswith('.png')]
+        elif os.path.isfile(src):
+            files = [rel]
+        else:
+            fail('textures.txt: resources/%s is not in the build' % rel)
+        for f in files:
+            name = os.path.splitext(f)[0].replace('\\', '/').replace('/', '_')
+            dest = os.path.join(out, 'resources', 'textures', kind, name + '.png')
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copy2(os.path.join(out, 'resources', f), dest)
+            count += 1
+    return count
+
+
+def java_string(s):
+    return '"%s"' % s.replace('\\', '\\\\').replace('"', '\\"')
+
+
+def java_array(items, per_line=6):
+    lines = []
+    for i in range(0, len(items), per_line):
+        lines.append('        ' + ', '.join(java_string(x) for x in items[i:i + per_line]) + ',')
+    return '\n'.join(lines)
+
+
+def make_names(version, src):
+    """Writes KirNames.java into src for the reflected names found in it; fails on unknown names."""
+    classes, fields, methods = load_mappings(version)
+    used_f, used_m, errors = {}, {}, []
+    for base, _, files in os.walk(src):
+        for name in sorted(files):
+            if not name.endswith('.java'):
+                continue
+            path = os.path.join(base, name)
+            with open(path, encoding='utf-8', errors='replace') as fh:
+                text = fh.read()
+            where = lambda pos: '%s:%d' % (os.path.relpath(path, src), text.count('\n', 0, pos) + 1)
+            for pattern, kind in CALLS:
+                for m in re.finditer(pattern, text):
+                    cls, member = m.group(1), m.group(2)
+                    if cls not in classes:
+                        continue  # not obfuscated: Kirmod's, ModLoader's, a library's
+                    table, used = (fields, used_f) if kind == 'F' else (methods, used_m)
+                    if (cls, member) not in table:
+                        errors.append('%s: Minecraft %s has no %s %s.%s'
+                                      % (where(m.start()), version, 'field' if kind == 'F' else 'method', cls, member))
+                    else:
+                        used[(cls, member)] = table[(cls, member)]
+            if name != 'KirUtil.java':
+                for m in UNCHECKABLE.finditer(text):
+                    errors.append('%s: %s( needs a class literal and the member\'s MCP name as a string literal'
+                                  % (where(m.start()), m.group(1)))
+    if errors:
+        fail('reflected names that do not resolve:\n  ' + '\n  '.join(errors))
+
+    owners = sorted({cls for cls, _ in list(used_f) + list(used_m)})
+    class_pairs, field_pairs, method_pairs = [], [], []
+    for cls in owners:
+        class_pairs += [classes[cls], cls]
+    for (cls, member), names in sorted(used_f.items()):
+        field_pairs += ['%s.%s' % (cls, member), ' '.join(names)]
+    for (cls, member), obfs in sorted(used_m.items()):
+        method_pairs += ['%s.%s' % (cls, member), ' '.join(obfs)]
+
+    out = os.path.join(src, JAVA_DIR, 'KirNames.java')
+    with open(out, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('''package net.minecraft.src;
+
+/**
+ * Generated by ci/layout.py from versions/%(v)s/mappings.tsv.gz: do not edit. The Minecraft version of this
+ * build, and the obfuscated names of the vanilla classes, fields and methods Kirmod looks up by reflection
+ * (pairs: the name Kirmod's code uses, then the names to try besides it, separated by spaces: the obfuscated
+ * name, or a method's overloads, then the member's other MCP name in this version). See KirUtil.findField.
+ */
+final class KirNames
+{
+    static final String MC_VERSION = %(vq)s;
+
+    static final String[] CLASSES = new String[] {
+%(c)s
+    };
+
+    static final String[] FIELDS = new String[] {
+%(f)s
+    };
+
+    static final String[] METHODS = new String[] {
+%(m)s
+    };
+
+    private KirNames()
+    {
+    }
+}
+''' % {'v': version, 'vq': java_string(version), 'c': java_array(class_pairs), 'f': java_array(field_pairs, 4),
+       'm': java_array(method_pairs, 4)})
+    return len(used_f), len(used_m)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('version', nargs='?')
+    ap.add_argument('--lite', action='store_true', help='lay out Kirmod Lite')
+    ap.add_argument('--out', help='build folder (default build/<version>[-lite])')
+    ap.add_argument('--list', action='store_true', help='print the versions and exit')
+    args = ap.parse_args()
+    if args.list:
+        print('\n'.join(versions()))
+        return
+    if args.version not in versions():
+        fail('no versions/%s/omnimcp.json; versions: %s' % (args.version, ', '.join(versions())))
+
+    vdir = os.path.join(VERSIONS, args.version)
+    out = os.path.abspath(args.out or os.path.join(ROOT, 'build', args.version + ('-lite' if args.lite else '')))
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    os.makedirs(out)
+
+    shutil.copytree(os.path.join(ROOT, 'src'), os.path.join(out, 'src'))
+    shutil.copytree(os.path.join(ROOT, 'resources'), os.path.join(out, 'resources'))
+    for layer in read_list(os.path.join(vdir, 'layers.txt')) + [os.path.relpath(vdir, ROOT)]:
+        if not os.path.isdir(os.path.join(ROOT, layer)):
+            fail('versions/%s/layers.txt: no folder %s' % (args.version, layer))
+        overlay(os.path.join(ROOT, layer, 'src'), os.path.join(out, 'src'))
+        overlay(os.path.join(ROOT, layer, 'resources'), os.path.join(out, 'resources'))
+    remove(out, read_list(os.path.join(vdir, 'remove.txt')))
+
+    cfg_path = os.path.join(vdir, 'omnimcp.json')
+    with open(cfg_path, encoding='utf-8') as fh:
+        cfg = json.load(fh)
+
+    if args.lite:
+        edition = os.path.join(out, 'src', JAVA_DIR, 'KirEdition.java')
+        with open(edition, encoding='utf-8') as fh:
+            text = fh.read()
+        lite = text.replace('public static final boolean LITE = false;', 'public static final boolean LITE = true;')
+        if lite == text:
+            fail('could not set KirEdition.LITE')
+        with open(edition, 'w', encoding='utf-8') as fh:
+            fh.write(lite)
+        remove(out, [p for p in LITE_REMOVE if os.path.exists(os.path.join(out, p))])
+        cfg['exclude'] = list(cfg.get('exclude') or []) + LITE_EXCLUDE
+        cfg['filename'] = cfg.get('filename', '{name}-{version}.zip').replace('{name}', '{name}-Lite')
+
+    nf, nm = make_names(args.version, os.path.join(out, 'src'))
+    add_tree_items(args.version, out)
+    export_textures(args.version, out)
+
+    def rel(path):
+        """A path of versions/<version>/omnimcp.json, relative to the build's config."""
+        return os.path.relpath(os.path.join(vdir, path), out)
+
+    for key in ('libraries', 'patches'):
+        if key in cfg:
+            cfg[key] = {side: [rel(p) for p in v] if isinstance(v, list) else rel(v) for side, v in cfg[key].items()}
+    if 'jar_mods' in cfg:
+        cfg['jar_mods'] = {side: [rel(i) if isinstance(i, str) else i for i in items]
+                           for side, items in cfg['jar_mods'].items()}
+    cfg['sources'] = {'client': 'src'}
+    cfg['resources'] = {'client': 'resources'}
+    with open(os.path.join(out, 'omnimcp.json'), 'w', encoding='utf-8') as fh:
+        json.dump(cfg, fh, indent=2)
+        fh.write('\n')
+    print('Kirmod%s for %s laid out in %s (%d reflected fields, %d methods)'
+          % (' Lite' if args.lite else '', args.version, os.path.relpath(out, ROOT), nf, nm))
+
+
+if __name__ == '__main__':
+    main()

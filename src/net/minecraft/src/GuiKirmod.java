@@ -322,7 +322,12 @@ public class GuiKirmod extends GuiScreen
 
         if (!KirEdition.LITE)
         {
-            var10 += this.getFlatButtonWidth("Capes...") + this.getFlatButtonWidth("Skin Packs...") + this.getFlatButtonWidth("Texture Packs...");
+            var10 += this.getFlatButtonWidth("Capes...") + this.getFlatButtonWidth("Skin Packs...");
+        }
+
+        if (KirEdition.TEXTURE_PACKS)
+        {
+            var10 += this.getFlatButtonWidth("Texture Packs...");
         }
 
         int var11 = this.width - 2 * MARGIN;
@@ -361,6 +366,10 @@ public class GuiKirmod extends GuiScreen
         {
             var1 = this.addFlatButton(CAPES_ID, var1 - 2, MARGIN, "Capes...", 0);
             var1 = this.addFlatButton(SKINS_ID, var1 - 2, MARGIN, "Skin Packs...", 0);
+        }
+
+        if (KirEdition.TEXTURE_PACKS)
+        {
             var1 = this.addFlatButton(TEXTURE_PACKS_ID, var1 - 2, MARGIN, "Texture Packs...", 0);
         }
 
@@ -596,7 +605,7 @@ public class GuiKirmod extends GuiScreen
     private int addFlatButton(int id, int right, int y, String text, int width)
     {
         int var6 = width > 0 ? width : this.getFlatButtonWidth(text);
-        this.controlList.add(new FlatButton(id, right - var6, y, var6, HEADER_H, text));
+        KirCompat.buttons(this).add(new FlatButton(id, right - var6, y, var6, HEADER_H, text));
         return right - var6;
     }
 
@@ -1189,9 +1198,9 @@ public class GuiKirmod extends GuiScreen
         {
             case TEXTURE_PACKS_ID:
                 // Picking a pack there reloads the textures (KirTexturePacks.select()).
-                if (!KirEdition.LITE)
+                if (KirEdition.TEXTURE_PACKS)
                 {
-                    this.mc.displayGuiScreen(new GuiKirmodTexturePacks(this));
+                    KirTexturePacks.openScreen(this.mc, this);
                 }
 
                 break;
@@ -1644,9 +1653,9 @@ public class GuiKirmod extends GuiScreen
         {
             int var4 = Integer.MAX_VALUE;
 
-            for (int var5 = 0; var5 < this.controlList.size(); ++var5)
+            for (int var5 = 0; var5 < KirCompat.buttons(this).size(); ++var5)
             {
-                GuiButton var6 = (GuiButton)this.controlList.get(var5);
+                GuiButton var6 = (GuiButton)KirCompat.buttons(this).get(var5);
 
                 if (var6.id == RESET_ID)
                 {
@@ -2230,9 +2239,9 @@ public class GuiKirmod extends GuiScreen
         }
         else
         {
-            for (int var7 = 0; var7 < this.controlList.size(); ++var7)
+            for (int var7 = 0; var7 < KirCompat.buttons(this).size(); ++var7)
             {
-                GuiButton var8 = (GuiButton)this.controlList.get(var7);
+                GuiButton var8 = (GuiButton)KirCompat.buttons(this).get(var7);
 
                 if (mouseX >= var8.xPosition && mouseY >= var8.yPosition && mouseX < var8.xPosition + ((FlatButton)var8).getWidth() && mouseY < var8.yPosition + HEADER_H)
                 {

@@ -238,7 +238,7 @@ public class KirInvTweaksShortcuts
 
                 if (stack != null)
                 {
-                    ordered.add(Integer.valueOf(stack.itemID == Item.potion.shiftedIndex ? KirInvTweaksContainer.BREWING_BOTTLES : KirInvTweaksContainer.BREWING_INGREDIENT));
+                    ordered.add(Integer.valueOf(stack.itemID == KirCompat.itemID(Item.potion) ? KirInvTweaksContainer.BREWING_BOTTLES : KirInvTweaksContainer.BREWING_INGREDIENT));
                 }
             }
             else if (container.hasSection(KirInvTweaksContainer.ENCHANTMENT))

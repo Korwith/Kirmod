@@ -102,7 +102,7 @@ public class GuiKirmodBackups extends GuiScreen
         this.worldsRight = this.left + Math.max(110, Math.min(160, var1 * 3 / 10));
         this.backupsLeft = this.worldsRight + 4;
 
-        this.controlList.clear();
+        KirCompat.buttons(this).clear();
         // Header: Open Folder and the close button on the right.
         int var3 = this.addButton(CLOSE_ID, this.right, MARGIN, "x", HEADER_H);
         this.addButton(FOLDER_ID, var3 - 2, MARGIN, "Open Folder", 0);
@@ -112,7 +112,7 @@ public class GuiKirmodBackups extends GuiScreen
         var4 = this.addButton(DELETE_ID, var4 - 2, var2, "Delete", 0);
         this.addButton(RESTORE_ID, var4 - 2, var2, "Restore as Copy", 0);
         int var5 = this.getButtonWidth("Backup Now");
-        this.controlList.add(new GuiKirmod.FlatButton(BACKUP_ID, this.left, var2, var5, BUTTON_H, "Backup Now"));
+        KirCompat.buttons(this).add(new GuiKirmod.FlatButton(BACKUP_ID, this.left, var2, var5, BUTTON_H, "Backup Now"));
 
         this.reload();
         this.updateButtons();
@@ -127,7 +127,7 @@ public class GuiKirmodBackups extends GuiScreen
     private int addButton(int id, int right, int y, String text, int width)
     {
         int var6 = width > 0 ? width : this.getButtonWidth(text);
-        this.controlList.add(new GuiKirmod.FlatButton(id, right - var6, y, var6, HEADER_H, text));
+        KirCompat.buttons(this).add(new GuiKirmod.FlatButton(id, right - var6, y, var6, HEADER_H, text));
         return right - var6;
     }
 
@@ -191,9 +191,9 @@ public class GuiKirmodBackups extends GuiScreen
 
     private void updateButtons()
     {
-        for (int var1 = 0; var1 < this.controlList.size(); ++var1)
+        for (int var1 = 0; var1 < KirCompat.buttons(this).size(); ++var1)
         {
-            GuiButton var2 = (GuiButton)this.controlList.get(var1);
+            GuiButton var2 = (GuiButton)KirCompat.buttons(this).get(var1);
 
             if (var2.id == RESTORE_ID || var2.id == DELETE_ID)
             {
@@ -460,9 +460,9 @@ public class GuiKirmodBackups extends GuiScreen
     {
         int var1 = this.right;
 
-        for (int var2 = 0; var2 < this.controlList.size(); ++var2)
+        for (int var2 = 0; var2 < KirCompat.buttons(this).size(); ++var2)
         {
-            GuiButton var3 = (GuiButton)this.controlList.get(var2);
+            GuiButton var3 = (GuiButton)KirCompat.buttons(this).get(var2);
 
             if (var3.yPosition == MARGIN)
             {

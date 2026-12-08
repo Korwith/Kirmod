@@ -117,7 +117,7 @@ public class KirInventoryDrag
 
         EntityPlayer var1 = mc.thePlayer;
 
-        if (!(mc.currentScreen instanceof GuiContainer) || var1 == null || var1.craftingInventory != container || var1.inventory.getItemStack() == null)
+        if (!(mc.currentScreen instanceof GuiContainer) || var1 == null || KirCompat.openContainer(var1) != container || var1.inventory.getItemStack() == null)
         {
             cancel();
             return;

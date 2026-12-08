@@ -10,6 +10,10 @@ import java.util.Map;
  * The furnace blocks are swapped for subclasses whose tile entity is a KirFurnace, and the "Furnace"
  * tile entity name is pointed at KirFurnace so furnaces already in a world load as one too. The result
  * of a batch is exactly the same as running the normal furnace update that many times, fuel included.
+ *
+ * From 1.5 hoppers fill and empty furnaces through TileEntityFurnace's sided inventory, which KirFurnace
+ * keeps as it is: a batch reads the slots afresh, so an item a hopper puts in is smelted from the next batch
+ * (at most 3 ticks later), and every smelted item calls onInventoryChanged, which updates comparators.
  */
 public class KirModuleFurnaces extends KirModule
 {
@@ -18,9 +22,9 @@ public class KirModuleFurnaces extends KirModule
     /** Tick interval (and progress multiplier) for each value. */
     private static final int[] INTERVALS = new int[] {1, 2, 4};
 
-    private static final Field fieldTileNameToClass = KirUtil.findField(TileEntity.class, "nameToClassMap", "a");
-    private static final Field fieldTileClassToName = KirUtil.findField(TileEntity.class, "classToNameMap", "b");
-    private static final Method methodCanSmelt = KirUtil.findMethod(TileEntityFurnace.class, "canSmelt", "r");
+    private static final Field fieldTileNameToClass = KirUtil.findField(TileEntity.class, "nameToClassMap");
+    private static final Field fieldTileClassToName = KirUtil.findField(TileEntity.class, "classToNameMap");
+    private static final Method methodCanSmelt = KirUtil.findMethod(TileEntityFurnace.class, "canSmelt");
 
     private boolean available = false;
 
@@ -70,8 +74,8 @@ public class KirModuleFurnaces extends KirModule
 
         try
         {
-            boolean var1 = KirUtil.replaceBlock(Block.stoneOvenIdle, new KirBlockFurnace(Block.stoneOvenIdle.blockID, false), "stoneOvenIdle", "aB");
-            boolean var2 = KirUtil.replaceBlock(Block.stoneOvenActive, new KirBlockFurnace(Block.stoneOvenActive.blockID, true), "stoneOvenActive", "aC");
+            boolean var1 = KirUtil.replaceBlock(KirCompat.furnaceIdle(), new KirBlockFurnace(KirCompat.furnaceIdle().blockID, false));
+            boolean var2 = KirUtil.replaceBlock(KirCompat.furnaceBurning(), new KirBlockFurnace(KirCompat.furnaceBurning().blockID, true));
 
             if (var1 && var2)
             {

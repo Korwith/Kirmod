@@ -26,8 +26,8 @@ public class KirModuleRenderCrashGuard extends KirModule
 {
     private static final String[] VALUES = new String[] {"Off", "On"};
 
-    private static final Field fieldRenderMap = KirUtil.findField(RenderManager.class, "entityRenderMap", "o");
-    private static final Field fieldIsDrawing = KirUtil.findField(Tessellator.class, "isDrawing", "z");
+    private static final Field fieldRenderMap = KirUtil.findField(RenderManager.class, "entityRenderMap");
+    private static final Field fieldIsDrawing = KirUtil.findField(Tessellator.class, "isDrawing");
 
     private static long lastLog = 0L;
     private static final Set reported = new HashSet();

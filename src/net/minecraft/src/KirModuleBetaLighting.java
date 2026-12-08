@@ -42,7 +42,7 @@ public class KirModuleBetaLighting extends KirModule
     /** Lightmap coordinates that Beta's lightmap maps to full brightness (sky 15, block 15). */
     static final int FULL_BRIGHTNESS = 15 << 20 | 15 << 4;
 
-    private static final Field fieldLightmapTexture = KirUtil.findField(EntityRenderer.class, "lightmapTexture", "d");
+    private static final Field fieldLightmapTexture = KirUtil.findField(EntityRenderer.class, "lightmapTexture");
 
     /** Brightness of each light level in the current dimension, by Beta's formula. */
     private final float[] table = new float[16];
@@ -75,7 +75,7 @@ public class KirModuleBetaLighting extends KirModule
     {
         return new String[] {
             "Lights the world the way Beta 1.7.3 did.",
-            describeValue("Off", "1.3.2 lighting: orange flickering torch light, blue nights, a smooth sunset."),
+            describeValue("Off", KirEdition.MC_VERSION + " lighting: orange flickering torch light, blue nights, a smooth sunset."),
             describeValue("On", "Beta lighting: grey light with no flicker, nights darken in steps, darker smooth lighting corners."),
             note("Only the look changes: light levels, mob spawning and crop growth are the same either way. The Brightness slider has no effect while it is on (Beta had none). The End (unless End Overworld Sky is on) and Fullbright stay as they are.")
         };
@@ -121,7 +121,7 @@ public class KirModuleBetaLighting extends KirModule
             KirRenderGlobal.install(mc);
         }
 
-        boolean var4 = var2 && var3 != null && mc.renderGlobal instanceof KirRenderGlobal && var3.provider.worldType != 1 && !isFullbright();
+        boolean var4 = var2 && var3 != null && mc.renderGlobal instanceof KirRenderGlobal && KirCompat.dimension(var3.provider) != 1 && !isFullbright();
         int var5 = this.skyDarkness;
 
         if (var4)
@@ -137,7 +137,7 @@ public class KirModuleBetaLighting extends KirModule
 
         boolean var6 = this.smoothActive;
         this.active = var4;
-        this.smoothActive = var4 && mc.gameSettings.ambientOcclusion;
+        this.smoothActive = var4 && KirCompat.smoothLighting(mc.gameSettings);
 
         if (mc.renderGlobal instanceof KirRenderGlobal)
         {

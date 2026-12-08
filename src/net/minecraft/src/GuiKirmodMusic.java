@@ -105,7 +105,7 @@ public class GuiKirmodMusic extends GuiScreen
     public void initGui()
     {
         Keyboard.enableRepeatEvents(true);
-        this.controlList.clear();
+        KirCompat.buttons(this).clear();
         int var1 = this.width >= 420 ? 130 : 104;
         this.previewLeft = 8;
         this.previewRight = this.previewLeft + var1;
@@ -113,17 +113,17 @@ public class GuiKirmodMusic extends GuiScreen
         this.listRight = this.width - 8;
         this.listTop = 32;
         this.listBottom = this.height - 32;
-        this.controlList.add(new GuiButton(FOLDER_ID, this.width / 2 - 154, this.height - 26, 150, 20, "Open Soundtracks Folder"));
-        this.controlList.add(new GuiButton(DONE_ID, this.width / 2 + 4, this.height - 26, 150, 20, StringTranslate.getInstance().translateKey("gui.done")));
+        KirCompat.buttons(this).add(new GuiButton(FOLDER_ID, this.width / 2 - 154, this.height - 26, 150, 20, "Open Soundtracks Folder"));
+        KirCompat.buttons(this).add(new GuiButton(DONE_ID, this.width / 2 + 4, this.height - 26, 150, 20, StringTranslate.getInstance().translateKey("gui.done")));
         int var2 = (var1 - 6) / 4;
         int var3 = this.previewLeft + (var1 - var2 * 4 - 6) / 2 + 1;
         int var4 = this.listBottom - 24;
         // The font has no media symbols, so the buttons are blank and drawIcons() draws them.
-        this.controlList.add(new GuiButton(PREV_ID, var3, var4, var2, 20, ""));
+        KirCompat.buttons(this).add(new GuiButton(PREV_ID, var3, var4, var2, 20, ""));
         this.playButton = new GuiButton(PLAY_ID, var3 + (var2 + 2), var4, var2, 20, "");
-        this.controlList.add(this.playButton);
-        this.controlList.add(new GuiButton(NEXT_ID, var3 + (var2 + 2) * 2, var4, var2, 20, ""));
-        this.controlList.add(new GuiButton(STOP_ID, var3 + (var2 + 2) * 3, var4, var2, 20, ""));
+        KirCompat.buttons(this).add(this.playButton);
+        KirCompat.buttons(this).add(new GuiButton(NEXT_ID, var3 + (var2 + 2) * 2, var4, var2, 20, ""));
+        KirCompat.buttons(this).add(new GuiButton(STOP_ID, var3 + (var2 + 2) * 3, var4, var2, 20, ""));
         KirMusic.refresh(this.mc, true);
         this.libraryStamp = KirMusic.getSoundtracks(this.mc).hashCode();
         this.build();
@@ -211,7 +211,7 @@ public class GuiKirmodMusic extends GuiScreen
         var2 += 8;
         var2 = this.addHeader("Credits", (String)null, var2);
         ArrayList var23 = new ArrayList();
-        var23.add("§f" + KirMusic.C418_CREDIT + "§7: Minecraft - Volume Alpha (2011), Minecraft - Volume Beta (2013), 0x10c (2012) and the music and music discs of Minecraft 1.3.2.");
+        var23.add("§f" + KirMusic.C418_CREDIT + "§7: Minecraft - Volume Alpha (2011), Minecraft - Volume Beta (2013), 0x10c (2012) and the music and music discs of Minecraft " + KirEdition.MC_VERSION + ".");
         ArrayList var24 = new ArrayList();
 
         if (var22 != null)
@@ -567,9 +567,9 @@ public class GuiKirmodMusic extends GuiScreen
         }
         else
         {
-            for (int var7 = 0; var7 < this.controlList.size(); ++var7)
+            for (int var7 = 0; var7 < KirCompat.buttons(this).size(); ++var7)
             {
-                GuiButton var8 = (GuiButton)this.controlList.get(var7);
+                GuiButton var8 = (GuiButton)KirCompat.buttons(this).get(var7);
 
                 if (var8.id >= PREV_ID && mouseX >= var8.xPosition && mouseY >= var8.yPosition && mouseX < var8.xPosition + var8.width && mouseY < var8.yPosition + 20)
                 {
@@ -585,9 +585,9 @@ public class GuiKirmodMusic extends GuiScreen
     /** Previous, play or pause, next and stop symbols on the transport buttons, in white pixels. */
     private void drawIcons(boolean playing)
     {
-        for (int var2 = 0; var2 < this.controlList.size(); ++var2)
+        for (int var2 = 0; var2 < KirCompat.buttons(this).size(); ++var2)
         {
-            GuiButton var3 = (GuiButton)this.controlList.get(var2);
+            GuiButton var3 = (GuiButton)KirCompat.buttons(this).get(var2);
 
             if (var3.id < PREV_ID)
             {
@@ -868,24 +868,20 @@ public class GuiKirmodMusic extends GuiScreen
 
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        int var6;
+        float[] var6;
 
         if (soundtrack.kind == KirMusic.KIND_ALL)
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.mc.renderEngine.getTexture("/terrain.png"));
-            var6 = Block.jukebox.getBlockTextureFromSide(1);
+            var6 = KirCompat.blockIconUV(this.mc, Block.jukebox, 1, 0);
         }
         else
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.mc.renderEngine.getTexture("/gui/items.png"));
             Item[] var7 = {Item.record13, Item.recordCat, Item.recordBlocks, Item.recordChirp, Item.recordFar, Item.recordMall, Item.recordMellohi, Item.recordStal, Item.recordStrad, Item.recordWard, Item.record11};
             int var8 = soundtrack.kind == KirMusic.KIND_VANILLA ? 0 : (soundtrack.id.hashCode() & 0x7FFFFFFF) % var7.length;
-            var6 = var7[var8].getIconFromDamage(0);
+            var6 = KirCompat.itemIconUV(this.mc, var7[var8], 0);
         }
 
-        double var9 = (double)(var6 % 16) / 16.0D;
-        double var11 = (double)(var6 / 16) / 16.0D;
-        this.drawTexturedRect(x, y, size, size, var9, var11, var9 + 0.0625D, var11 + 0.0625D);
+        this.drawTexturedRect(x, y, size, size, (double)var6[0], (double)var6[1], (double)var6[2], (double)var6[3]);
         GL11.glDisable(GL11.GL_BLEND);
     }
 

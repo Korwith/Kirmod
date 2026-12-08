@@ -133,9 +133,9 @@ public class KirModuleOptifineRenderFix extends KirModule
         WorldServer var2 = (WorldServer)world;
         KirPlayerManager.update(var2, wantedRadius);
 
-        if (world.provider != null && world.provider.worldType >= -1 && world.provider.worldType <= 1)
+        if (world.provider != null && KirCompat.dimension(world.provider) >= -1 && KirCompat.dimension(world.provider) <= 1)
         {
-            sentRadius[world.provider.worldType + 1] = KirPlayerManager.getRadius(var2);
+            sentRadius[KirCompat.dimension(world.provider) + 1] = KirPlayerManager.getRadius(var2);
         }
     }
 

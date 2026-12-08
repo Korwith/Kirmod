@@ -1,0 +1,2 @@
+# Shared folders laid over src/ before this version's own (see ci/layout.py).
+layers/atlas-textures

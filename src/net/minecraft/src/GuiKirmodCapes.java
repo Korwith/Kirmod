@@ -164,7 +164,7 @@ public class GuiKirmodCapes extends GuiScreen
     public void initGui()
     {
         Keyboard.enableRepeatEvents(true);
-        this.controlList.clear();
+        KirCompat.buttons(this).clear();
         int var1 = this.width >= 420 ? 120 : 96;
         this.previewLeft = 8;
         this.previewRight = this.previewLeft + var1;
@@ -178,10 +178,10 @@ public class GuiKirmodCapes extends GuiScreen
         this.pathField = new GuiTextField(this.fontRenderer, 9, var2 + 1, this.width - 18 - 128, 18);
         this.pathField.setMaxStringLength(1024);
         this.pathField.setText(lastPath);
-        this.controlList.add(new GuiButton(BROWSE_ID, this.width - 8 - 124, var2, 60, 20, "Browse..."));
-        this.controlList.add(new GuiButton(USE_ID, this.width - 8 - 60, var2, 60, 20, "Use File"));
-        this.controlList.add(new GuiButton(FOLDER_ID, this.width / 2 - 154, this.height - 26, 150, 20, "Open Cape Folder"));
-        this.controlList.add(new GuiButton(DONE_ID, this.width / 2 + 4, this.height - 26, 150, 20, StringTranslate.getInstance().translateKey("gui.done")));
+        KirCompat.buttons(this).add(new GuiButton(BROWSE_ID, this.width - 8 - 124, var2, 60, 20, "Browse..."));
+        KirCompat.buttons(this).add(new GuiButton(USE_ID, this.width - 8 - 60, var2, 60, 20, "Use File"));
+        KirCompat.buttons(this).add(new GuiButton(FOLDER_ID, this.width / 2 - 154, this.height - 26, 150, 20, "Open Cape Folder"));
+        KirCompat.buttons(this).add(new GuiButton(DONE_ID, this.width / 2 + 4, this.height - 26, 150, 20, StringTranslate.getInstance().translateKey("gui.done")));
         this.ownedDirStamp = this.getOwnedDirStamp();
 
         // Reopening the screen retries a fetch that failed (no internet, say).
@@ -983,7 +983,7 @@ public class GuiKirmodCapes extends GuiScreen
     private void drawCapeFace(int texture, int x, int y, int w, int h)
     {
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.renderEngine.bindTexture(texture);
+        KirCompat.bindTexture(this.mc.renderEngine, texture);
         Tessellator var6 = Tessellator.instance;
         var6.startDrawingQuads();
         var6.addVertexWithUV((double)x, (double)(y + h), (double)this.zLevel, 1.0D / 64.0D, 17.0D / 32.0D);
@@ -1097,7 +1097,7 @@ public class GuiKirmodCapes extends GuiScreen
         GL11.glRotatef(this.previewYaw, 0.0F, 1.0F, 0.0F);
         GL11.glTranslatef(0.0F, 0.0F, 0.03125F);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.renderEngine.bindTexture(texture);
+        KirCompat.bindTexture(this.mc.renderEngine, texture);
         capeModel.renderCloak(0.0625F);
         GL11.glPopMatrix();
         RenderHelper.disableStandardItemLighting();

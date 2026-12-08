@@ -66,8 +66,8 @@ public abstract class KirModuleBiomeColor extends KirModule
     /** Points the game at a colormap. */
     protected abstract void setColorBuffer(int[] buffer);
 
-    /** The terrain.png index of the texture the preview tiles show, tinted (grass top, leaves). */
-    protected abstract int getPreviewTexture();
+    /** The block whose texture (side 1, metadata 0) the preview tiles show, tinted (grass, leaves). */
+    protected abstract Block getPreviewBlock();
 
     /** OptiFine's CustomColorizer, or null without OptiFine. It is in the default package, like Minecraft's classes. */
     private static Class findCustomColorizer()
@@ -296,7 +296,6 @@ public abstract class KirModuleBiomeColor extends KirModule
         }
 
         int var11 = this.getTilesPerRow(right - left);
-        int var12 = mc.renderEngine.getTexture("/terrain.png");
 
         for (int var13 = 0; var13 < var7.length; ++var13)
         {
@@ -313,20 +312,20 @@ public abstract class KirModuleBiomeColor extends KirModule
             }
 
             Gui.drawRect(var14, var15, var14 + TILE, var15 + TILE, 0xFF000000);
-            mc.renderEngine.bindTexture(var12);
+            float[] var12 = KirCompat.blockIconUV(mc, this.getPreviewBlock(), 1, 0);
 
             if (var13 == 0)
             {
                 // Default: a quarter each of plains, forest, jungle and taiga, as they are in the pack.
                 int var16 = TILE / 2;
-                this.drawTile(var14, var15, 0, 0, var16, this.colorOf(BiomeGenBase.plains));
-                this.drawTile(var14, var15, var16, 0, var16, this.colorOf(BiomeGenBase.forest));
-                this.drawTile(var14, var15, 0, var16, var16, this.colorOf(BiomeGenBase.jungle));
-                this.drawTile(var14, var15, var16, var16, var16, this.colorOf(BiomeGenBase.taiga));
+                this.drawTile(var12, var14, var15, 0, 0, var16, this.colorOf(BiomeGenBase.plains));
+                this.drawTile(var12, var14, var15, var16, 0, var16, this.colorOf(BiomeGenBase.forest));
+                this.drawTile(var12, var14, var15, 0, var16, var16, this.colorOf(BiomeGenBase.jungle));
+                this.drawTile(var12, var14, var15, var16, var16, var16, this.colorOf(BiomeGenBase.taiga));
             }
             else
             {
-                this.drawTile(var14, var15, 0, 0, TILE, this.biomeColors[var13 - 1]);
+                this.drawTile(var12, var14, var15, 0, 0, TILE, this.biomeColors[var13 - 1]);
             }
         }
 
@@ -346,20 +345,20 @@ public abstract class KirModuleBiomeColor extends KirModule
         return 0xFFFFFF;
     }
 
-    /** Draws part of the preview texture (dx, dy, size, in 16ths of the icon) tinted with color. */
-    private void drawTile(int x, int y, int dx, int dy, int size, int color)
+    /** Draws part of the preview texture (uv from KirCompat.blockIconUV; dx, dy, size in 16ths of it) tinted with color. */
+    private void drawTile(float[] uv, int x, int y, int dx, int dy, int size, int color)
     {
-        int var7 = this.getPreviewTexture();
-        float var8 = (float)(var7 % 16 * 16 + dx) / 256.0F;
-        float var9 = (float)(var7 / 16 * 16 + dy) / 256.0F;
-        float var10 = (float)size / 256.0F;
+        float var8 = uv[0] + (uv[2] - uv[0]) * (float)dx / (float)TILE;
+        float var9 = uv[1] + (uv[3] - uv[1]) * (float)dy / (float)TILE;
+        float var10 = (uv[2] - uv[0]) * (float)size / (float)TILE;
+        float var12 = (uv[3] - uv[1]) * (float)size / (float)TILE;
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_ALPHA_TEST);
         GL11.glColor4f((float)(color >> 16 & 255) / 255.0F, (float)(color >> 8 & 255) / 255.0F, (float)(color & 255) / 255.0F, 1.0F);
         Tessellator var11 = Tessellator.instance;
         var11.startDrawingQuads();
-        var11.addVertexWithUV((double)(x + dx), (double)(y + dy + size), 0.0D, (double)var8, (double)(var9 + var10));
-        var11.addVertexWithUV((double)(x + dx + size), (double)(y + dy + size), 0.0D, (double)(var8 + var10), (double)(var9 + var10));
+        var11.addVertexWithUV((double)(x + dx), (double)(y + dy + size), 0.0D, (double)var8, (double)(var9 + var12));
+        var11.addVertexWithUV((double)(x + dx + size), (double)(y + dy + size), 0.0D, (double)(var8 + var10), (double)(var9 + var12));
         var11.addVertexWithUV((double)(x + dx + size), (double)(y + dy), 0.0D, (double)(var8 + var10), (double)var9);
         var11.addVertexWithUV((double)(x + dx), (double)(y + dy), 0.0D, (double)var8, (double)var9);
         var11.draw();

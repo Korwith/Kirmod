@@ -57,7 +57,7 @@ public class KirCapes
     public static final String OWNED_DIR_NAME = "capes";
 
     private static final String KEY_PREFIX = "kirmod-cape:";
-    private static final Field fieldImageData = KirUtil.findField(RenderEngine.class, "urlToImageDataMap", "i");
+    private static final Field fieldImageData = KirUtil.findField(RenderEngine.class, "urlToImageDataMap");
 
     private static List gallery;
     private static List categories;
@@ -705,7 +705,7 @@ public class KirCapes
             return;
         }
 
-        if (applyPending)
+        if (applyPending || appliedKey != null && !hasImage(mc.renderEngine, appliedKey))
         {
             applyPending = false;
             applyCape(mc.renderEngine);
@@ -714,7 +714,24 @@ public class KirCapes
         if (mc.thePlayer != null)
         {
             // Nothing applied on "default" leaves vanilla's cape (cloakUrl keeps vanilla's own URL).
-            mc.thePlayer.playerCloakUrl = appliedKey != null ? appliedKey : (isDefault() ? mc.thePlayer.cloakUrl : null);
+            KirCompat.setShownCape(mc.thePlayer, appliedKey != null ? appliedKey : (isDefault() ? KirCompat.vanillaCapeUrl(mc.thePlayer) : null));
+        }
+    }
+
+    /**
+     * Whether the render engine still has the cape image under key. From 1.5 the cape is drawn from the
+     * player's cloakUrl, which RenderGlobal also releases when the player leaves the world; the image is put
+     * back then.
+     */
+    private static boolean hasImage(RenderEngine renderEngine, String key)
+    {
+        try
+        {
+            return ((Map)fieldImageData.get(renderEngine)).containsKey(key);
+        }
+        catch (Exception var3)
+        {
+            return true;
         }
     }
 

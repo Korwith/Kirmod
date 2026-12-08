@@ -22,10 +22,10 @@ import net.minecraft.client.Minecraft;
  * Overworld Sky (see KirModuleEndSky).
  * Everything else is passed straight to the real profiler.
  */
-public class KirWorldHook extends Profiler
+public class KirWorldHook extends KirProfilerBase
 {
-    private static final Field fieldWorldProfiler = KirUtil.findField(World.class, "theProfiler", "F");
-    private static final Field fieldEntityRemoval = KirUtil.findField(World.class, "entityRemoval", "b");
+    private static final Field fieldWorldProfiler = KirUtil.findField(World.class, "theProfiler");
+    private static final Field fieldEntityRemoval = KirUtil.findField(World.class, "entityRemoval");
 
     private final World world;
     private final Profiler parent;
@@ -48,11 +48,11 @@ public class KirWorldHook extends Profiler
         install(mc.theWorld);
         IntegratedServer var1 = mc.getIntegratedServer();
 
-        if (var1 != null && var1.theWorldServer != null)
+        if (var1 != null && KirCompat.worldServers(var1) != null)
         {
-            for (int var2 = 0; var2 < var1.theWorldServer.length; ++var2)
+            for (int var2 = 0; var2 < KirCompat.worldServers(var1).length; ++var2)
             {
-                install(var1.theWorldServer[var2]);
+                install(KirCompat.worldServers(var1)[var2]);
             }
         }
     }
@@ -150,9 +150,9 @@ public class KirWorldHook extends Profiler
         }
     }
 
-    public String func_76322_c()
+    protected String lastSectionName()
     {
-        return this.parent.func_76322_c();
+        return KirCompat.lastSectionName(this.parent);
     }
 
     private void hideSuppressed()

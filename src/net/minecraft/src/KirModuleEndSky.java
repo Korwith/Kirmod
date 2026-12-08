@@ -29,7 +29,7 @@ import net.minecraft.client.Minecraft;
  * It is also hidden from the client's entities while they tick: to the server nothing in the End ever gets
  * rained on, and an enderman that thought so would keep teleporting on the client.
  *
- * The End's own sky is chosen by provider.worldType == 1, so Provider has 0 there: anything else on the
+ * The End's own sky is chosen by KirCompat.dimension(provider) == 1, so Provider has 0 there: anything else on the
  * client that reads that field sees the overworld too. It always has the real dimension in
  * thePlayer.dimension.
  */
@@ -37,11 +37,11 @@ public class KirModuleEndSky extends KirModule
 {
     private static final String[] VALUES = new String[] {"Off", "On"};
 
-    private static final Field fieldProvider = KirUtil.findField(World.class, "provider", "w");
-    private static final Field fieldWorldInfo = KirUtil.findField(World.class, "worldInfo", "A");
-    private static final Field fieldWorldChunkProvider = KirUtil.findField(World.class, "chunkProvider", "y");
-    private static final Field fieldClientChunkProvider = KirUtil.findField(WorldClient.class, "clientChunkProvider", "b");
-    private static final Field fieldChunkMapping = KirUtil.findField(ChunkProviderClient.class, "chunkMapping", "b");
+    private static final Field fieldProvider = KirUtil.findField(World.class, "provider");
+    private static final Field fieldWorldInfo = KirUtil.findField(World.class, "worldInfo");
+    private static final Field fieldWorldChunkProvider = KirUtil.findField(World.class, "chunkProvider");
+    private static final Field fieldClientChunkProvider = KirUtil.findField(WorldClient.class, "clientChunkProvider");
+    private static final Field fieldChunkMapping = KirUtil.findField(ChunkProviderClient.class, "chunkMapping");
 
     /** How far around the player, in chunks, to look for chunks that are already loaded when it is switched on. */
     private static final int SCAN_RADIUS = 32;
@@ -228,7 +228,7 @@ public class KirModuleEndSky extends KirModule
         {
             KirUtil.copyFields(original, this);
             this.original = original;
-            this.worldType = 0;
+            KirCompat.setDimension(this, 0);
             this.hasNoSky = false;
             this.worldChunkMgr = new WorldChunkManagerHell(BiomeGenBase.plains, BiomeGenBase.plains.temperature, BiomeGenBase.plains.rainfall);
             // Its own table: Fullbright changes the table of whichever provider is current, and puts it back.
@@ -443,7 +443,7 @@ public class KirModuleEndSky extends KirModule
         void relight()
         {
             this.generateSkylightMap();
-            this.worldObj.markBlocksDirty(this.xPosition << 4, 0, this.zPosition << 4, (this.xPosition << 4) + 15, 256, (this.zPosition << 4) + 15);
+            KirCompat.markBlocksForRenderUpdate(this.worldObj, this.xPosition << 4, 0, this.zPosition << 4, (this.xPosition << 4) + 15, 256, (this.zPosition << 4) + 15);
             this.chunkProvider.queueForJoining(this);
         }
 

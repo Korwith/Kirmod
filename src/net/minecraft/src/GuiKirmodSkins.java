@@ -163,7 +163,7 @@ public class GuiKirmodSkins extends GuiScreen
     public void initGui()
     {
         Keyboard.enableRepeatEvents(true);
-        this.controlList.clear();
+        KirCompat.buttons(this).clear();
         int var1 = this.width >= 420 ? 120 : 96;
         this.previewLeft = 8;
         this.previewRight = this.previewLeft + var1;
@@ -177,10 +177,10 @@ public class GuiKirmodSkins extends GuiScreen
         this.pathField = new GuiTextField(this.fontRenderer, 9, var2 + 1, this.width - 18 - 128, 18);
         this.pathField.setMaxStringLength(1024);
         this.pathField.setText(lastPath);
-        this.controlList.add(new GuiButton(BROWSE_ID, this.width - 8 - 124, var2, 60, 20, "Browse..."));
-        this.controlList.add(new GuiButton(IMPORT_ID, this.width - 8 - 60, var2, 60, 20, "Import"));
-        this.controlList.add(new GuiButton(FOLDER_ID, this.width / 2 - 154, this.height - 26, 150, 20, "Open Skin Folder"));
-        this.controlList.add(new GuiButton(DONE_ID, this.width / 2 + 4, this.height - 26, 150, 20, StringTranslate.getInstance().translateKey("gui.done")));
+        KirCompat.buttons(this).add(new GuiButton(BROWSE_ID, this.width - 8 - 124, var2, 60, 20, "Browse..."));
+        KirCompat.buttons(this).add(new GuiButton(IMPORT_ID, this.width - 8 - 60, var2, 60, 20, "Import"));
+        KirCompat.buttons(this).add(new GuiButton(FOLDER_ID, this.width / 2 - 154, this.height - 26, 150, 20, "Open Skin Folder"));
+        KirCompat.buttons(this).add(new GuiButton(DONE_ID, this.width / 2 + 4, this.height - 26, 150, 20, StringTranslate.getInstance().translateKey("gui.done")));
         this.ownedDirStamp = this.getOwnedDirStamp();
 
         if (KirCapes.getAccountState() == KirCapes.ACCOUNT_FAILED)
@@ -924,7 +924,7 @@ public class GuiKirmodSkins extends GuiScreen
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        this.mc.renderEngine.bindTexture(texture);
+        KirCompat.bindTexture(this.mc.renderEngine, texture);
         Tessellator var6 = Tessellator.instance;
         int var7 = square ? 64 : 32;
         var6.startDrawingQuads();
@@ -1084,7 +1084,7 @@ public class GuiKirmodSkins extends GuiScreen
         GL11.glRotatef(-10.0F, 1.0F, 0.0F, 0.0F);
         GL11.glRotatef(this.previewYaw, 0.0F, 1.0F, 0.0F);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.renderEngine.bindTexture(texture);
+        KirCompat.bindTexture(this.mc.renderEngine, texture);
         float var7 = 0.0625F;
         var6.bipedHead.render(var7);
         var6.bipedBody.render(var7);

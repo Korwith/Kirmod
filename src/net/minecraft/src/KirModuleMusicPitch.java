@@ -24,7 +24,7 @@ public class KirModuleMusicPitch extends KirModule
     /** "-5" to "+5": value i is i - MAX_SEMITONES semitones. */
     private static final String[] VALUES = new String[MAX_SEMITONES * 2 + 1];
 
-    private static final Field fieldSndSystem = KirUtil.findField(SoundManager.class, "sndSystem", "a");
+    private static final Field fieldSndSystem = KirUtil.findField(SoundManager.class, "sndSystem");
     private static final Field fieldSoundLibrary = KirUtil.findField(SoundSystem.class, "soundLibrary");
 
     static

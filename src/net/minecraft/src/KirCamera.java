@@ -45,8 +45,8 @@ import org.lwjgl.opengl.GL11;
  */
 public class KirCamera
 {
-    private static final Field fieldTakingScreenshot = KirUtil.findField(Minecraft.class, "isTakingScreenshot", "F");
-    private static final Field fieldRenderersToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate", "j");
+    private static final Field fieldTakingScreenshot = KirUtil.findField(Minecraft.class, "isTakingScreenshot");
+    private static final Field fieldRenderersToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate");
 
     /** Isometric view: the camera looks down at atan(1 / sqrt 2), about 35.26 degrees. */
     public static final float ISOMETRIC_PITCH = (float)Math.toDegrees(Math.atan(1.0D / Math.sqrt(2.0D)));
@@ -590,7 +590,7 @@ public class KirCamera
         /** No direction, so EntityRenderer finds no entity under the crosshair either. */
         public Vec3 getLook(float par1)
         {
-            return Vec3.getVec3Pool().getVecFromPool(0.0D, 0.0D, 0.0D);
+            return KirCompat.vec3(this.worldObj, 0.0D, 0.0D, 0.0D);
         }
 
         private void updateFrame()

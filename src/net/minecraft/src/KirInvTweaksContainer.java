@@ -59,7 +59,7 @@ public class KirInvTweaksContainer
         else
         {
             this.gui = null;
-            this.container = mc.thePlayer.inventorySlots;
+            this.container = KirCompat.inventoryContainer(mc.thePlayer);
         }
 
         List slots = this.container.inventorySlots;
@@ -300,7 +300,7 @@ public class KirInvTweaksContainer
 
         if (slot != -1)
         {
-            mod_Kirmod.windowClickDirect(this.mc, this.container.windowId, slot, right ? 1 : 0, false, this.mc.thePlayer);
+            mod_Kirmod.windowClickDirect(this.mc, this.container.windowId, slot, right ? 1 : 0, KirCompat.CLICK_PICKUP, this.mc.thePlayer);
         }
     }
 

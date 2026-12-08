@@ -15,11 +15,11 @@ public class KirLocalEnderPearl extends EntityEnderPearl
     {
         super.onImpact(par1MovingObjectPosition);
 
-        if (!this.worldObj.isRemote && this.thrower instanceof KirLocalPlayer && this.thrower.worldObj == this.worldObj && !this.thrower.isDead)
+        if (!this.worldObj.isRemote && KirCompat.thrower(this) instanceof KirLocalPlayer && KirCompat.thrower(this).worldObj == this.worldObj && !KirCompat.thrower(this).isDead)
         {
-            this.thrower.setPositionAndUpdate(this.posX, this.posY, this.posZ);
-            this.thrower.fallDistance = 0.0F;
-            this.thrower.attackEntityFrom(DamageSource.fall, 5);
+            KirCompat.thrower(this).setPositionAndUpdate(this.posX, this.posY, this.posZ);
+            KirCompat.thrower(this).fallDistance = 0.0F;
+            KirCompat.thrower(this).attackEntityFrom(DamageSource.fall, 5);
         }
     }
 }

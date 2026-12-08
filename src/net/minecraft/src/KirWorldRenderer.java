@@ -20,10 +20,10 @@ import org.lwjgl.opengl.GL11;
  */
 public class KirWorldRenderer extends WorldRenderer
 {
-    private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList", "y");
-    private static final Field fieldTileEntities = KirUtil.findField(WorldRenderer.class, "tileEntities", "B");
-    private static final Field fieldBytesDrawn = KirUtil.findField(WorldRenderer.class, "bytesDrawn", "C");
-    private static final Field fieldIsInitialized = KirUtil.findField(WorldRenderer.class, "isInitialized", "A");
+    private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList");
+    private static final Field fieldTileEntities = KirUtil.findField(WorldRenderer.class, "tileEntities");
+    private static final Field fieldBytesDrawn = KirUtil.findField(WorldRenderer.class, "bytesDrawn");
+    private static final Field fieldIsInitialized = KirUtil.findField(WorldRenderer.class, "isInitialized");
 
     /** Forge's hooks, all null without Forge. */
     private static Method beforeRenderPass;
@@ -127,7 +127,7 @@ public class KirWorldRenderer extends WorldRenderer
         var11.addAll(this.tileEntityRenderers);
         this.tileEntityRenderers.clear();
         byte var12 = 1;
-        ChunkCache var13 = new ChunkCache(this.worldObj, var4 - var12, var5 - var12, var6 - var12, var7 + var12, var8 + var12, var9 + var12);
+        ChunkCache var13 = KirCompat.newChunkCache(this.worldObj, var4 - var12, var5 - var12, var6 - var12, var7 + var12, var8 + var12, var9 + var12);
 
         if (!var13.extendedLevelsInChunkCache())
         {

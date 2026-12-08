@@ -52,7 +52,7 @@ public class KirSkins
     public static final String OWNED_DIR_NAME = "skins";
 
     private static final String KEY_PREFIX = "kirmod-skin:";
-    private static final Field fieldImageData = KirUtil.findField(RenderEngine.class, "urlToImageDataMap", "i");
+    private static final Field fieldImageData = KirUtil.findField(RenderEngine.class, "urlToImageDataMap");
 
     private static List packs;
     private static String selectedId = DEFAULT;
@@ -717,7 +717,7 @@ public class KirSkins
      * and the first-person hand are drawn with Model64. Registered by mod_Kirmod.addRenderer() for
      * EntityClientPlayerMP only, so other players keep the vanilla renderer.
      */
-    public static class PlayerRenderer extends RenderPlayer
+    public static class PlayerRenderer extends KirRenderPlayerBase
     {
         private final ModelBase vanillaModel;
         private final Model64 wideModel;
@@ -772,18 +772,16 @@ public class KirSkins
             }
         }
 
-        public void drawFirstPersonHand()
+        protected void renderArm(EntityPlayer player)
         {
-            Minecraft var1 = ModLoader.getMinecraftInstance();
-
-            if (!useWideModel(var1 != null ? var1.thePlayer : null))
+            if (!useWideModel(player))
             {
-                super.drawFirstPersonHand();
+                this.vanillaRenderArm(player);
                 return;
             }
 
             this.wideModel.onGround = 0.0F;
-            this.wideModel.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F);
+            KirCompat.setRotationAngles(this.wideModel, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, player);
             this.wideModel.bipedRightArm.render(0.0625F);
         }
     }

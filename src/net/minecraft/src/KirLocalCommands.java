@@ -22,7 +22,7 @@ public class KirLocalCommands
             return false;
         }
 
-        if (!"seed".equals(var4) && !player.canCommandSenderUseCommand(var4))
+        if (!"seed".equals(var4) && !KirCompat.canUseCommand(player, var4))
         {
             player.sendChatToPlayer("\u00a7cYou do not have permission to use this command.");
             return true;

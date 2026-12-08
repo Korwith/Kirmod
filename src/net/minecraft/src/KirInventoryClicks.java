@@ -59,7 +59,7 @@ public class KirInventoryClicks
             return null;
         }
 
-        Container var3 = player.craftingInventory;
+        Container var3 = KirCompat.openContainer(player);
         return var3 != null && var3.windowId == windowId ? var3 : null;
     }
 
@@ -211,7 +211,7 @@ public class KirInventoryClicks
 
         try
         {
-            mod_Kirmod.windowClickDirect(mc, container.windowId, slot, button, false, player);
+            mod_Kirmod.windowClickDirect(mc, container.windowId, slot, button, KirCompat.CLICK_PICKUP, player);
         }
         finally
         {
@@ -240,7 +240,7 @@ public class KirInventoryClicks
     /** Same item, damage value and NBT (enchantments, names): stacks that would stack. */
     static boolean isSameKind(ItemStack a, ItemStack b)
     {
-        return a != null && b != null && a.itemID == b.itemID && a.getItemDamage() == b.getItemDamage() && ItemStack.func_77970_a(a, b);
+        return a != null && b != null && a.itemID == b.itemID && a.getItemDamage() == b.getItemDamage() && KirCompat.stackTagsEqual(a, b);
     }
 
     /**

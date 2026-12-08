@@ -61,7 +61,7 @@ public class KirModuleHeldItemName extends KirModule
             return "\u00a7o" + var1.replaceAll("(\u00a7[0-9a-fA-F])", "$1\u00a7o");
         }
 
-        return (String)stack.getItemNameandInformation().get(0);
+        return KirCompat.itemName(stack, ModLoader.getMinecraftInstance().thePlayer);
     }
 
     public void update(Minecraft mc)
@@ -98,7 +98,7 @@ public class KirModuleHeldItemName extends KirModule
         if (var4 != this.shown)
         {
             // A new stack of the same item (one used up, say) doesn't show the name again.
-            boolean var7 = var4 != null && this.shown != null && var4.itemID == this.shown.itemID && ItemStack.func_77970_a(var4, this.shown) && (var4.isItemStackDamageable() || var4.getItemDamage() == this.shown.getItemDamage());
+            boolean var7 = var4 != null && this.shown != null && var4.itemID == this.shown.itemID && KirCompat.stackTagsEqual(var4, this.shown) && (var4.isItemStackDamageable() || var4.getItemDamage() == this.shown.getItemDamage());
 
             if (!var7)
             {

@@ -35,13 +35,14 @@ public class KirModuleDragClick extends KirModule
             describeValue("Right Only", "right-drag puts one item into each slot passed over."),
             describeValue("On", "also left-drag: the stack is split evenly over the slots passed over, and the rest stays held. The slots show what they will get until you let go."),
             note("Only slots that are empty or hold the same kind are used. Press the other button during a left-drag to call it off."),
-            this.hasRmbTweak() ? "§eRMB Tweak is installed, so right-drag is left to it." : KirInventoryClicks.availabilityNote()
+            KirCompat.VANILLA_INVENTORY_DRAG ? "§eMinecraft " + KirEdition.MC_VERSION + " drags stacks over slots itself, so this is off." : (this.hasRmbTweak() ? "§eRMB Tweak is installed, so right-drag is left to it." : KirInventoryClicks.availabilityNote())
         };
     }
 
+    /** Not from 1.5, which drags stacks itself (KirCompat.VANILLA_INVENTORY_DRAG). */
     public boolean isAvailable()
     {
-        return KirInteraction.isClientAvailable();
+        return !KirCompat.VANILLA_INVENTORY_DRAG && KirInteraction.isClientAvailable();
     }
 
     private boolean hasRmbTweak()
@@ -61,7 +62,7 @@ public class KirModuleDragClick extends KirModule
 
     public void update(Minecraft mc)
     {
-        if (this.getValue() != 0)
+        if (this.getValue() != 0 && !KirCompat.VANILLA_INVENTORY_DRAG)
         {
             KirInteraction.installClient(mc);
             KirInventoryDrag.update(mc);
@@ -77,7 +78,7 @@ public class KirModuleDragClick extends KirModule
         // Every click counts, shift-clicks too: a drag only starts on the first one since the last frame.
         boolean var7 = KirInventoryDrag.clicksThisFrame++ == 0;
 
-        if (this.getValue() == 0 || shift)
+        if (this.getValue() == 0 || shift || KirCompat.VANILLA_INVENTORY_DRAG)
         {
             return false;
         }

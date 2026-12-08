@@ -57,19 +57,27 @@ public class KirModuleTileSuppressor extends KirModule
     public boolean shouldTickTileEntity(TileEntity tileEntity)
     {
         int var2 = this.enabled ? this.getValue() : 0;
-        return var2 == 0 || tileEntity.yCoord > MAX_Y ? true : (var2 == 2 ? false : !(tileEntity instanceof TileEntityFurnace));
+
+        if (var2 == 0 || tileEntity.yCoord > MAX_Y || KirCompat.mustKeepTicking(tileEntity))
+        {
+            return true;
+        }
+
+        return var2 == 2 ? false : !(tileEntity instanceof TileEntityFurnace);
     }
 
     /**
      * The chat message shown instead of opening the block at x, y, z, or null if it may be used. Only
-     * frozen tile entities that do something when clicked are blocked; signs, spawners, moving pistons
-     * and end portals are not, so blocks can still be placed against them.
+     * frozen tile entities that do something when clicked are blocked; signs, spawners, moving pistons,
+     * end portals (and skulls, from 1.4) are not, so blocks can still be placed against them. Machinery that
+     * must keep working (command blocks and beacons from 1.4; hoppers, comparators and daylight sensors from
+     * 1.5) is never frozen: see KirCompat.mustKeepTicking.
      */
     public String getBlockedMessage(World world, int x, int y, int z)
     {
         TileEntity var5 = y <= MAX_Y ? world.getBlockTileEntity(x, y, z) : null;
 
-        if (var5 == null || this.shouldTickTileEntity(var5) || var5 instanceof TileEntitySign || var5 instanceof TileEntityMobSpawner || var5 instanceof TileEntityPiston || var5 instanceof TileEntityEndPortal)
+        if (var5 == null || this.shouldTickTileEntity(var5) || var5 instanceof TileEntitySign || var5 instanceof TileEntityMobSpawner || var5 instanceof TileEntityPiston || var5 instanceof TileEntityEndPortal || KirCompat.hasNothingToOpen(var5))
         {
             return null;
         }

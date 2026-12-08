@@ -89,9 +89,9 @@ public class KirModuleIntegratedServer extends KirModule
         // Open to LAN needs the real integrated server.
         if (var3 != null && mc.currentScreen instanceof GuiIngameMenu)
         {
-            for (int var4 = 0; var4 < mc.currentScreen.controlList.size(); ++var4)
+            for (int var4 = 0; var4 < KirCompat.buttons(mc.currentScreen).size(); ++var4)
             {
-                GuiButton var5 = (GuiButton)mc.currentScreen.controlList.get(var4);
+                GuiButton var5 = (GuiButton)KirCompat.buttons(mc.currentScreen).get(var4);
 
                 if (var5.id == 7)
                 {

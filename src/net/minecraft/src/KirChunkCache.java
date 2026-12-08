@@ -14,11 +14,11 @@ import java.util.Map;
  * missing biomes in the live world, which isn't thread-safe. Biomes are filled in on the render thread
  * first, for the 5x5 chunks around (OptiFine's smooth biomes look past the cache).
  */
-public class KirChunkCache extends ChunkCache
+public class KirChunkCache extends KirChunkCacheBase
 {
-    private static final Field fieldChunkArray = KirUtil.findField(ChunkCache.class, "chunkArray", "c");
-    private static final Field fieldChunkX = KirUtil.findField(ChunkCache.class, "chunkX", "a");
-    private static final Field fieldChunkZ = KirUtil.findField(ChunkCache.class, "chunkZ", "b");
+    private static final Field fieldChunkArray = KirUtil.findField(ChunkCache.class, "chunkArray");
+    private static final Field fieldChunkX = KirUtil.findField(ChunkCache.class, "chunkX");
+    private static final Field fieldChunkZ = KirUtil.findField(ChunkCache.class, "chunkZ");
 
     private static final int BIOME_RADIUS = 2;
 
@@ -31,6 +31,31 @@ public class KirChunkCache extends ChunkCache
     private final byte[][][] biomes = new byte[BIOME_RADIUS * 2 + 1][BIOME_RADIUS * 2 + 1][];
     private final int biomeBaseX;
     private final int biomeBaseZ;
+
+    /**
+     * Each worker's own Vec3 pool. From 1.4, vanilla keeps one pool per world (World.getWorldVec3Pool), which
+     * isn't thread-safe; block rendering reaches it through IBlockAccess.getWorldVec3Pool, so this cache
+     * hands each worker thread its own (sized like vanilla's world pool). Not used in 1.3.2, whose pools are
+     * per thread already.
+     */
+    private static final ThreadLocal threadVec3Pool = new ThreadLocal()
+    {
+        protected Object initialValue()
+        {
+            return new Vec3Pool(300, 2000);
+        }
+    };
+
+    public Vec3Pool getWorldVec3Pool()
+    {
+        return (Vec3Pool)threadVec3Pool.get();
+    }
+
+    /** Empties the calling thread's pool after a build (KirCompat.clearBuilderVec3Pool). */
+    static void clearThreadVec3Pool()
+    {
+        ((Vec3Pool)threadVec3Pool.get()).clear();
+    }
 
     static boolean isAvailable()
     {
@@ -120,7 +145,7 @@ public class KirChunkCache extends ChunkCache
 
             if (var9 != null)
             {
-                ExtendedBlockStorage var10 = new ExtendedBlockStorage(var9.getYLocation());
+                ExtendedBlockStorage var10 = KirCompat.newBlockStorage(var9.getYLocation(), var9.getSkylightArray() != null);
                 var10.setBlockLSBArray((byte[])var9.getBlockLSBArray().clone());
                 var10.setBlockMSBArray(copyNibbles(var9.getBlockMSBArray()));
                 var10.setBlockMetadataArray(copyNibbles(var9.getMetadataArray()));

@@ -179,7 +179,7 @@ public class KirInvTweaks
         }
 
         Class type = screen.getClass();
-        return type == GuiInventory.class || type == GuiCrafting.class || type == GuiFurnace.class || type == GuiBrewingStand.class || type == GuiEnchantment.class || type == GuiMerchant.class || type == GuiContainerCreative.class && ((GuiContainer)screen).inventorySlots.inventorySlots.size() == 46 || isRecipeBookScreen(screen);
+        return type == GuiInventory.class || type == GuiCrafting.class || type == GuiFurnace.class || type == GuiBrewingStand.class || type == GuiEnchantment.class || type == GuiMerchant.class || type == GuiContainerCreative.class && ((GuiContainer)screen).inventorySlots.inventorySlots.size() == 46 || isRecipeBookScreen(screen) || KirCompat.isPlainInventoryScreen(screen);
     }
 
     /** Kirmod's Recipe Book swaps in subclasses of the inventory and crafting screens. */
@@ -439,7 +439,7 @@ public class KirInvTweaks
     private static void handleGuiLayout(Minecraft mc, GuiContainer gui)
     {
         boolean chest = isValidChest(gui);
-        List buttons = gui.controlList;
+        List buttons = KirCompat.buttons(gui);
 
         if (!chest && (!isStandardInventory(gui) || gui instanceof GuiEnchantment || gui instanceof GuiContainerCreative))
         {
@@ -482,7 +482,7 @@ public class KirInvTweaks
     {
         if (mc.currentScreen != null)
         {
-            List buttons = mc.currentScreen.controlList;
+            List buttons = KirCompat.buttons(mc.currentScreen);
 
             for (int i = buttons.size() - 1; i >= 0; --i)
             {
@@ -522,7 +522,7 @@ public class KirInvTweaks
     {
         GuiScreen screen = mc.currentScreen;
 
-        if (!(screen instanceof GuiContainer) || screen instanceof GuiContainerCreative || slot < 0 || button > 1 || player.craftingInventory == null || player.craftingInventory.windowId != windowId)
+        if (!(screen instanceof GuiContainer) || screen instanceof GuiContainerCreative || slot < 0 || button > 1 || KirCompat.openContainer(player) == null || KirCompat.openContainer(player).windowId != windowId)
         {
             return false;
         }
@@ -583,7 +583,7 @@ public class KirInvTweaks
             {
                 storedFocusedSlot = focusedSlot;
             }
-            else if ((current == null || currentId == Item.bowlEmpty.shiftedIndex && storedStackId == Item.bowlSoup.shiftedIndex) && storedStackId != 0 && (mc.currentScreen == null || mc.currentScreen instanceof GuiEditSign) && config.refresh() && config.isAutoRefillAllowed(storedStackId, storedStackDamage))
+            else if ((current == null || currentId == KirCompat.itemID(Item.bowlEmpty) && storedStackId == KirCompat.itemID(Item.bowlSoup)) && storedStackId != 0 && (mc.currentScreen == null || mc.currentScreen instanceof GuiEditSign) && config.refresh() && config.isAutoRefillAllowed(storedStackId, storedStackDamage))
             {
                 try
                 {
@@ -702,7 +702,7 @@ public class KirInvTweaks
         ItemStack target = container.getItemStack(KirInvTweaksContainer.INVENTORY, to);
 
         // The replacement must still be there, and the slot still empty (or holding the bowl left from stew).
-        if (from == to || stack == null || stack.itemID != pendingRefillId || target != null && target.itemID != Item.bowlEmpty.shiftedIndex)
+        if (from == to || stack == null || stack.itemID != pendingRefillId || target != null && target.itemID != KirCompat.itemID(Item.bowlEmpty))
         {
             return;
         }

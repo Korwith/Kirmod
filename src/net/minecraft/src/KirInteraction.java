@@ -25,7 +25,7 @@ import net.minecraft.server.MinecraftServer;
  */
 public class KirInteraction
 {
-    private static final Method methodSyncCurrentPlayItem = KirUtil.findMethod(PlayerControllerMP.class, "syncCurrentPlayItem", "j");
+    private static final Method methodSyncCurrentPlayItem = KirUtil.findMethod(PlayerControllerMP.class, "syncCurrentPlayItem");
 
     /** Tile Suppressor's message is shown at most this often while right-click is held. */
     private static final long MESSAGE_INTERVAL_MS = 1000L;
@@ -257,10 +257,10 @@ public class KirInteraction
     }
 
     /** ServerConfigurationManager.playerNBTManagerObj, which saves the players. */
-    private static final java.lang.reflect.Field fieldPlayerFileData = KirUtil.findField(ServerConfigurationManager.class, "field_72412_k", "k");
+    private static final java.lang.reflect.Field fieldPlayerFileData = KirUtil.findField(ServerConfigurationManager.class, "field_72412_k");
 
     /** IntegratedPlayerList's copy of the host player's data, which goes into level.dat. */
-    private static final java.lang.reflect.Field fieldHostPlayerData = KirUtil.findField(IntegratedPlayerList.class, "tagsForLastWrittenPlayer", "e");
+    private static final java.lang.reflect.Field fieldHostPlayerData = KirCompat.hostPlayerDataField();
 
     /** Wraps the integrated server's player saver, so modules can add to the host's saved data (onSaveHostPlayer). */
     private static void installPlayerFileData(World world)
@@ -291,13 +291,11 @@ public class KirInteraction
      * Passes everything on to the server's own player saver. When the host is saved, IntegratedPlayerList has just
      * put their data where it goes into level.dat; the modules can add to it (KirModule.onSaveHostPlayer).
      */
-    public static class KirPlayerFileData implements IPlayerFileData
+    public static class KirPlayerFileData extends KirPlayerFileDataBase
     {
-        private final IPlayerFileData parent;
-
         public KirPlayerFileData(IPlayerFileData parent)
         {
-            this.parent = parent;
+            super(parent);
         }
 
         public void writePlayerData(EntityPlayer par1EntityPlayer)
@@ -322,15 +320,6 @@ public class KirInteraction
             }
         }
 
-        public void readPlayerData(EntityPlayer par1EntityPlayer)
-        {
-            this.parent.readPlayerData(par1EntityPlayer);
-        }
-
-        public String[] getAvailablePlayerDat()
-        {
-            return this.parent.getAvailablePlayerDat();
-        }
     }
 
     /** Whether player is the integrated server's owner, the one playing on this client. */
@@ -401,7 +390,7 @@ public class KirInteraction
         }
     }
 
-    public static class KirPlayerController extends PlayerControllerMP
+    public static class KirPlayerController extends KirPlayerControllerBase
     {
         private final Minecraft mc;
 
@@ -436,14 +425,14 @@ public class KirInteraction
         }
 
         /** Inventory clicks go past the modules first (KirModule.onWindowClick, Kirmod 1.29). */
-        public ItemStack windowClick(int par1, int par2, int par3, boolean par4, EntityPlayer par5EntityPlayer)
+        protected ItemStack kirWindowClick(int windowId, int slot, int button, int mode, EntityPlayer player)
         {
-            if (mod_Kirmod.handleWindowClick(this.mc, par1, par2, par3, par4, par5EntityPlayer))
+            if (mod_Kirmod.handleWindowClick(this.mc, windowId, slot, button, mode, player))
             {
                 return null;
             }
 
-            return super.windowClick(par1, par2, par3, par4, par5EntityPlayer);
+            return this.vanillaWindowClick(windowId, slot, button, mode, player);
         }
 
         /** The vanilla right-click without block activation. The server does the same (KirItemInWorldManager). */
@@ -472,7 +461,7 @@ public class KirInteraction
         }
     }
 
-    public static class KirItemInWorldManager extends ItemInWorldManager
+    public static class KirItemInWorldManager extends KirItemInWorldManagerBase
     {
         public KirItemInWorldManager(World par1World)
         {
@@ -489,11 +478,9 @@ public class KirInteraction
             return super.activateBlockOrUseItem(par1EntityPlayer, par2World, par3ItemStack, par4, par5, par6, par7, par8, par9, par10);
         }
 
-        /** Called every server tick from EntityPlayerMP.onUpdate. */
-        public void func_73075_a()
+        protected void onServerTick()
         {
-            super.func_73075_a();
-            mod_Kirmod.tickServerPlayer(this.field_73090_b);
+            mod_Kirmod.tickServerPlayer(this.serverPlayer());
         }
     }
 }

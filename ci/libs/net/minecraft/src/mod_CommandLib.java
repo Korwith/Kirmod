@@ -116,7 +116,7 @@ public class mod_CommandLib extends BaseMod
 
                 if (var3.length() > 0 && dispatch(var3))
                 {
-                    this.mc.ingameGUI.getChatGUI().func_73767_b(var3);
+                    KirCompat.addToSentMessages(this.mc.ingameGUI.getChatGUI(), var3);
                     this.mc.displayGuiScreen((GuiScreen)null);
                     return;
                 }

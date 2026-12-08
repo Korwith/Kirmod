@@ -76,7 +76,7 @@ public class KirModuleMusicOption extends KirModule
     {
         return new KirModuleMusicOption("musicNether", "Nether Soundtrack", OFF_ON, 0, new String[] {
             "In the Nether, plays the Nether's own music instead: Concrete Halls, Dead Voxel, Warmth and Ballad of the Cats from Volume Beta, or a soundtrack folder's nether/ subfolder.",
-            describeValue("Off", "the same music as everywhere else, as in 1.3.2."),
+            describeValue("Off", "the same music as everywhere else, as in " + KirEdition.MC_VERSION + "."),
             note("Needs Volume Beta (or a nether/ folder) in .minecraft/soundtracks.")
         });
     }
@@ -85,7 +85,7 @@ public class KirModuleMusicOption extends KirModule
     {
         return new KirModuleMusicOption("musicEnd", "End Soundtrack", OFF_ON, 0, new String[] {
             "In the End, plays the End's own music instead: The End from Volume Beta, or a soundtrack folder's end/ subfolder.",
-            describeValue("Off", "the same music as everywhere else, as in 1.3.2."),
+            describeValue("Off", "the same music as everywhere else, as in " + KirEdition.MC_VERSION + "."),
             note("Needs Volume Beta (or an end/ folder) in .minecraft/soundtracks.")
         });
     }

@@ -47,13 +47,13 @@ import org.lwjgl.opengl.GL11;
  */
 public class KirChunkBuilder
 {
-    private static final Field fieldWorldRenderers = KirUtil.findField(RenderGlobal.class, "worldRenderers", "l");
-    private static final Field fieldToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate", "j");
-    private static final Field fieldTheWorld = KirUtil.findField(RenderGlobal.class, "theWorld", "h");
-    private static final Field fieldTileEntities = KirUtil.findField(RenderGlobal.class, "tileEntities", "a");
-    private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList", "y");
-    private static final Field fieldIsInitialized = KirUtil.findField(WorldRenderer.class, "isInitialized", "A");
-    private static final Field fieldBytesDrawn = KirUtil.findField(WorldRenderer.class, "bytesDrawn", "C");
+    private static final Field fieldWorldRenderers = KirUtil.findField(RenderGlobal.class, "worldRenderers");
+    private static final Field fieldToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate");
+    private static final Field fieldTheWorld = KirUtil.findField(RenderGlobal.class, "theWorld");
+    private static final Field fieldTileEntities = KirUtil.findField(RenderGlobal.class, "tileEntities");
+    private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList");
+    private static final Field fieldIsInitialized = KirUtil.findField(WorldRenderer.class, "isInitialized");
+    private static final Field fieldBytesDrawn = KirUtil.findField(WorldRenderer.class, "bytesDrawn");
 
     /** OptiFine's chunk renderer: absolute coordinates offset by these, box list built on update. */
     private static final Field fieldGlobalOffsetX = quietField(WorldRenderer.class, "globalChunkOffsetX");
@@ -220,7 +220,7 @@ public class KirChunkBuilder
                     // threads' pools each tick. Without this each worker's pool grows by every vector a
                     // build takes (fluid flow, raytraces...) until the heap is full and the game spends
                     // its time in full GCs. Nothing from the pools outlives a build.
-                    Vec3.getVec3Pool().clear();
+                    KirCompat.clearBuilderVec3Pool();
                     AxisAlignedBB.getAABBPool().cleanPool();
                 }
 
@@ -780,7 +780,7 @@ public class KirChunkBuilder
             if (fieldNeedsBoxUpdate != null && fieldNeedsBoxUpdate.getBoolean(var2))
             {
                 GL11.glNewList(var3 + 2, GL11.GL_COMPILE);
-                RenderItem.renderAABB(AxisAlignedBB.getAABBPool().addOrModifyAABBInPool((double)var2.posXClip, (double)var2.posYClip, (double)var2.posZClip, (double)(var2.posXClip + 16), (double)(var2.posYClip + 16), (double)(var2.posZClip + 16)));
+                RenderItem.renderAABB(KirCompat.aabb((double)var2.posXClip, (double)var2.posYClip, (double)var2.posZClip, (double)(var2.posXClip + 16), (double)(var2.posYClip + 16), (double)(var2.posZClip + 16)));
                 GL11.glEndList();
                 fieldNeedsBoxUpdate.setBoolean(var2, false);
             }

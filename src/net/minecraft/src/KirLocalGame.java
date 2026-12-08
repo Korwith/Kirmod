@@ -39,20 +39,20 @@ import net.minecraft.server.MinecraftServer;
  */
 public class KirLocalGame
 {
-    static final Field fieldTheIntegratedServer = KirUtil.findField(Minecraft.class, "theIntegratedServer", "Z");
-    static final Field fieldIntegratedServerIsRunning = KirUtil.findField(Minecraft.class, "integratedServerIsRunning", "al");
-    static final Field fieldServerIsRunning = KirUtil.findField(MinecraftServer.class, "serverIsRunning", "Q");
-    static final Field fieldTickCounter = KirUtil.findField(MinecraftServer.class, "tickCounter", "w");
-    static final Field fieldWorldIsBeingDeleted = KirUtil.findField(MinecraftServer.class, "worldIsBeingDeleted", "O");
-    static final Field fieldServerSettings = KirUtil.findField(IntegratedServer.class, "field_71350_m", "m");
-    static final Field fieldHostPlayerData = KirUtil.findField(IntegratedPlayerList.class, "tagsForLastWrittenPlayer", "e");
+    static final Field fieldTheIntegratedServer = KirUtil.findField(Minecraft.class, "theIntegratedServer");
+    static final Field fieldIntegratedServerIsRunning = KirUtil.findField(Minecraft.class, "integratedServerIsRunning");
+    static final Field fieldServerIsRunning = KirUtil.findField(MinecraftServer.class, "serverIsRunning");
+    static final Field fieldTickCounter = KirUtil.findField(MinecraftServer.class, "tickCounter");
+    static final Field fieldWorldIsBeingDeleted = KirUtil.findField(MinecraftServer.class, "worldIsBeingDeleted");
+    static final Field fieldServerSettings = KirUtil.findField(IntegratedServer.class, "field_71350_m");
+    static final Field fieldHostPlayerData = KirCompat.hostPlayerDataField();
 
     /** EntityPlayer.attackEntityFrom, EntityLiving.heal etc., called past EntityClientPlayerMP's overrides. */
-    static final MethodHandle superAttackEntityFrom = findSuper(EntityPlayer.class, new Class[] {DamageSource.class, Integer.TYPE}, "attackEntityFrom", "a");
-    static final MethodHandle superHeal = findSuper(EntityLiving.class, new Class[] {Integer.TYPE}, "heal", "i");
-    static final MethodHandle superDamageEntity = findSuper(EntityPlayer.class, new Class[] {DamageSource.class, Integer.TYPE}, "damageEntity", "d");
-    static final MethodHandle superJoinEntityItem = findSuper(EntityPlayer.class, new Class[] {EntityItem.class}, "joinEntityItemWithWorld", "a");
-    static final MethodHandle superUpdateEntity = findSuper(World.class, new Class[] {Entity.class, Boolean.TYPE}, "updateEntityWithOptionalForce", "a");
+    static final MethodHandle superAttackEntityFrom = findSuper(EntityPlayer.class, new Class[] {DamageSource.class, Integer.TYPE}, "attackEntityFrom");
+    static final MethodHandle superHeal = findSuper(EntityLiving.class, new Class[] {Integer.TYPE}, "heal");
+    static final MethodHandle superDamageEntity = findSuper(EntityPlayer.class, new Class[] {DamageSource.class, Integer.TYPE}, "damageEntity");
+    static final MethodHandle superJoinEntityItem = findSuper(EntityPlayer.class, new Class[] {EntityItem.class}, "joinEntityItemWithWorld");
+    static final MethodHandle superUpdateEntity = findSuper(World.class, new Class[] {Entity.class, Boolean.TYPE}, "updateEntityWithOptionalForce");
 
     /** The vanilla server parked by the log filter, waiting for the client thread to decide. */
     private static volatile Parked parked;
@@ -94,7 +94,7 @@ public class KirLocalGame
         if (!filterInstalled)
         {
             filterInstalled = true;
-            Logger var1 = MinecraftServer.logger;
+            Logger var1 = KirCompat.serverLogger();
             var1.setFilter(new ParkFilter(var1.getFilter()));
         }
 
@@ -246,13 +246,13 @@ public class KirLocalGame
         KirLocalWorld var6 = (KirLocalWorld)facade;
         WorldServer var7 = var6.target;
         KirLocalPlayer var8 = new KirLocalPlayer(mc, var7, mc.session, var6.netHandler);
-        var8.dimension = var7.provider.worldType;
+        var8.dimension = KirCompat.dimension(var7.provider);
 
         if (data != null)
         {
             var8.readFromNBT(data);
             var8.setWorld(var7);
-            var8.dimension = var7.provider.worldType;
+            var8.dimension = KirCompat.dimension(var7.provider);
         }
         else
         {
@@ -260,16 +260,16 @@ public class KirLocalGame
             {
                 var8.clonePlayer(respawnFrom, keepEverything);
                 var8.entityId = respawnFrom.entityId;
-                var8.dimension = var7.provider.worldType;
+                var8.dimension = KirCompat.dimension(var7.provider);
             }
 
-            ChunkCoordinates var9 = respawnFrom != null ? respawnFrom.getSpawnChunk() : null;
-            ChunkCoordinates var10 = var9 != null ? EntityPlayer.verifyRespawnCoordinates(var7, var9) : null;
+            ChunkCoordinates var9 = respawnFrom != null ? KirCompat.bedLocation(respawnFrom) : null;
+            ChunkCoordinates var10 = var9 != null ? KirCompat.verifyRespawn(var7, respawnFrom) : null;
 
             if (var10 != null)
             {
                 var8.setLocationAndAngles((double)((float)var10.posX + 0.5F), (double)((float)var10.posY + 0.1F), (double)((float)var10.posZ + 0.5F), 0.0F, 0.0F);
-                var8.setSpawnChunk(var9);
+                KirCompat.copyBedLocation(var8, respawnFrom);
             }
             else
             {
@@ -351,7 +351,7 @@ public class KirLocalGame
             if (mc.thePlayer instanceof KirLocalPlayer)
             {
                 // Like the server: out of the End's world now, the credits, then a respawn keeping everything.
-                mc.thePlayer.worldObj.setEntityDead(mc.thePlayer);
+                KirCompat.removeEntity(mc.thePlayer.worldObj, mc.thePlayer);
                 mc.displayGuiScreen(new GuiWinGame());
             }
         }
@@ -394,7 +394,7 @@ public class KirLocalGame
         }
 
         var3.dimension = dimension;
-        var5.removeEntity(var3);
+        KirCompat.removeEntityNow(var5, var3);
         var3.isDead = false;
         double var7 = var3.posX;
         double var9 = var3.posZ;
@@ -432,7 +432,7 @@ public class KirLocalGame
 
         if (var4 != 1)
         {
-            (new Teleporter()).placeInPortal(var6, var3);
+            KirCompat.placeInPortal(var6, var3);
         }
 
         int var12 = var3.getHealth();
@@ -465,8 +465,8 @@ public class KirLocalGame
 
         KirLocalController var4 = (KirLocalController)mc.playerController;
         WorldServer var5 = var2.worldObj instanceof WorldServer ? (WorldServer)var2.worldObj : var1.worldServerForDimension(var2.dimension);
-        var5.removeEntity(var2);
-        int var6 = var3 ? 0 : (var5.provider.canRespawnHere() ? var5.provider.worldType : 0);
+        KirCompat.removeEntityNow(var5, var2);
+        int var6 = var3 ? 0 : (var5.provider.canRespawnHere() ? KirCompat.dimension(var5.provider) : 0);
         WorldServer var7 = var1.worldServerForDimension(var6);
 
         if (var7 == null)
@@ -490,7 +490,7 @@ public class KirLocalGame
                 mc.theWorld.spawnEntityInWorld(var8);
                 var4.flipPlayer(var8);
                 var8.movementInput = new MovementInputFromOptions(mc.gameSettings);
-                var4.func_78748_a(var8);
+                KirCompat.setPlayerCapabilities(var4, var8);
             }
             else
             {
@@ -565,6 +565,13 @@ public class KirLocalGame
     /* ------------------------------------------------------------------ World helpers (both world classes) */
 
     /** WorldServer.setEntityState sends a packet for the client's copy; here the effect is played directly. */
+    /** The KirLocalWorld (mc.theWorld) showing world, or null if the client shows another world. */
+    static World clientWorldShowing(World world)
+    {
+        Minecraft var1 = Minecraft.getMinecraft();
+        return var1 != null && var1.theWorld instanceof KirLocalWorld && ((KirLocalWorld)var1.theWorld).target == world ? var1.theWorld : null;
+    }
+
     static void playEntityState(Entity entity, byte state)
     {
         // 2 (hurt) and 3 (death) already happened in this world; 9 is the player finishing eating.
@@ -599,9 +606,9 @@ public class KirLocalGame
     /** Swaps entities spawned into a local world for ones that work without the network (ender pearls). */
     static Entity replaceSpawned(World world, Entity entity)
     {
-        if (entity != null && entity.getClass() == EntityEnderPearl.class && ((EntityEnderPearl)entity).thrower instanceof KirLocalPlayer)
+        if (entity != null && entity.getClass() == EntityEnderPearl.class && KirCompat.thrower((EntityEnderPearl)entity) instanceof KirLocalPlayer)
         {
-            return new KirLocalEnderPearl(world, ((EntityEnderPearl)entity).thrower);
+            return new KirLocalEnderPearl(world, KirCompat.thrower((EntityEnderPearl)entity));
         }
 
         return entity;
@@ -610,8 +617,10 @@ public class KirLocalGame
     /* ------------------------------------------------------------------ Reflection */
 
     /** A handle that calls owner's own version of a method on any instance, past subclass overrides. */
-    private static MethodHandle findSuper(Class owner, Class[] params, String ... names)
+    private static MethodHandle findSuper(Class owner, Class[] params, String name)
     {
+        String[] names = KirUtil.methodNames(owner, name);
+
         try
         {
             Field var3 = MethodHandles.Lookup.class.getDeclaredField("IMPL_LOOKUP");
@@ -686,7 +695,7 @@ public class KirLocalGame
 
         public boolean isLoggable(LogRecord record)
         {
-            if (Thread.currentThread() instanceof ThreadServerApplication && record.getMessage() != null && record.getMessage().startsWith("Starting integrated minecraft server"))
+            if (KirCompat.isServerThread(Thread.currentThread()) && record.getMessage() != null && record.getMessage().startsWith("Starting integrated minecraft server"))
             {
                 try
                 {
