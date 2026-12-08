@@ -419,8 +419,8 @@ public class KirModuleChests extends KirModule
                 for (int var2 = 0; var2 < this.tiles.size(); ++var2)
                 {
                     Object[] var3 = (Object[])this.tiles.get(var2);
-                    this.images[var2 * 2] = ModLoader.loadImage(var1, (String)var3[1]);
-                    this.images[var2 * 2 + 1] = ModLoader.loadImage(var1, (String)var3[2]);
+                    this.images[var2 * 2] = KirUtil.loadImage(var1, (String)var3[1]);
+                    this.images[var2 * 2 + 1] = KirUtil.loadImage(var1, (String)var3[2]);
                 }
 
                 this.buffers = null;

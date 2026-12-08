@@ -66,14 +66,17 @@ public class KirChunkBuilder
     private static Method hasTileEntityMeta;
     private static Method getTextureFile;
 
+    /** Whether Forge is installed: its render-thread builds then run while no worker does. */
+    private static boolean forge;
+
     static
     {
         try
         {
             Class.forName("net.minecraftforge.client.ForgeHooksClient");
+            forge = true;
             canRenderInPass = Block.class.getMethod("canRenderInPass", new Class[] {Integer.TYPE});
             hasTileEntityMeta = Block.class.getMethod("hasTileEntity", new Class[] {Integer.TYPE});
-            getTextureFile = Block.class.getMethod("getTextureFile", new Class[0]);
         }
         catch (ClassNotFoundException var1)
         {
@@ -84,7 +87,20 @@ public class KirChunkBuilder
             KirUtil.log("Forge's block hooks not found, Multi-Core Chunks keeps modded blocks on the render thread", var2);
             canRenderInPass = null;
             hasTileEntityMeta = null;
-            getTextureFile = null;
+        }
+
+        if (forge)
+        {
+            try
+            {
+                // Forge before 1.5 only: a block may draw from its own texture file, which a worker can't bind.
+                // From 1.5 every block draws from the terrain atlas, and Forge has no getTextureFile.
+                getTextureFile = Block.class.getMethod("getTextureFile", new Class[0]);
+            }
+            catch (Exception var3)
+            {
+                getTextureFile = null;
+            }
         }
     }
 
@@ -581,7 +597,7 @@ public class KirChunkBuilder
     private static void buildOnRenderThread(WorldRenderer renderer)
     {
         renderer.needsUpdate = true;
-        boolean var1 = getTextureFile != null;
+        boolean var1 = forge;
 
         if (var1)
         {

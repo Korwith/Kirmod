@@ -289,7 +289,7 @@ public class KirIconOverride extends TextureStitched
     /** The image, scaled to the icon's size (the pack's tile size), as a texture the atlas can copy from. */
     private static Texture scaled(String path, int width, int height) throws Exception
     {
-        BufferedImage var3 = ModLoader.loadImage(Minecraft.getMinecraft().renderEngine, path);
+        BufferedImage var3 = KirUtil.loadImage(Minecraft.getMinecraft().renderEngine, path);
         BufferedImage var4 = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D var5 = var4.createGraphics();
         var5.drawImage(var3, 0, 0, width, height, 0, 0, var3.getWidth(), var3.getHeight(), (ImageObserver)null);

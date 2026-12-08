@@ -1,5 +1,7 @@
 package net.minecraft.src;
 
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -175,6 +177,38 @@ public class KirUtil
     public static void log(String message, Throwable error)
     {
         System.out.println("[Kirmod] " + message + (error != null ? ": " + error : ""));
+    }
+
+    /**
+     * An image from the selected texture pack (falling back to the default pack, as packs do), like
+     * ModLoader.loadImage. Use this instead of ModLoader's: under Forge 1.5.2, FML's ModLoader.loadImage goes to
+     * TextureFXManager.loadImageFromTexturePack, whose Minecraft is never set, so it always throws a
+     * NullPointerException. The engine is unused; it is there so calls read like ModLoader's.
+     */
+    public static BufferedImage loadImage(RenderEngine engine, String path) throws Exception
+    {
+        InputStream var2 = ModLoader.getMinecraftInstance().texturePackList.getSelectedTexturePack().getResourceAsStream(path);
+
+        if (var2 == null)
+        {
+            throw new Exception("Image not found: " + path);
+        }
+
+        try
+        {
+            BufferedImage var3 = javax.imageio.ImageIO.read(var2);
+
+            if (var3 == null)
+            {
+                throw new Exception("Image not readable: " + path);
+            }
+
+            return var3;
+        }
+        finally
+        {
+            var2.close();
+        }
     }
 
     /** Lowercase with everything but letters and digits removed, for forgiving name matching. */

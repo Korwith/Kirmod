@@ -326,7 +326,7 @@ public class KirDarkMenus
         {
             if (this.packImage == null)
             {
-                this.packImage = ModLoader.loadImage(engine, this.texture);
+                this.packImage = KirUtil.loadImage(engine, this.texture);
                 this.bufferKey = null;
             }
 
@@ -347,7 +347,7 @@ public class KirDarkMenus
                 {
                     if (this.darkSource == null)
                     {
-                        this.darkSource = ModLoader.loadImage(engine, this.darkImage);
+                        this.darkSource = KirUtil.loadImage(engine, this.darkImage);
                     }
 
                     var10 = this.darkSource;
