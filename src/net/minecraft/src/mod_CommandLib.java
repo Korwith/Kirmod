@@ -13,7 +13,9 @@ import java.util.Properties;
 import net.minecraft.client.Minecraft;
 
 /**
- * Client-side chat command library.
+ * Client-side chat command library, built into Kirmod (it used to be the separate mod_CommandLib-1.0.zip;
+ * remove that one from mods/, its classes have the same names). The class names and API are unchanged, so
+ * plugins such as Kirmod Extras and Storage Spaces keep working.
  *
  * Other mods register commands with registerCommand(new ClientCommand(...) {...}). While the chat
  * screen is open it is swapped for GuiCommandLibChat, which hands typed lines to dispatch() before
@@ -48,7 +50,7 @@ public class mod_CommandLib extends BaseMod
 
     public String getVersion()
     {
-        return "1.0 for 1.3.2";
+        return "1.1 for " + KirEdition.MC_VERSION;
     }
 
     public void load()
@@ -189,7 +191,7 @@ public class mod_CommandLib extends BaseMod
     }
 
     /**
-     * Called by Minecraft.handleClientCommand() for every chat line the player sends.
+     * Called by GuiCommandLibChat for every chat line the player sends.
      * Returns true when the line was handled here and must not be sent to the server.
      */
     public static boolean dispatch(String line)

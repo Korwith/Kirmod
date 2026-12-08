@@ -9,9 +9,6 @@
   "sides": [
     "client"
   ],
-  "libraries": {
-    "client": "../../ci/libs"
-  },
   "patches": {
     "client": "patches/client"
   },

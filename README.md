@@ -61,9 +61,16 @@ path), and generates `KirNames.java`.
   Packs screen or Drag Click (1.5 does HD texture packs and stack dragging itself).
 
 All of them make `Tessellator`'s constructor protected so `KirTessellator` compiles (`patches/client/`);
-`Tessellator` is excluded, so the release never ships a base class (it would break Forge). `ci/libs/`
-(CommandLib stubs) is compiled with the mod but not shipped; Kirmod Extras and Storage Spaces also compile
-against it. `resources/` goes into the zip as it is. The version comes from `mod_Kirmod.KIRMOD_VERSION`.
+`Tessellator` is excluded, so the release never ships a base class (it would break Forge). `resources/` goes
+into the zip as it is. The version comes from `mod_Kirmod.KIRMOD_VERSION`.
+
+### CommandLib
+
+CommandLib, the client chat command library (`mod_CommandLib`, `ClientCommand`, `ClientCommandException`), is part
+of Kirmod's `src/` and ships in every build, so `/kirmod`, `/cape`, `/rename` and the rest work on every version
+without a separate mod. Remove the old `mod_CommandLib-1.0.zip` from `mods/`: its classes have the same names. The
+class names, API and `config/CommandLib.cfg` are unchanged, so Kirmod Extras and Storage Spaces still compile against
+`src/`.
 
 ### Kirmod Lite
 
