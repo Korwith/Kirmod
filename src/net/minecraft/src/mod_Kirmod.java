@@ -139,6 +139,11 @@ public class mod_Kirmod extends BaseMod
     public static final KirModuleOptifineRenderFix OPTIFINE_RENDER_FIX = new KirModuleOptifineRenderFix();
     public static final KirModuleMultiCoreChunks MULTICORE_CHUNKS = new KirModuleMultiCoreChunks();
 
+    /** Click Tweaks (1.39; the Kirmod Inventory plugin before). */
+    public static final KirModuleMassShiftClick MASS_SHIFT_CLICK = new KirModuleMassShiftClick();
+    public static final KirModuleShiftDropAll SHIFT_DROP_ALL = new KirModuleShiftDropAll();
+    public static final KirModuleDragClick DRAG_CLICK = new KirModuleDragClick();
+
     private static final List modules = new ArrayList();
     private static final Properties config = new Properties();
     private static boolean loaded = false;
@@ -188,6 +193,19 @@ public class mod_Kirmod extends BaseMod
         registerModule(PANORAMA);
         registerModule(OPTIFINE_RENDER_FIX);
         registerModule(MULTICORE_CHUNKS);
+        // Inventory Tweaks before Click Tweaks: its click shortcuts get a click first (1.39).
+        registerModule(KirModuleInvTweaks.MAIN);
+        registerModule(KirModuleInvTweaks.MIDDLE_CLICK);
+        registerModule(KirModuleInvTweaks.CHEST_BUTTONS);
+        registerModule(KirModuleInvTweaks.SHORTCUTS);
+        registerModule(KirModuleInvTweaks.AUTO_REFILL);
+        registerModule(KirModuleInvTweaks.SORT_ON_PICKUP);
+        registerModule(KirModuleInvTweaks.AUTO_EQUIP_ARMOR);
+        registerModule(KirModuleInvTweaks.SOUNDS);
+        registerModule(MASS_SHIFT_CLICK);
+        registerModule(SHIFT_DROP_ALL);
+        registerModule(DRAG_CLICK);
+        registerOwnKey(KirModuleInvTweaks.CATEGORY, KirInvTweaks.SORT_KEY, "Sorts your inventory by the rules (Inventory Tweaks). Hold it a second for the next ruleset; with a number key, picks that ruleset.");
         registerModule(AUTO_BACKUP);
         registerModule(BACKUP_LIMIT);
         registerModule(BACKUP_HUD);
@@ -209,7 +227,7 @@ public class mod_Kirmod extends BaseMod
 
     public String getVersion()
     {
-        return "1.36 for 1.3.2";
+        return "1.39 for 1.3.2";
     }
 
     public String getPriorities()
@@ -522,6 +540,24 @@ public class mod_Kirmod extends BaseMod
     {
         registerPlugin(plugin);
         KirHotkey.addPluginKey(plugin, group, key, description, modifier);
+    }
+
+    /**
+     * A key Kirmod handles itself (not a module's): listed in the Hotkeys panel under Kirmod, in group, and in
+     * Options > Controls. New in Kirmod 1.39, for Inventory Tweaks' sort key.
+     */
+    static void registerOwnKey(String group, KeyBinding key, String description)
+    {
+        KirHotkey.addPluginKey(KirPlugin.KIRMOD, group, key, description, 0);
+
+        if (instance != null)
+        {
+            registerKeyWithModLoader(key);
+        }
+        else
+        {
+            KEYS.add(key);
+        }
     }
 
     /**
@@ -856,6 +892,25 @@ public class mod_Kirmod extends BaseMod
         }
 
         return false;
+    }
+
+    /**
+     * An inventory click past every module's click hook (1.39): for clicks a module or Inventory Tweaks makes
+     * itself, which Drag Click or Mass Shift-Click must not take for the player's own.
+     */
+    static ItemStack windowClickDirect(Minecraft mc, int windowId, int slot, int button, boolean shift, EntityPlayer player)
+    {
+        boolean var6 = inWindowClick;
+        inWindowClick = true;
+
+        try
+        {
+            return mc.playerController.windowClick(windowId, slot, button, shift, player);
+        }
+        finally
+        {
+            inWindowClick = var6;
+        }
     }
 
     /** Runs onServerPlayerTick of the enabled modules that want it, for the host player. */

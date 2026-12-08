@@ -34,3 +34,20 @@ To build locally (Python 3.8+, JDK 8):
 ```bash
 python3 ../MCPCommit/backend/build_mod.py all --config omnimcp.json --out dist
 ```
+
+## Inventory Tweaks and Click Tweaks (1.39)
+
+Two inventory tabs are built into Kirmod's settings since 1.39:
+
+- **Inventory Tweaks** (`KirInvTweaks*`, `KirModuleInvTweaks`): a port of Inventory Tweaks 1.43b by Jimeo Wan
+  (MIT licence, notice in `resources/kirmod/invtweaks/LICENSE.txt`). Sorting by rules with the sort key (the original's
+  "Sort inventory" binding, so options.txt carries over), the chest sort buttons and middle-click sorting, click
+  shortcuts, auto-refill, sort on pickup and auto-equip armor. It reads the original's files in `.minecraft/config`
+  (`InvTweaksRules.txt`, `InvTweaksTree.txt`, `InvTweaks.cfg`) and takes its first settings from `InvTweaks.cfg`. It
+  stays off while the original `mod_InvTweaks` is installed.
+- **Click Tweaks** (`KirModuleMassShiftClick`, `KirModuleShiftDropAll`, `KirModuleDragClick`): the former
+  `mod_KirmodInventory` plugin. Remove `mod_KirmodInventory-*.zip` from `mods/`: its classes have the same names.
+
+Drag Click now only starts a drag on the player's own press (the first inventory click since the last frame, on the
+slot under the mouse). Before, a sort button's clicks, made while the mouse button was still down, started a
+left-drag, and Inventory Tweaks then dropped the held stack into the player's inventory.

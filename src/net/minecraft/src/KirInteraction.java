@@ -148,6 +148,15 @@ public class KirInteraction
         }
     }
 
+    /** Queues a chat line for the client, printed once the in-game HUD exists (any thread). */
+    public static void queueClientMessage(String message)
+    {
+        synchronized (clientMessages)
+        {
+            clientMessages.add(message);
+        }
+    }
+
     /** Prints the server tasks' chat lines. Client thread, every frame. */
     static void showClientMessages(Minecraft mc)
     {

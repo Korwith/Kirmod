@@ -63,6 +63,12 @@ public abstract class KirModule
     /** Category of the world backup settings (1.38); the Backups tab, with its panel (KirModuleBackups). */
     public static final String CATEGORY_BACKUPS = "Backups";
 
+    /**
+     * Category of Click Tweaks (1.39, the Kirmod Inventory plugin before): Mass Shift-Click, Shift-Drop All
+     * and Drag Click. Its own tab, beside Inventory Tweaks' (KirModuleInvTweaks.CATEGORY).
+     */
+    public static final String CATEGORY_CLICK_TWEAKS = "Click Tweaks";
+
     /** Category of everything else; shown under Kirmod > Other... */
     public static final String CATEGORY_OTHER = "Other";
 
