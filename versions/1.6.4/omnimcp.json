@@ -1,0 +1,21 @@
+{
+  "name": "mod_Kirmod",
+  "version": {
+    "file": "src/net/minecraft/src/mod_Kirmod.java",
+    "regex": "KIRMOD_VERSION = \"([^\"]+)\""
+  },
+  "minecraft": "1.6.4",
+  "mcp": "mcp811",
+  "sides": [
+    "client"
+  ],
+  "patches": {
+    "client": "patches/client"
+  },
+  "exclude": [
+    "net/minecraft/src/Tessellator"
+  ],
+  "filename": "{name}-{version}-mc{minecraft}.zip",
+  "java": 8,
+  "sources_zip": false
+}

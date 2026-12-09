@@ -183,11 +183,12 @@ public class KirUtil
      * An image from the selected texture pack (falling back to the default pack, as packs do), like
      * ModLoader.loadImage. Use this instead of ModLoader's: under Forge 1.5.2, FML's ModLoader.loadImage goes to
      * TextureFXManager.loadImageFromTexturePack, whose Minecraft is never set, so it always throws a
-     * NullPointerException. The engine is unused; it is there so calls read like ModLoader's.
+     * NullPointerException. path is a texture's path from before 1.6 ("/gui/gui.png"); KirCompat.texturePath gives the
+     * version's own.
      */
-    public static BufferedImage loadImage(RenderEngine engine, String path) throws Exception
+    public static BufferedImage loadImage(String path) throws Exception
     {
-        InputStream var2 = ModLoader.getMinecraftInstance().texturePackList.getSelectedTexturePack().getResourceAsStream(path);
+        InputStream var2 = KirCompat.packResource(ModLoader.getMinecraftInstance(), path);
 
         if (var2 == null)
         {
@@ -235,19 +236,8 @@ public class KirUtil
      */
     public static int constructSlot(int id)
     {
-        // Block's constructor overwrites these tables for its ID; replaceBlock puts them back.
-        savedSlot = id;
-        savedOpaque = Block.opaqueCubeLookup[id];
-        savedOpacity = Block.lightOpacity[id];
-        savedCanBlockGrass = Block.canBlockGrass[id];
-        Block.blocksList[id] = null;
-        return id;
+        return KirCompat.freeBlockSlot(id);
     }
-
-    private static int savedSlot = -1;
-    private static boolean savedOpaque;
-    private static int savedOpacity;
-    private static boolean savedCanBlockGrass;
 
     /**
      * Frees an item ID so a replacement item can be constructed in its slot without vanilla's
@@ -255,8 +245,7 @@ public class KirUtil
      */
     public static int constructItemSlot(int id)
     {
-        Item.itemsList[256 + id] = null;
-        return id;
+        return KirCompat.freeItemSlot(id);
     }
 
     /**
@@ -269,16 +258,16 @@ public class KirUtil
     {
         int var4 = KirCompat.itemID(original);
 
-        if (!replacement.getClass().getSuperclass().equals(original.getClass()))
+        if (!original.getClass().isAssignableFrom(replacement.getClass()))
         {
-            Item.itemsList[var4] = original;
+            KirCompat.putItem(original, original);
             log("Item " + var4 + " is already changed by another mod (" + original.getClass().getName() + "), leaving it alone", (Throwable)null);
             return false;
         }
 
         copyFields(original, replacement);
-        Item.itemsList[var4] = replacement;
-        setStaticFieldHolding(Item.class, original, replacement);
+        KirCompat.putItem(original, replacement);
+        setStaticFieldHolding(KirCompat.itemFieldsClass(), original, replacement);
         return true;
     }
 
@@ -332,7 +321,7 @@ public class KirUtil
         }
         catch (Exception var5)
         {
-            // Not fatal: the game uses Item.itemsList / Block.blocksList, the static field is a shortcut.
+            // Not fatal: the game uses the item and block tables, the static field is a shortcut.
             log("Could not update the static field of " + owner.getName() + " holding " + original, var5);
         }
 
@@ -382,6 +371,55 @@ public class KirUtil
         }
     }
 
+    /** Reads a boolean field found with findField, or returns fallback. */
+    public static boolean getBoolean(Field field, Object owner, boolean fallback)
+    {
+        try
+        {
+            return field != null ? field.getBoolean(owner) : fallback;
+        }
+        catch (IllegalAccessException var4)
+        {
+            return fallback;
+        }
+    }
+
+    /** Writes an instance field found with findField, final or not (a final instance field can be set once it is accessible). */
+    public static void setFinalField(Field field, Object owner, Object value) throws IllegalAccessException
+    {
+        field.setAccessible(true);
+        field.set(owner, value);
+    }
+
+    /** Reads a float field found with findField, or returns fallback. */
+    public static float getFloat(Field field, Object owner, float fallback)
+    {
+        try
+        {
+            return field != null ? field.getFloat(owner) : fallback;
+        }
+        catch (IllegalAccessException var4)
+        {
+            return fallback;
+        }
+    }
+
+    /** Writes a float field found with findField; does nothing if it is missing. */
+    public static void setFloat(Field field, Object owner, float value)
+    {
+        try
+        {
+            if (field != null)
+            {
+                field.setFloat(owner, value);
+            }
+        }
+        catch (IllegalAccessException var4)
+        {
+            ;
+        }
+    }
+
     /** Writes an int field found with findField; does nothing if it is missing. */
     public static void setInt(Field field, Object owner, int value)
     {
@@ -407,37 +445,20 @@ public class KirUtil
      */
     public static boolean replaceBlock(Block original, Block replacement) throws IllegalAccessException
     {
-        int var4 = original.blockID;
+        int var4 = KirCompat.blockId(original);
 
-        if (!replacement.getClass().getSuperclass().equals(original.getClass()))
+        if (!original.getClass().isAssignableFrom(replacement.getClass()))
         {
-            Block.blocksList[var4] = original;
-
-            if (savedSlot == var4)
-            {
-                Block.opaqueCubeLookup[var4] = savedOpaque;
-                Block.lightOpacity[var4] = savedOpacity;
-                Block.canBlockGrass[var4] = savedCanBlockGrass;
-                savedSlot = -1;
-            }
-
+            KirCompat.putBlock(original, original);
             log("Block " + var4 + " is already changed by another mod (" + original.getClass().getName() + "), leaving it alone", (Throwable)null);
             return false;
         }
 
         copyFields(original, replacement);
-        Block.blocksList[var4] = replacement;
+        KirCompat.putBlock(original, replacement);
 
-        if (savedSlot == var4)
-        {
-            Block.opaqueCubeLookup[var4] = savedOpaque;
-            Block.lightOpacity[var4] = savedOpacity;
-            Block.canBlockGrass[var4] = savedCanBlockGrass;
-            savedSlot = -1;
-        }
-
-        // Not fatal if it fails: the world uses Block.blocksList, the static field is only a shortcut.
-        setStaticFieldHolding(Block.class, original, replacement);
+        // Not fatal if it fails: the world uses the block table, the static field is only a shortcut.
+        setStaticFieldHolding(KirCompat.blockFieldsClass(), original, replacement);
 
         return true;
     }

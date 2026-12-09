@@ -47,10 +47,7 @@ public class KirLocalGame
     static final Field fieldServerSettings = KirUtil.findField(IntegratedServer.class, "field_71350_m");
     static final Field fieldHostPlayerData = KirCompat.hostPlayerDataField();
 
-    /** EntityPlayer.attackEntityFrom, EntityLiving.heal etc., called past EntityClientPlayerMP's overrides. */
-    static final MethodHandle superAttackEntityFrom = findSuper(EntityPlayer.class, new Class[] {DamageSource.class, Integer.TYPE}, "attackEntityFrom");
-    static final MethodHandle superHeal = findSuper(EntityLiving.class, new Class[] {Integer.TYPE}, "heal");
-    static final MethodHandle superDamageEntity = findSuper(EntityPlayer.class, new Class[] {DamageSource.class, Integer.TYPE}, "damageEntity");
+    /** EntityPlayer.joinEntityItemWithWorld etc., called past EntityClientPlayerMP's overrides (KirLocalPlayer has the ones that differ by version). */
     static final MethodHandle superJoinEntityItem = findSuper(EntityPlayer.class, new Class[] {EntityItem.class}, "joinEntityItemWithWorld");
     static final MethodHandle superUpdateEntity = findSuper(World.class, new Class[] {Entity.class, Boolean.TYPE}, "updateEntityWithOptionalForce");
 
@@ -67,7 +64,7 @@ public class KirLocalGame
 
     public static boolean isAvailable()
     {
-        return fieldTheIntegratedServer != null && fieldIntegratedServerIsRunning != null && fieldServerIsRunning != null && fieldTickCounter != null && fieldWorldIsBeingDeleted != null && fieldServerSettings != null && fieldHostPlayerData != null && superAttackEntityFrom != null && superHeal != null && superDamageEntity != null && superUpdateEntity != null && superJoinEntityItem != null && KirLocalNetHandler.isAvailable() && KirLocalController.isAvailable();
+        return fieldTheIntegratedServer != null && fieldIntegratedServerIsRunning != null && fieldServerIsRunning != null && fieldTickCounter != null && fieldWorldIsBeingDeleted != null && fieldServerSettings != null && fieldHostPlayerData != null && KirLocalPlayer.isAvailable() && superUpdateEntity != null && superJoinEntityItem != null && KirLocalNetHandler.isAvailable() && KirLocalController.isAvailable();
     }
 
     /** Whether new singleplayer worlds should run locally (Integrated Server Off). */
@@ -245,7 +242,7 @@ public class KirLocalGame
     {
         KirLocalWorld var6 = (KirLocalWorld)facade;
         WorldServer var7 = var6.target;
-        KirLocalPlayer var8 = new KirLocalPlayer(mc, var7, mc.session, var6.netHandler);
+        KirLocalPlayer var8 = new KirLocalPlayer(mc, var7, KirCompat.session(mc), var6.netHandler);
         var8.dimension = KirCompat.dimension(var7.provider);
 
         if (data != null)
@@ -259,7 +256,7 @@ public class KirLocalGame
             if (respawnFrom != null)
             {
                 var8.clonePlayer(respawnFrom, keepEverything);
-                var8.entityId = respawnFrom.entityId;
+                KirCompat.setEntityId(var8, KirCompat.entityId(respawnFrom));
                 var8.dimension = KirCompat.dimension(var7.provider);
             }
 
@@ -275,7 +272,7 @@ public class KirLocalGame
             {
                 if (var9 != null)
                 {
-                    var8.addChatMessage("tile.bed.notValid");
+                    KirCompat.sendChat(var8, KirCompat.translate("tile.bed.notValid"));
                 }
 
                 placeAtSpawn(var8, var7, controller);
@@ -368,7 +365,7 @@ public class KirLocalGame
             catch (RuntimeException var3)
             {
                 KirUtil.log("Could not change dimension", var3);
-                mc.ingameGUI.getChatGUI().printChatMessage("\u00a7cKirmod: could not go to dimension " + var1 + ": " + var3);
+                KirCompat.printChat(mc, "\u00a7cKirmod: could not go to dimension " + var1 + ": " + var3);
             }
         }
     }
@@ -435,10 +432,10 @@ public class KirLocalGame
             KirCompat.placeInPortal(var6, var3);
         }
 
-        int var12 = var3.getHealth();
+        float var12 = KirCompat.health(var3);
         float var13 = var3.timeInPortal;
         mc.loadWorld(new KirLocalWorld(((KirLocalWorld)mc.theWorld).netHandler, var2, var6));
-        var3.setEntityHealth(var12);
+        KirCompat.setHealth(var3, var12);
         var3.timeInPortal = var13;
         var3.prevTimeInPortal = var13;
         var3.timeUntilPortal = 10;
@@ -545,7 +542,7 @@ public class KirLocalGame
 
         if (!message.startsWith("/"))
         {
-            mc.ingameGUI.getChatGUI().printChatMessage("<" + player.username + "> " + message);
+            KirCompat.printChat(mc, "<" + KirCompat.username(player) + "> " + message);
             return;
         }
 
@@ -608,7 +605,7 @@ public class KirLocalGame
     {
         if (entity != null && entity.getClass() == EntityEnderPearl.class && KirCompat.thrower((EntityEnderPearl)entity) instanceof KirLocalPlayer)
         {
-            return new KirLocalEnderPearl(world, KirCompat.thrower((EntityEnderPearl)entity));
+            return new KirLocalEnderPearl(world, (KirLocalPlayer)KirCompat.thrower((EntityEnderPearl)entity));
         }
 
         return entity;
@@ -617,7 +614,7 @@ public class KirLocalGame
     /* ------------------------------------------------------------------ Reflection */
 
     /** A handle that calls owner's own version of a method on any instance, past subclass overrides. */
-    private static MethodHandle findSuper(Class owner, Class[] params, String name)
+    static MethodHandle findSuper(Class owner, Class[] params, String name)
     {
         String[] names = KirUtil.methodNames(owner, name);
 

@@ -2,14 +2,15 @@
 
     python3 ci/extract_mappings.py <MCP pack zip> versions/<version>/mappings.tsv.gz
 
-Reads conf/client.srg, conf/fields.csv and conf/methods.csv from the pack and writes one line per member of
-every net.minecraft class, tab separated:
+Reads conf/client.srg (conf/joined.srg from MCP 9), conf/fields.csv and conf/methods.csv from the pack and writes
+one line per member of every net.minecraft class, tab separated:
 
     F  <class>  <name>  -             <obfuscated name>
     M  <class>  <name>  <descriptor>  <obfuscated name>
-    C  <class>  -       -             <obfuscated class>
+    C  <class>  -       <full name>   <obfuscated class>
 
-<class> is the MCP class name without its package (RenderGlobal), <name> the MCP name of the member. A member
+<class> is the MCP class name without its package (RenderGlobal), <full name> the class with its package
+(net/minecraft/client/renderer/RenderGlobal), <name> the MCP name of the member. A member
 whose MCP name differs from its searge name (field_72755_R) gets a second line under the searge name, so
 either can be used in Kirmod's sources. <descriptor> uses MCP class names. Only needed again when a version's
 MCP pack changes.
@@ -22,11 +23,13 @@ import sys
 import zipfile
 
 
-def read_conf(zf, name):
-    for entry in zf.namelist():
-        if entry.replace('\\', '/').endswith('conf/' + name):
-            return zf.read(entry).decode('utf-8', 'replace')
-    sys.exit('%s has no conf/%s' % (zf.filename, name))
+def read_conf(zf, *names):
+    """The first of the conf files names the pack has."""
+    for name in names:
+        for entry in zf.namelist():
+            if entry.replace('\\', '/').endswith('conf/' + name):
+                return zf.read(entry).decode('utf-8', 'replace')
+    sys.exit('%s has no conf/%s' % (zf.filename, ' or conf/'.join(names)))
 
 
 def csv_names(text):
@@ -40,7 +43,7 @@ def csv_names(text):
 
 def main(pack, dest):
     with zipfile.ZipFile(pack) as zf:
-        srg = read_conf(zf, 'client.srg')
+        srg = read_conf(zf, 'client.srg', 'joined.srg')
         fields = csv_names(read_conf(zf, 'fields.csv'))
         methods = csv_names(read_conf(zf, 'methods.csv'))
 
@@ -60,7 +63,7 @@ def main(pack, dest):
 
     for obf, deobf in sorted(classes.items()):
         if deobf.startswith('net/minecraft/'):
-            rows.append(('C', simple(deobf), '-', '-', obf))
+            rows.append(('C', simple(deobf), '-', deobf, obf))
 
     for line in lines:
         parts = line.split()

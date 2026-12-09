@@ -94,7 +94,7 @@ public class KirModuleMenuBlur extends KirModule
             GL11.glDisable(GL11.GL_FOG);
             GL11.glEnable(GL11.GL_BLEND);
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            int var6 = new ScaledResolution(mc.gameSettings, var4, var5).getScaleFactor();
+            int var6 = KirCompat.scaledResolution(mc, var4, var5).getScaleFactor();
             // Radius in screen pixels: 1.5 GUI pixels per step, so it looks the same at every GUI scale.
             float var7 = (float)this.getValue() * 1.5F * (float)var6;
 

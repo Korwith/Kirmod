@@ -103,7 +103,7 @@ public class KirModuleOptifineRenderFix extends KirModule
             }
         }
 
-        return 256 >> (settings.renderDistance & 3);
+        return KirCompat.renderDistanceBlocks(settings);
     }
 
     /** The radius in chunks that covers the client's render distance. */

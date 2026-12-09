@@ -46,7 +46,7 @@ import paulscode.sound.SoundSystem;
  * (Nether / End Soundtrack, when there are some). Order is Shuffle (a shuffled round of the whole playlist,
  * as a music player shuffles; never the same song twice in a row) or In Order.
  *
- * Playback: the song plays on SoundManager's own "BgMusic" source, so the music volume slider, Music Pitch
+ * Playback: the song plays on SoundManager's own "BgMusic" source (KirSound), so the music volume slider, Music Pitch
  * and jukeboxes (a record stops the music) work as in vanilla. SoundManager's own countdown is held up every
  * frame so it never starts a song itself; Kirmod counts down instead, with Music Frequency's delays, while a
  * world is open and not paused (as vanilla, whose countdown runs from the player controller's tick). The
@@ -98,7 +98,12 @@ public class KirMusic
         {"piano1", "Dry Hands"}, {"piano2", "Wet Hands"}, {"piano3", "Mice on Venus"},
         {"13", "Thirteen"}, {"cat", "Cat"}, {"blocks", "Blocks"}, {"chirp", "Chirp"}, {"far", "Far"},
         {"mall", "Mall"}, {"mellohi", "Mellohi"}, {"stal", "Stal"}, {"strad", "Strad"}, {"ward", "Ward"},
-        {"11", "Eleven"}, {"wait", "Wait"}
+        {"11", "Eleven"}, {"wait", "Wait"},
+        // 1.6's menu and creative music, 1.7's Nether and End.
+        {"creative1", "Biome Fest"}, {"creative2", "Blind Spots"}, {"creative3", "Haunt Muskie"}, {"creative4", "Aria Math"},
+        {"creative5", "Dreiton"}, {"creative6", "Taswell"}, {"menu1", "Mutation"}, {"menu2", "Moog City 2"},
+        {"menu3", "Beginning 2"}, {"menu4", "Floating Trees"}, {"nether1", "Concrete Halls"}, {"nether2", "Dead Voxel"},
+        {"nether3", "Warmth"}, {"nether4", "Ballad of the Cats"}, {"end", "The End"}, {"boss", "Boss"}, {"credits", "Alpha"}
     };
 
     private static final Set ALPHA_DISCS = names(new String[] {"Cat", "Thirteen", "13"});
@@ -109,12 +114,6 @@ public class KirMusic
     /** Music Frequency's delay range in ticks [min, max) for each of its values. */
     private static final int[][] DELAYS = {{24000, 48000}, {12000, 24000}, {6000, 12000}, {0, 0}};
 
-    private static final Field fieldSndSystem = KirUtil.findField(SoundManager.class, "sndSystem");
-    private static final Field fieldLoaded = KirUtil.findField(SoundManager.class, "loaded");
-    private static final Field fieldTicksBeforeMusic = KirUtil.findField(SoundManager.class, "ticksBeforeMusic");
-    private static final Field fieldPoolMusic = KirUtil.findField(SoundManager.class, "soundPoolMusic");
-    private static final Field fieldPoolStreaming = KirUtil.findField(SoundManager.class, "soundPoolStreaming");
-    private static final Field fieldPoolEntries = KirUtil.findField(SoundPool.class, "allSoundPoolEntries");
 
     private static final Random rand = new Random();
 
@@ -182,14 +181,15 @@ public class KirMusic
             this.number = number;
         }
 
-        Track(String title, Soundtrack soundtrack, int role, SoundPoolEntry entry, String file, int number)
+        /** A track of the game's own: entry is {file name, URL} (KirSound.music, KirSound.records). */
+        Track(String title, Soundtrack soundtrack, int role, Object[] entry, String file, int number)
         {
             this.title = title;
             this.soundtrack = soundtrack;
             this.role = role;
             this.source = null;
-            this.vanillaUrl = entry.soundUrl;
-            this.vanillaName = entry.soundName;
+            this.vanillaUrl = (URL)entry[1];
+            this.vanillaName = (String)entry[0];
             this.vanillaFile = file;
             this.state = READY;
             this.number = number;
@@ -268,7 +268,7 @@ public class KirMusic
         }
 
         /** The GL texture of cover.jpg/png (or folder.jpg...), loaded the first time; -1 for none. */
-        public int getCoverTexture(RenderEngine engine)
+        public int getCoverTexture(Minecraft mc)
         {
             if (!this.coverLoaded)
             {
@@ -288,7 +288,7 @@ public class KirMusic
                             var4.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
                             var4.drawImage(var2, 0, 0, 128, 128, null);
                             var4.dispose();
-                            this.coverTexture = engine.allocateAndSetupTexture(var3);
+                            this.coverTexture = KirCompat.newTexture(mc, var3);
                         }
                     }
                     catch (Throwable var5)
@@ -317,12 +317,12 @@ public class KirMusic
     /** False if the sound manager could not be hooked; the vanilla music then plays as usual. */
     public static boolean isAvailable()
     {
-        return fieldSndSystem != null && fieldLoaded != null && fieldTicksBeforeMusic != null;
+        return KirSound.isAvailable();
     }
 
     public static File getDir()
     {
-        File var0 = new File(Minecraft.getMinecraftDir(), DIR_NAME);
+        File var0 = new File(KirCompat.gameDir(), DIR_NAME);
 
         if (!var0.isDirectory())
         {
@@ -444,28 +444,9 @@ public class KirMusic
         return var3;
     }
 
-    private static List getPoolEntries(Minecraft mc, Field pool)
-    {
-        if (mc == null || mc.sndManager == null || pool == null || fieldPoolEntries == null)
-        {
-            return Collections.EMPTY_LIST;
-        }
-
-        try
-        {
-            Object var2 = pool.get(mc.sndManager);
-            List var3 = var2 == null ? null : (List)fieldPoolEntries.get(var2);
-            return var3 == null ? Collections.EMPTY_LIST : new ArrayList(var3);
-        }
-        catch (Exception var4)
-        {
-            return Collections.EMPTY_LIST;
-        }
-    }
-
     private static int countVanilla(Minecraft mc)
     {
-        return getPoolEntries(mc, fieldPoolMusic).size() * 1000 + getPoolEntries(mc, fieldPoolStreaming).size();
+        return KirSound.music(mc).size() * 1000 + KirSound.records(mc).size();
     }
 
     private static String vanillaTitle(String file)
@@ -495,30 +476,30 @@ public class KirMusic
         Soundtrack var1 = new Soundtrack(VANILLA_ID, "Minecraft " + KirEdition.MC_VERSION, KIND_VANILLA, null, "The game's own music and music discs");
         var1.credits.add(C418_CREDIT);
         var1.credits.add("The music and records that come with Minecraft " + KirEdition.MC_VERSION + ".");
-        List var2 = getPoolEntries(mc, fieldPoolMusic);
+        List var2 = KirSound.music(mc);
         ArrayList var3 = new ArrayList();
 
         for (int var4 = 0; var4 < var2.size(); ++var4)
         {
-            SoundPoolEntry var5 = (SoundPoolEntry)var2.get(var4);
-            String var6 = baseName(var5.soundName);
+            Object[] var5 = (Object[])var2.get(var4);
+            String var6 = baseName((String)var5[0]);
             var3.add(new Track(vanillaTitle(var6), var1, ROLE_MUSIC, var5, var6, 0));
         }
 
         sortVanilla(var3);
         var1.tracks.addAll(var3);
         var3.clear();
-        List var7 = getPoolEntries(mc, fieldPoolStreaming);
+        List var7 = KirSound.records(mc);
         HashMap var8 = new HashMap();
 
         // Records come as .mus and, for 13 and cat, .ogg too: one track each, the .ogg if there is one.
         for (int var9 = 0; var9 < var7.size(); ++var9)
         {
-            SoundPoolEntry var10 = (SoundPoolEntry)var7.get(var9);
-            String var11 = baseName(var10.soundName);
-            SoundPoolEntry var12 = (SoundPoolEntry)var8.get(var11);
+            Object[] var10 = (Object[])var7.get(var9);
+            String var11 = baseName((String)var10[0]);
+            Object[] var12 = (Object[])var8.get(var11);
 
-            if (var12 == null || !var12.soundName.toLowerCase().endsWith(".ogg"))
+            if (var12 == null || !((String)var12[0]).toLowerCase().endsWith(".ogg"))
             {
                 var8.put(var11, var10);
             }
@@ -530,12 +511,31 @@ public class KirMusic
         {
             Map.Entry var14 = (Map.Entry)var13.next();
             String var15 = (String)var14.getKey();
-            var3.add(new Track(vanillaTitle(var15), var1, ROLE_DISC, (SoundPoolEntry)var14.getValue(), var15, 0));
+            var3.add(new Track(vanillaTitle(var15), var1, ROLE_DISC, (Object[])var14.getValue(), var15, 0));
         }
 
         sortVanilla(var3);
         var1.tracks.addAll(var3);
+
+        // From 1.7 the game has the Nether's and the End's music of its own.
+        addVanilla(var1, KirSound.nether(mc), ROLE_NETHER);
+        addVanilla(var1, KirSound.end(mc), ROLE_END);
         return var1;
+    }
+
+    private static void addVanilla(Soundtrack soundtrack, List entries, int role)
+    {
+        ArrayList var3 = new ArrayList();
+
+        for (int var4 = 0; var4 < entries.size(); ++var4)
+        {
+            Object[] var5 = (Object[])entries.get(var4);
+            String var6 = baseName((String)var5[0]);
+            var3.add(new Track(vanillaTitle(var6), soundtrack, role, var5, var6, 0));
+        }
+
+        sortVanilla(var3);
+        soundtrack.tracks.addAll(var3);
     }
 
     /** In VANILLA_TITLES' order, others by name after them. */
@@ -1101,19 +1101,7 @@ public class KirMusic
 
     private static SoundSystem getSoundSystem(Minecraft mc)
     {
-        try
-        {
-            if (mc.sndManager == null || !fieldLoaded.getBoolean((Object)null))
-            {
-                return null;
-            }
-
-            return (SoundSystem)fieldSndSystem.get((Object)null);
-        }
-        catch (Exception var2)
-        {
-            return null;
-        }
+        return KirSound.soundSystem(mc);
     }
 
     /** Ticks to wait before the next song with Music Frequency's setting. */
@@ -1145,13 +1133,13 @@ public class KirMusic
         long var3 = lastFrame == 0L ? 0L : Math.min(1000L, Math.max(0L, var1 - lastFrame));
         lastFrame = var1;
 
-        if (!isAvailable() || mc.sndManager == null)
+        if (!isAvailable())
         {
             return;
         }
 
         // Hold up SoundManager's own countdown, so only Kirmod starts songs.
-        KirUtil.setInt(fieldTicksBeforeMusic, mc.sndManager, 1000000000);
+        KirSound.setMusicDelay(mc, 1000000000);
         SoundSystem var5 = getSoundSystem(mc);
 
         if (var5 == null)
@@ -1164,7 +1152,7 @@ public class KirMusic
             refresh(mc, false);
         }
 
-        boolean var6 = var5.playing("BgMusic");
+        boolean var6 = var5.playing(KirSound.MUSIC_SOURCE);
 
         if (current != null && !paused)
         {
@@ -1195,7 +1183,7 @@ public class KirMusic
             }
         }
 
-        boolean var7 = mc.theWorld != null && mc.thePlayer != null && !mc.isGamePaused;
+        boolean var7 = mc.theWorld != null && mc.thePlayer != null && !KirCompat.isGamePaused(mc);
 
         if (var7)
         {
@@ -1216,7 +1204,7 @@ public class KirMusic
                 // Entering or leaving a dimension with its own soundtrack ends a song that doesn't belong there.
                 if (lastPlaylistKey != null && !var10.equals(lastPlaylistKey) && current != null && !getPlaylist(var9).contains(current))
                 {
-                    var5.stop("BgMusic");
+                    var5.stop(KirSound.MUSIC_SOURCE);
                     current = null;
                     paused = false;
                     countdownMs = Math.min(countdownMs, 3000.0D);
@@ -1229,7 +1217,7 @@ public class KirMusic
 
             lastPlaylistKey = var10;
 
-            if (current == null && mc.gameSettings.musicVolume > 0.0F && !var5.playing("streaming"))
+            if (current == null && KirSound.musicVolume(mc) > 0.0F && !KirSound.recordPlaying(mc, var5))
             {
                 countdownMs -= (double)var3;
 
@@ -1375,7 +1363,7 @@ public class KirMusic
             return false;
         }
 
-        if (mc.gameSettings.musicVolume <= 0.0F)
+        if (KirSound.musicVolume(mc) <= 0.0F)
         {
             setMessage("The music volume is off (Options > Music)");
             return false;
@@ -1383,23 +1371,23 @@ public class KirMusic
 
         try
         {
-            if (var3.playing("BgMusic") || paused)
+            if (var3.playing(KirSound.MUSIC_SOURCE) || paused)
             {
-                var3.stop("BgMusic");
+                var3.stop(KirSound.MUSIC_SOURCE);
             }
 
             if (track.source != null)
             {
                 File var4 = track.playable;
-                var3.backgroundMusic("BgMusic", var4.toURI().toURL(), var4.getName(), false);
+                var3.backgroundMusic(KirSound.MUSIC_SOURCE, var4.toURI().toURL(), var4.getName(), false);
             }
             else
             {
-                var3.backgroundMusic("BgMusic", track.vanillaUrl, track.vanillaName, false);
+                var3.backgroundMusic(KirSound.MUSIC_SOURCE, track.vanillaUrl, track.vanillaName, false);
             }
 
-            var3.setVolume("BgMusic", mc.gameSettings.musicVolume);
-            var3.play("BgMusic");
+            var3.setVolume(KirSound.MUSIC_SOURCE, KirSound.musicVolume(mc));
+            var3.play(KirSound.MUSIC_SOURCE);
         }
         catch (Exception var5)
         {
@@ -1443,14 +1431,14 @@ public class KirMusic
         }
         else if (paused)
         {
-            var1.play("BgMusic");
+            var1.play(KirSound.MUSIC_SOURCE);
             paused = false;
             waitingStart = true;
             startedAt = System.currentTimeMillis();
         }
         else
         {
-            var1.pause("BgMusic");
+            var1.pause(KirSound.MUSIC_SOURCE);
             paused = true;
         }
     }
@@ -1462,7 +1450,7 @@ public class KirMusic
 
         if (var1 != null)
         {
-            var1.stop("BgMusic");
+            var1.stop(KirSound.MUSIC_SOURCE);
         }
 
         current = null;

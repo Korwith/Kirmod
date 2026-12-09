@@ -237,7 +237,7 @@ public class KirChunkBuilder
                     // build takes (fluid flow, raytraces...) until the heap is full and the game spends
                     // its time in full GCs. Nothing from the pools outlives a build.
                     KirCompat.clearBuilderVec3Pool();
-                    AxisAlignedBB.getAABBPool().cleanPool();
+                    KirCompat.cleanAABBPool();
                 }
 
                 var1.cache = null;
@@ -351,7 +351,7 @@ public class KirChunkBuilder
     }
 
     /** One frame's chunk updates, in place of RenderGlobal.updateRenderers. Render thread. */
-    static boolean update(RenderGlobal renderGlobal, EntityLiving viewer)
+    static boolean update(RenderGlobal renderGlobal, Entity viewer)
     {
         try
         {
@@ -388,7 +388,7 @@ public class KirChunkBuilder
      * hold every renderer (67600 at OptiFine's 512 blocks) and sorting it each frame would cost more than
      * building.
      */
-    private static void submit(RenderGlobal renderGlobal, EntityLiving viewer) throws Exception
+    private static void submit(RenderGlobal renderGlobal, Entity viewer) throws Exception
     {
         List var2 = (List)fieldToUpdate.get(renderGlobal);
         int var3 = workers.size() * JOBS_PER_WORKER - inFlight;
@@ -505,11 +505,11 @@ public class KirChunkBuilder
                 {
                     for (int var9 = var4.posX; var9 < var4.posX + 16; ++var9)
                     {
-                        int var10 = var6.getBlockId(var9, var7, var8);
+                        int var10 = KirCompat.blockIdAt(var6, var9, var7, var8);
 
                         if (var10 > 0)
                         {
-                            Block var11 = Block.blocksList[var10];
+                            Block var11 = KirCompat.block(var10);
 
                             if (var11 == null)
                             {
@@ -525,9 +525,9 @@ public class KirChunkBuilder
 
                             if (hasTileEntity(var11, var6, var9, var7, var8))
                             {
-                                TileEntity var12 = var5.getBlockTileEntity(var9, var7, var8);
+                                TileEntity var12 = KirCompat.tileEntityAt(var5, var9, var7, var8);
 
-                                if (TileEntityRenderer.instance.hasSpecialRenderer(var12))
+                                if (KirCompat.hasSpecialRenderer(var12))
                                 {
                                     var4.tileEntityRenderers.add(var12);
                                 }
@@ -606,7 +606,7 @@ public class KirChunkBuilder
 
         try
         {
-            renderer.updateRenderer();
+            KirCompat.updateRenderer(renderer, ModLoader.getMinecraftInstance().renderViewEntity);
         }
         finally
         {
@@ -642,7 +642,7 @@ public class KirChunkBuilder
                 {
                     for (int var13 = var4; var13 < var4 + 16; ++var13)
                     {
-                        int var14 = var2.getBlockId(var13, var11, var12);
+                        int var14 = KirCompat.blockIdAt(var2, var13, var11, var12);
 
                         if (var14 <= 0)
                         {
@@ -664,7 +664,7 @@ public class KirChunkBuilder
                             }
                         }
 
-                        Block var15 = Block.blocksList[var14];
+                        Block var15 = KirCompat.block(var14);
 
                         if (var15 == null)
                         {
@@ -874,7 +874,7 @@ public class KirChunkBuilder
             }
             else if (var2)
             {
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, ModLoader.getMinecraftInstance().renderEngine.getTexture("/terrain.png"));
+                KirCompat.bindTexture(ModLoader.getMinecraftInstance(), "/terrain.png");
                 var2 = false;
             }
 
@@ -883,7 +883,7 @@ public class KirChunkBuilder
 
         if (var2)
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, ModLoader.getMinecraftInstance().renderEngine.getTexture("/terrain.png"));
+            KirCompat.bindTexture(ModLoader.getMinecraftInstance(), "/terrain.png");
         }
 
         return var1;

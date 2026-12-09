@@ -119,6 +119,11 @@ public class KirModuleChests extends KirModule
 
     public void install()
     {
+        if (!KirTerrainSprites.has(14, "Legacy chests"))
+        {
+            return;
+        }
+
         chestTop = addTile(TEX_CHEST_TOP, "chest_top.png");
         chestSide = addTile(TEX_CHEST_SIDE, "chest_side.png");
         chestFront = addTile(TEX_CHEST_FRONT, "chest_front.png");
@@ -419,8 +424,8 @@ public class KirModuleChests extends KirModule
                 for (int var2 = 0; var2 < this.tiles.size(); ++var2)
                 {
                     Object[] var3 = (Object[])this.tiles.get(var2);
-                    this.images[var2 * 2] = KirUtil.loadImage(var1, (String)var3[1]);
-                    this.images[var2 * 2 + 1] = KirUtil.loadImage(var1, (String)var3[2]);
+                    this.images[var2 * 2] = KirUtil.loadImage((String)var3[1]);
+                    this.images[var2 * 2 + 1] = KirUtil.loadImage((String)var3[2]);
                 }
 
                 this.buffers = null;

@@ -147,7 +147,7 @@ public class KirWorldRenderer extends WorldRenderer
                     {
                         for (int var22 = var4; var22 < var7; ++var22)
                         {
-                            int var23 = var13.getBlockId(var22, var20, var21);
+                            int var23 = KirCompat.blockIdAt(var13, var22, var20, var21);
 
                             if (var23 > 0)
                             {
@@ -171,15 +171,15 @@ public class KirWorldRenderer extends WorldRenderer
                                     var1.setTranslation((double)(-this.posX), (double)(-this.posY), (double)(-this.posZ));
                                 }
 
-                                Block var25 = Block.blocksList[var23];
+                                Block var25 = KirCompat.block(var23);
 
                                 if (var25 != null)
                                 {
                                     if (var16 == 0 && this.hasTileEntity(var25, var13, var22, var20, var21))
                                     {
-                                        TileEntity var26 = var13.getBlockTileEntity(var22, var20, var21);
+                                        TileEntity var26 = KirCompat.tileEntityAt(var13, var22, var20, var21);
 
-                                        if (TileEntityRenderer.instance.hasSpecialRenderer(var26))
+                                        if (KirCompat.hasSpecialRenderer(var26))
                                         {
                                             this.tileEntityRenderers.add(var26);
                                         }

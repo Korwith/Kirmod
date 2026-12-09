@@ -164,7 +164,7 @@ public class KirTerrainOverlay extends TextureFX
 
             if (var5 == null)
             {
-                var5 = KirUtil.loadImage(engine, path);
+                var5 = KirUtil.loadImage(path);
                 this.images.put(path, var5);
             }
 
@@ -185,7 +185,7 @@ public class KirTerrainOverlay extends TextureFX
         {
             if (this.packTerrain == null)
             {
-                this.packTerrain = KirUtil.loadImage(engine, "/terrain.png");
+                this.packTerrain = KirUtil.loadImage("/terrain.png");
             }
 
             int var6 = this.packTerrain.getWidth() / 16;

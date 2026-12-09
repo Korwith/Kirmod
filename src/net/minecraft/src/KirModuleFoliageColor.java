@@ -29,7 +29,7 @@ public class KirModuleFoliageColor extends KirModuleBiomeColor
 
     protected int getBiomeColor(BiomeGenBase biome)
     {
-        return biome.getBiomeFoliageColor();
+        return KirCompat.biomeFoliageColor(biome);
     }
 
     protected void setColorBuffer(int[] buffer)
@@ -40,6 +40,6 @@ public class KirModuleFoliageColor extends KirModuleBiomeColor
     /** The fancy oak leaves. */
     protected Block getPreviewBlock()
     {
-        return Block.leaves;
+        return KirCompat.block(18);
     }
 }

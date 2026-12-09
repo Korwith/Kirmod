@@ -58,7 +58,7 @@ public class KirModuleTileSuppressor extends KirModule
     {
         int var2 = this.enabled ? this.getValue() : 0;
 
-        if (var2 == 0 || tileEntity.yCoord > MAX_Y || KirCompat.mustKeepTicking(tileEntity))
+        if (var2 == 0 || KirCompat.tileY(tileEntity) > MAX_Y || KirCompat.mustKeepTicking(tileEntity))
         {
             return true;
         }
@@ -75,7 +75,7 @@ public class KirModuleTileSuppressor extends KirModule
      */
     public String getBlockedMessage(World world, int x, int y, int z)
     {
-        TileEntity var5 = y <= MAX_Y ? world.getBlockTileEntity(x, y, z) : null;
+        TileEntity var5 = y <= MAX_Y ? KirCompat.tileEntityAt(world, x, y, z) : null;
 
         if (var5 == null || this.shouldTickTileEntity(var5) || var5 instanceof TileEntitySign || var5 instanceof TileEntityMobSpawner || var5 instanceof TileEntityPiston || var5 instanceof TileEntityEndPortal || KirCompat.hasNothingToOpen(var5))
         {

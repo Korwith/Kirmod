@@ -959,7 +959,7 @@ public class mod_Kirmod extends BaseMod
     /** The vanilla options screen plus a "Kirmod..." button in the free slot next to Snooper Settings. */
     public static class GuiKirmodOptions extends GuiOptions
     {
-        private static final java.lang.reflect.Field fieldParent = KirUtil.findField(GuiOptions.class, "parentScreen");
+        private static final java.lang.reflect.Field fieldParent = KirCompat.optionsParentField();
 
         public GuiKirmodOptions(GuiScreen par1GuiScreen, GameSettings par2GameSettings)
         {
@@ -982,15 +982,19 @@ public class mod_Kirmod extends BaseMod
             }
         }
 
+        /** The Kirmod button's id: not one of vanilla's (1.6's Resource Packs button is 105). */
+        private static final int BUTTON_ID = 4105;
+
         public void initGui()
         {
             super.initGui();
-            KirCompat.buttons(this).add(new GuiButton(105, this.width / 2 - 152, this.height / 6 + 144 - 6, 150, 20, "Kirmod..."));
+            int[] var1 = KirCompat.optionsButtonPosition(this.width, this.height);
+            KirCompat.buttons(this).add(new GuiButton(BUTTON_ID, var1[0], var1[1], 150, 20, "Kirmod..."));
         }
 
         protected void actionPerformed(GuiButton par1GuiButton)
         {
-            if (par1GuiButton.enabled && par1GuiButton.id == 105)
+            if (par1GuiButton.enabled && par1GuiButton.id == BUTTON_ID)
             {
                 this.mc.gameSettings.saveOptions();
                 this.mc.displayGuiScreen(new GuiKirmod(this));
@@ -1006,7 +1010,7 @@ public class mod_Kirmod extends BaseMod
 
     private static File getConfigFile()
     {
-        return new File(Minecraft.getMinecraftDir(), "config/" + CONFIG_FILE_NAME);
+        return new File(KirCompat.gameDir(), "config/" + CONFIG_FILE_NAME);
     }
 
     private static void loadConfig()

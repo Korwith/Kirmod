@@ -240,7 +240,7 @@ public class KirInventoryClicks
     /** Same item, damage value and NBT (enchantments, names): stacks that would stack. */
     static boolean isSameKind(ItemStack a, ItemStack b)
     {
-        return a != null && b != null && a.itemID == b.itemID && a.getItemDamage() == b.getItemDamage() && KirCompat.stackTagsEqual(a, b);
+        return a != null && b != null && KirCompat.itemId(a) == KirCompat.itemId(b) && a.getItemDamage() == b.getItemDamage() && KirCompat.stackTagsEqual(a, b);
     }
 
     /**

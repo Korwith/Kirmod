@@ -116,11 +116,11 @@ public abstract class KirModuleBiomeColor extends KirModule
         {
             ArrayList var1 = new ArrayList();
 
-            for (int var2 = 0; var2 < BiomeGenBase.biomeList.length; ++var2)
+            for (int var2 = 0; var2 < KirCompat.biomes().length; ++var2)
             {
-                if (BiomeGenBase.biomeList[var2] != null)
+                if (KirCompat.biomes()[var2] != null)
                 {
-                    var1.add(BiomeGenBase.biomeList[var2]);
+                    var1.add(KirCompat.biomes()[var2]);
                 }
             }
 

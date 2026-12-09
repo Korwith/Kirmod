@@ -52,22 +52,21 @@ public class KirSkins
     public static final String OWNED_DIR_NAME = "skins";
 
     private static final String KEY_PREFIX = "kirmod-skin:";
-    private static final Field fieldImageData = KirUtil.findField(RenderEngine.class, "urlToImageDataMap");
 
     private static List packs;
     private static String selectedId = DEFAULT;
     private static volatile List accountSkins = Collections.EMPTY_LIST;
 
-    /** The image-map key the player's skin is drawn from, or null for the default skin; set by update(). */
-    private static String appliedKey;
+    /** The texture (KirCompat.addPlayerTexture) the player's skin is drawn from, or null for the default skin; set by update(). */
+    private static Object appliedKey;
 
     /** Whether the applied skin is a square (64x64-style) image, which needs Model64. */
     private static boolean appliedSquare;
     private static volatile boolean applyPending = true;
 
-    /** The player whose skinUrl we point at our skin, and the skinUrl the game gave it. */
+    /** The player whose skin we point at ours, and the skin the game gave it (KirCompat.playerSkin). */
     private static EntityPlayer skinnedPlayer;
-    private static String originalSkinUrl;
+    private static Object originalSkin;
 
     /** Reads the saved choice; called from mod_Kirmod.load(). KirCapes fetches the account's skin. */
     static void load()
@@ -219,7 +218,7 @@ public class KirSkins
     /** .minecraft/skins/, created if missing. */
     public static File getOwnedDir()
     {
-        File var0 = new File(Minecraft.getMinecraftDir(), OWNED_DIR_NAME);
+        File var0 = new File(KirCompat.gameDir(), OWNED_DIR_NAME);
         var0.mkdirs();
         return var0;
     }
@@ -461,28 +460,21 @@ public class KirSkins
     /** Called every frame: loads the chosen skin if needed and points the player's skin at it. */
     static void update(Minecraft mc)
     {
-        if (fieldImageData == null || mc.renderEngine == null)
+        if (!KirCompat.canSwapPlayerTextures(mc))
         {
             return;
         }
 
         if (!applyPending && appliedKey != null)
         {
-            try
-            {
-                // The world releases a player's skin when it unloads them, which drops our entry.
-                applyPending = !((Map)fieldImageData.get(mc.renderEngine)).containsKey(appliedKey);
-            }
-            catch (IllegalAccessException var2)
-            {
-                return;
-            }
+            // The world releases a player's skin when it unloads them, which drops our entry (before 1.6).
+            applyPending = !KirCompat.hasPlayerTexture(mc, appliedKey);
         }
 
         if (applyPending)
         {
             applyPending = false;
-            applySkin(mc.renderEngine);
+            applySkin(mc);
         }
 
         EntityClientPlayerMP var1 = mc.thePlayer;
@@ -490,54 +482,44 @@ public class KirSkins
         if (var1 != skinnedPlayer)
         {
             skinnedPlayer = var1;
-            originalSkinUrl = var1 != null ? var1.skinUrl : null;
+            originalSkin = var1 != null ? KirCompat.playerSkin(var1) : null;
         }
 
         if (var1 != null)
         {
-            var1.skinUrl = appliedKey != null ? appliedKey : originalSkinUrl;
+            KirCompat.setPlayerSkin(var1, appliedKey != null ? appliedKey : originalSkin);
         }
     }
 
-    /** Replaces the skin image in the render engine's image map with the chosen one. */
-    private static void applySkin(RenderEngine renderEngine)
+    /** Replaces the skin texture Kirmod added to the game with the chosen one. */
+    private static void applySkin(Minecraft mc)
     {
         try
         {
-            Map var1 = (Map)fieldImageData.get(renderEngine);
-
             if (appliedKey != null)
             {
-                ThreadDownloadImageData var2 = (ThreadDownloadImageData)var1.remove(appliedKey);
-
-                if (var2 != null && var2.textureName >= 0)
-                {
-                    renderEngine.deleteTexture(var2.textureName);
-                }
-
+                KirCompat.removePlayerTexture(mc, appliedKey);
                 appliedKey = null;
                 appliedSquare = false;
             }
 
-            Skin var3 = getSelected();
-            BufferedImage var4 = var3 != null ? var3.loadImage() : null;
+            Skin var2 = getSelected();
+            BufferedImage var3 = var2 != null ? var2.loadImage() : null;
 
-            if (var4 != null)
+            if (var3 != null)
             {
-                ThreadDownloadImageData var5 = newImageData(var4);
                 // A new key each time, so nothing else holding the old one can draw a stale texture.
-                appliedKey = KEY_PREFIX + var3.id + "#" + System.nanoTime();
-                appliedSquare = isSquare(var4);
-                var1.put(appliedKey, var5);
+                appliedKey = KirCompat.addPlayerTexture(mc, KEY_PREFIX + var2.id + "#" + System.nanoTime(), var3);
+                appliedSquare = isSquare(var3);
             }
-            else if (var3 == null && !DEFAULT.equals(selectedId) && !selectedId.startsWith("account:"))
+            else if (var2 == null && !DEFAULT.equals(selectedId) && !selectedId.startsWith("account:"))
             {
                 KirUtil.log("Skin '" + selectedId + "' is gone, showing the default skin", (Throwable)null);
             }
         }
-        catch (Exception var6)
+        catch (Exception var4)
         {
-            KirUtil.log("Could not apply the skin", var6);
+            KirUtil.log("Could not apply the skin", var4);
         }
     }
 
@@ -545,21 +527,6 @@ public class KirSkins
     static boolean isWideSkinApplied()
     {
         return appliedSquare && appliedKey != null;
-    }
-
-    /** An image-map entry that is already loaded; see KirCapes.newImageData. */
-    private static ThreadDownloadImageData newImageData(BufferedImage image) throws Exception
-    {
-        Class var1 = Class.forName("sun.misc.Unsafe");
-        Field var2 = var1.getDeclaredField("theUnsafe");
-        var2.setAccessible(true);
-        Method var3 = var1.getMethod("allocateInstance", new Class[] {Class.class});
-        ThreadDownloadImageData var4 = (ThreadDownloadImageData)var3.invoke(var2.get((Object)null), new Object[] {ThreadDownloadImageData.class});
-        var4.image = image;
-        var4.referenceCount = 1;
-        var4.textureName = -1;
-        var4.textureSetupComplete = false;
-        return var4;
     }
 
     /* ------------------------------------------------------------------ Helpers */

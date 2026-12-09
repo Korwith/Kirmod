@@ -198,13 +198,6 @@ public class KirModuleBetaLighting extends KirModule
             this.lightmapColors[var2] = 0xFF000000 | var3 << 16 | var3 << 8 | var3;
         }
 
-        try
-        {
-            mc.renderEngine.createTextureFromBytes(this.lightmapColors, 16, 16, fieldLightmapTexture.getInt(mc.entityRenderer));
-        }
-        catch (IllegalAccessException var4)
-        {
-            ;
-        }
+        KirCompat.uploadLightmap(mc, fieldLightmapTexture, this.lightmapColors);
     }
 }

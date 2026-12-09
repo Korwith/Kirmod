@@ -1,5 +1,6 @@
 package net.minecraft.src;
 
+import java.lang.invoke.MethodHandle;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -10,11 +11,22 @@ import net.minecraft.client.Minecraft;
  */
 public class KirLocalPlayer extends EntityClientPlayerMP
 {
+    /** EntityPlayer.attackEntityFrom, EntityLiving.heal and EntityPlayer.damageEntity, called past EntityClientPlayerMP's overrides. */
+    static final MethodHandle superAttackEntityFrom = KirLocalGame.findSuper(EntityPlayer.class, new Class[] {DamageSource.class, Integer.TYPE}, "attackEntityFrom");
+    static final MethodHandle superHeal = KirLocalGame.findSuper(EntityLiving.class, new Class[] {Integer.TYPE}, "heal");
+    static final MethodHandle superDamageEntity = KirLocalGame.findSuper(EntityPlayer.class, new Class[] {DamageSource.class, Integer.TYPE}, "damageEntity");
+
     /** Set after the End's exit portal; the next respawn keeps everything (EntityPlayerMP.playerConqueredTheEnd). */
     boolean conqueredTheEnd;
 
     /** The game type saved with the player ("playerGameType", as EntityPlayerMP saves it), or null. */
     EnumGameType savedGameType;
+
+    /** Whether the methods called past EntityClientPlayerMP's were found. */
+    static boolean isAvailable()
+    {
+        return superAttackEntityFrom != null && superHeal != null && superDamageEntity != null;
+    }
 
     public KirLocalPlayer(Minecraft mc, World world, Session session, NetClientHandler handler)
     {
@@ -23,17 +35,17 @@ public class KirLocalPlayer extends EntityClientPlayerMP
 
     public boolean attackEntityFrom(DamageSource par1DamageSource, int par2)
     {
-        return ((Boolean)KirLocalGame.invoke(KirLocalGame.superAttackEntityFrom, new Object[] {this, par1DamageSource, Integer.valueOf(par2)})).booleanValue();
+        return ((Boolean)KirLocalGame.invoke(superAttackEntityFrom, new Object[] {this, par1DamageSource, Integer.valueOf(par2)})).booleanValue();
     }
 
     public void heal(int par1)
     {
-        KirLocalGame.invoke(KirLocalGame.superHeal, new Object[] {this, Integer.valueOf(par1)});
+        KirLocalGame.invoke(superHeal, new Object[] {this, Integer.valueOf(par1)});
     }
 
     protected void damageEntity(DamageSource par1DamageSource, int par2)
     {
-        KirLocalGame.invoke(KirLocalGame.superDamageEntity, new Object[] {this, par1DamageSource, Integer.valueOf(par2)});
+        KirLocalGame.invoke(superDamageEntity, new Object[] {this, par1DamageSource, Integer.valueOf(par2)});
     }
 
     public EntityItem dropOneItem()

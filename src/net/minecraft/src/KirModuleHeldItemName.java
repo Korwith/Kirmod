@@ -11,7 +11,8 @@ import org.lwjgl.opengl.GL11;
  *
  * Drawn from Kirmod's in-game hook, after the HUD. InventoryManagerPlus did it in its own GuiIngame,
  * which replaced Forge's; if that GuiIngame is the one in the game (it has an ItemStack field, which
- * 1.3.2's doesn't), it already draws the name and this does nothing.
+ * 1.3.2's doesn't), it already draws the name and this does nothing. From 1.4 vanilla's HUD draws it,
+ * so the module is unavailable there (KirCompat.VANILLA_HELD_ITEM_NAME).
  */
 public class KirModuleHeldItemName extends KirModule
 {
@@ -38,11 +39,27 @@ public class KirModuleHeldItemName extends KirModule
 
     public String[] getTooltip()
     {
-        return new String[] {
+        String[] var1 = new String[] {
             "Shows the name of the item you switch to above the hotbar, like later versions.",
             describeValue("Off", "vanilla, no name."),
             describeValue("On", "the name shows for two seconds and fades. Items renamed with /rename show their new name in italics.")
         };
+
+        if (!KirCompat.VANILLA_HELD_ITEM_NAME)
+        {
+            return var1;
+        }
+
+        String[] var2 = new String[var1.length + 1];
+        System.arraycopy(var1, 0, var2, 0, var1.length);
+        var2[var1.length] = "\u00a7eMinecraft " + KirEdition.MC_VERSION + " shows the held item's name itself, so this is off.";
+        return var2;
+    }
+
+    /** Not from 1.4, whose HUD shows the name itself (KirCompat.VANILLA_HELD_ITEM_NAME). */
+    public boolean isAvailable()
+    {
+        return !KirCompat.VANILLA_HELD_ITEM_NAME;
     }
 
     public String[] getValueNames()
@@ -72,6 +89,11 @@ public class KirModuleHeldItemName extends KirModule
             return;
         }
 
+        if (KirCompat.VANILLA_HELD_ITEM_NAME)
+        {
+            return;
+        }
+
         if (otherModDrawsIt == null)
         {
             otherModDrawsIt = Boolean.FALSE;
@@ -98,7 +120,7 @@ public class KirModuleHeldItemName extends KirModule
         if (var4 != this.shown)
         {
             // A new stack of the same item (one used up, say) doesn't show the name again.
-            boolean var7 = var4 != null && this.shown != null && var4.itemID == this.shown.itemID && KirCompat.stackTagsEqual(var4, this.shown) && (var4.isItemStackDamageable() || var4.getItemDamage() == this.shown.getItemDamage());
+            boolean var7 = var4 != null && this.shown != null && KirCompat.itemId(var4) == KirCompat.itemId(this.shown) && KirCompat.stackTagsEqual(var4, this.shown) && (var4.isItemStackDamageable() || var4.getItemDamage() == this.shown.getItemDamage());
 
             if (!var7)
             {
@@ -122,7 +144,7 @@ public class KirModuleHeldItemName extends KirModule
             return;
         }
 
-        ScaledResolution var11 = new ScaledResolution(mc.gameSettings, mc.displayWidth, mc.displayHeight);
+        ScaledResolution var11 = KirCompat.scaledResolution(mc);
         int var12 = var11.getScaledWidth();
         int var13 = var11.getScaledHeight();
         int var14 = 48;

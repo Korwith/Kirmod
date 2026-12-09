@@ -111,7 +111,8 @@ public class KirModuleRubies extends KirModule
                 }
             }
 
-            if (var1 != null)
+            // Without a sprite of its own the ruby block keeps the emerald block's look.
+            if (var1 != null && KirTerrainSprites.has(1, "The ruby block"))
             {
                 int var3 = ModLoader.getUniqueSpriteIndex("/terrain.png");
                 tiles.add(new Object[] {Integer.valueOf(var3), TEXTURE_DIR + "ruby_block.png", TEXTURE_DIR + "ruby_block.png"});

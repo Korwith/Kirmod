@@ -9,9 +9,10 @@ import net.minecraft.client.Minecraft;
  */
 public class KirPlayerControllerBase extends PlayerControllerMP
 {
-    public KirPlayerControllerBase(Minecraft par1Minecraft, NetClientHandler par2NetClientHandler)
+    /** handler is the connection's NetClientHandler (NetHandlerPlayClient from 1.7), or null. */
+    public KirPlayerControllerBase(Minecraft par1Minecraft, Object par2NetClientHandler)
     {
-        super(par1Minecraft, par2NetClientHandler);
+        super(par1Minecraft, (NetClientHandler)par2NetClientHandler);
     }
 
     /** Every inventory click. */

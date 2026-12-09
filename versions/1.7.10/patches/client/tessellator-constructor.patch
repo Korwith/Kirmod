@@ -1,0 +1,14 @@
+KirTessellator extends Tessellator, whose only constructor is private in vanilla 1.7.10.
+This only makes it compile: Tessellator is listed in "exclude", so the changed class is never shipped.
+
+--- a/net/minecraft/client/renderer/Tessellator.java
++++ b/net/minecraft/client/renderer/Tessellator.java
+@@ -101,7 +101,7 @@
+     private int bufferSize;
+     private static final String __OBFID = "CL_00000960";
+ 
+-    private Tessellator(int p_i1250_1_)
++    protected Tessellator(int p_i1250_1_)
+     {
+         this.bufferSize = p_i1250_1_;
+         this.byteBuffer = GLAllocation.createDirectByteBuffer(p_i1250_1_ * 4);

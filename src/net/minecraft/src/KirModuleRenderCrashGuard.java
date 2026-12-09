@@ -157,13 +157,13 @@ public class KirModuleRenderCrashGuard extends KirModule
 
             if (var8 != null && var8.ingameGUI != null)
             {
-                var8.ingameGUI.getChatGUI().printChatMessage("\u00a7e[Kirmod] Render Crash Guard stopped a crash while drawing " + EntityList.getEntityString(entity) + " (" + error + "). It is skipped; see the log.");
+                KirCompat.printChat(var8, "\u00a7e[Kirmod] Render Crash Guard stopped a crash while drawing " + EntityList.getEntityString(entity) + " (" + error + "). It is skipped; see the log.");
             }
         }
     }
 
     /** A renderer that passes everything to the real one and survives its errors. */
-    public static class SafeRender extends Render
+    public static class SafeRender extends KirRenderBase
     {
         final Render inner;
 

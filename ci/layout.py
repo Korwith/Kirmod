@@ -93,11 +93,12 @@ def read_list(path):
         return [l.strip() for l in fh if l.strip() and not l.lstrip().startswith('#')]
 
 
-def load_mappings(version):
+def load_mappings(version, packages=None):
     """
     classes: MCP name -> obfuscated; fields and methods: (class, name) -> names to try at runtime besides the
     one asked for: the obfuscated name(s), then the member's other names in this version (a searge name's MCP
-    name and the other way round), so a lookup also works in a deobfuscated MCP run.
+    name and the other way round), so a lookup also works in a deobfuscated MCP run. packages, if given, is
+    filled with MCP name -> full name (net/minecraft/client/Minecraft) for the mappings that have it.
     """
     classes, members, aliases = {}, {}, {}
     with gzip.open(os.path.join(VERSIONS, version, 'mappings.tsv.gz'), 'rt', encoding='utf-8') as fh:
@@ -105,6 +106,8 @@ def load_mappings(version):
             kind, cls, name, desc, obf = line.rstrip('\n').split('\t')
             if kind == 'C':
                 classes[cls] = obf
+                if packages is not None and desc != '-':
+                    packages[cls] = desc
                 continue
             names = members.setdefault((kind, cls, name), [])
             if obf not in names:
@@ -146,10 +149,16 @@ def export_textures(version, out):
     Copies images to where 1.5's texture maps load icons from: each line of versions/<version>/textures.txt
     is "blocks" or "items" and an image or folder of images under resources/; kirmod/festive/chest_top.png
     becomes textures/blocks/kirmod_festive_chest_top.png, the file of the icon "kirmod_festive_chest_top".
+    A line "root <folder>" puts them under that folder instead of textures/ (from 1.6 the game reads its
+    resources from assets/minecraft/textures/).
     """
     count = 0
+    root = 'textures'
     for line in read_list(os.path.join(VERSIONS, version, 'textures.txt')):
         kind, rel = line.split(None, 1)
+        if kind == 'root':
+            root = rel.strip().strip('/')
+            continue
         if kind not in ('blocks', 'items'):
             fail('textures.txt: "%s" is not blocks or items' % kind)
         src = os.path.join(out, 'resources', rel)
@@ -161,11 +170,68 @@ def export_textures(version, out):
             fail('textures.txt: resources/%s is not in the build' % rel)
         for f in files:
             name = os.path.splitext(f)[0].replace('\\', '/').replace('/', '_')
-            dest = os.path.join(out, 'resources', 'textures', kind, name + '.png')
+            dest = os.path.join(out, 'resources', root, kind, name + '.png')
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             shutil.copy2(os.path.join(out, 'resources', f), dest)
             count += 1
     return count
+
+
+IMPORT = re.compile(r'^import\s+(net\.minecraft\.[\w.]+)\.(\w+)\s*;[ \t]*\n', re.M)
+PACKAGE_LINE = re.compile(r'^package\s+[\w.]+\s*;[ \t]*\n', re.M)
+CODE_NOISE = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
+
+
+def fix_imports(version, src):
+    """
+    Points Kirmod's sources at the version's vanilla packages. They are written as if every vanilla class were in
+    net.minecraft.src (as in MCP up to 1.6, where Kirmod's own classes are too), apart from Minecraft and
+    MinecraftServer, imported from net.minecraft.client and .server as up to 1.5. Where the version's MCP puts a
+    class elsewhere (1.6.4: Minecraft in net.minecraft.src; 1.7: everything in packages), an import of it is
+    corrected, or dropped for net.minecraft.src, and every vanilla class a file names gets an import. Only for
+    mappings that know the packages (versions/<version>/mappings.tsv.gz from ci/extract_mappings.py).
+    """
+    packages = {}
+    load_mappings(version, packages)
+    if not packages:
+        return 0
+    own = set()
+    for base, _, files in os.walk(os.path.join(src, JAVA_DIR)):
+        own.update(os.path.splitext(f)[0] for f in files if f.endswith('.java'))
+    changed = 0
+    for base, _, files in os.walk(src):
+        for name in files:
+            if not name.endswith('.java'):
+                continue
+            path = os.path.join(base, name)
+            with open(path, encoding='utf-8') as fh:
+                text = fh.read()
+            pkg = os.path.relpath(base, src).replace(os.sep, '.')
+
+            def fix(m):
+                cls = m.group(2)
+                full = packages.get(cls)
+                if not full or cls in own:
+                    return m.group(0)
+                want = full.rsplit('/', 1)[0].replace('/', '.')
+                return '' if want == pkg else 'import %s.%s;\n' % (want, cls)
+            new = IMPORT.sub(fix, text)
+            imported = set(re.findall(r'^import\s+[\w.]+\.(\w+)\s*;', new, re.M))
+            used = set(re.findall(r'\b([A-Z]\w*)\b', CODE_NOISE.sub(' ', new)))
+            extra = []
+            for cls in sorted(used - imported - own):
+                full = packages.get(cls)
+                if full and '$' not in full and full.rsplit('/', 1)[0].replace('/', '.') != pkg:
+                    extra.append('import %s;\n' % full.replace('/', '.'))
+            if extra:
+                m = PACKAGE_LINE.search(new)
+                at = m.end() if m else 0
+                new = new[:at] + '\n' + ''.join(extra) + new[at:]
+            if new != text:
+                with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+                    fh.write(new)
+                changed += 1
+    return changed
 
 
 def java_string(s):
@@ -179,8 +245,8 @@ def java_array(items, per_line=6):
     return '\n'.join(lines)
 
 
-def make_names(version, src):
-    """Writes KirNames.java into src for the reflected names found in it; fails on unknown names."""
+def make_names(version, src, lenient=False):
+    """Writes KirNames.java into src for the reflected names found in it; fails on unknown names (lenient: warns)."""
     classes, fields, methods = load_mappings(version)
     used_f, used_m, errors = {}, {}, []
     for base, _, files in os.walk(src):
@@ -206,7 +272,9 @@ def make_names(version, src):
                 for m in UNCHECKABLE.finditer(text):
                     errors.append('%s: %s( needs a class literal and the member\'s MCP name as a string literal'
                                   % (where(m.start()), m.group(1)))
-    if errors:
+    if errors and lenient:
+        print('layout: WARNING: reflected names that do not resolve:\n  ' + '\n  '.join(errors), file=sys.stderr)
+    elif errors:
         fail('reflected names that do not resolve:\n  ' + '\n  '.join(errors))
 
     owners = sorted({cls for cls, _ in list(used_f) + list(used_m)})
@@ -259,6 +327,8 @@ def main():
     ap.add_argument('--lite', action='store_true', help='lay out Kirmod Lite')
     ap.add_argument('--out', help='build folder (default build/<version>[-lite])')
     ap.add_argument('--list', action='store_true', help='print the versions and exit')
+    ap.add_argument('--lenient-names', action='store_true',
+                    help='only warn about reflected names the version lacks (while porting to a new version)')
     args = ap.parse_args()
     if args.list:
         print('\n'.join(versions()))
@@ -298,7 +368,8 @@ def main():
         cfg['exclude'] = list(cfg.get('exclude') or []) + LITE_EXCLUDE
         cfg['filename'] = cfg.get('filename', '{name}-{version}.zip').replace('{name}', '{name}-Lite')
 
-    nf, nm = make_names(args.version, os.path.join(out, 'src'))
+    fix_imports(args.version, os.path.join(out, 'src'))
+    nf, nm = make_names(args.version, os.path.join(out, 'src'), args.lenient_names)
     add_tree_items(args.version, out)
     export_textures(args.version, out)
 

@@ -72,7 +72,7 @@ public class KirInteraction
 
             if (var2 != null)
             {
-                var1.ingameGUI.getChatGUI().printChatMessage(var2);
+                KirCompat.printChat(var1, var2);
             }
 
             return;
@@ -169,7 +169,7 @@ public class KirInteraction
 
             for (int var1 = 0; var1 < clientMessages.size(); ++var1)
             {
-                mc.ingameGUI.getChatGUI().printChatMessage((String)clientMessages.get(var1));
+                KirCompat.printChat(mc, (String)clientMessages.get(var1));
             }
 
             clientMessages.clear();
@@ -199,7 +199,7 @@ public class KirInteraction
 
         try
         {
-            KirPlayerController var2 = new KirPlayerController(mc, (NetClientHandler)null);
+            KirPlayerController var2 = new KirPlayerController(mc, (Object)null);
             KirUtil.copyFields(var1, var2);
             mc.playerController = var2;
         }
@@ -245,7 +245,7 @@ public class KirInteraction
                     {
                         KirItemInWorldManager var6 = new KirItemInWorldManager(var5.theWorld);
                         KirUtil.copyFields(var5, var6);
-                        var4.theItemInWorldManager = var6;
+                        KirCompat.setItemInWorldManager(var4, var6);
                     }
                     catch (Exception var7)
                     {
@@ -326,7 +326,7 @@ public class KirInteraction
     public static boolean isHost(EntityPlayer player)
     {
         IntegratedServer var1 = ModLoader.getMinecraftInstance().getIntegratedServer();
-        return var1 != null && player.username != null && player.username.equals(var1.getServerOwner());
+        return var1 != null && KirCompat.username(player) != null && KirCompat.username(player).equals(var1.getServerOwner());
     }
 
     /** Whether this client is playing on its own integrated server, where Kirmod runs the server side too. */
@@ -351,7 +351,7 @@ public class KirInteraction
         try
         {
             IntegratedServer var1 = mc.getIntegratedServer();
-            EntityPlayerMP var2 = var1.getConfigurationManager().getPlayerForUsername(var1.getServerOwner());
+            EntityPlayerMP var2 = KirCompat.playerByName(var1, var1.getServerOwner());
             return var2 != null && var2.theItemInWorldManager instanceof KirItemInWorldManager;
         }
         catch (RuntimeException var3)
@@ -368,7 +368,7 @@ public class KirInteraction
         if (var2 - lastMessageTime >= MESSAGE_INTERVAL_MS && mc.ingameGUI != null)
         {
             lastMessageTime = var2;
-            mc.ingameGUI.getChatGUI().printChatMessage("§c" + message);
+            KirCompat.printChat(mc, "§c" + message);
         }
     }
 
@@ -394,7 +394,7 @@ public class KirInteraction
     {
         private final Minecraft mc;
 
-        public KirPlayerController(Minecraft par1Minecraft, NetClientHandler par2NetClientHandler)
+        public KirPlayerController(Minecraft par1Minecraft, Object par2NetClientHandler)
         {
             super(par1Minecraft, par2NetClientHandler);
             this.mc = par1Minecraft;
@@ -451,12 +451,12 @@ public class KirInteraction
             float var10 = (float)hit.yCoord - (float)y;
             float var11 = (float)hit.zCoord - (float)z;
 
-            if (stack.getItem() instanceof ItemBlock && !((ItemBlock)stack.getItem()).canPlaceItemBlockOnSide(world, x, y, z, side, player, stack))
+            if (stack.getItem() instanceof ItemBlock && !KirCompat.canPlaceItemBlockOnSide((ItemBlock)stack.getItem(), world, x, y, z, side, player, stack))
             {
                 return false;
             }
 
-            ((EntityClientPlayerMP)player).sendQueue.addToSendQueue(new Packet15Place(x, y, z, side, player.inventory.getCurrentItem(), var9, var10, var11));
+            KirCompat.sendPlaceBlock((EntityClientPlayerMP)player, x, y, z, side, player.inventory.getCurrentItem(), var9, var10, var11);
             return useItemOnBlock(player, world, stack, x, y, z, side, var9, var10, var11, this.isInCreativeMode());
         }
     }

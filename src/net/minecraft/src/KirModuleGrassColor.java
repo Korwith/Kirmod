@@ -28,7 +28,7 @@ public class KirModuleGrassColor extends KirModuleBiomeColor
 
     protected int getBiomeColor(BiomeGenBase biome)
     {
-        return biome.getBiomeGrassColor();
+        return KirCompat.biomeGrassColor(biome);
     }
 
     protected void setColorBuffer(int[] buffer)
@@ -39,6 +39,6 @@ public class KirModuleGrassColor extends KirModuleBiomeColor
     /** The grass block top. */
     protected Block getPreviewBlock()
     {
-        return Block.grass;
+        return KirCompat.block(2);
     }
 }

@@ -58,7 +58,7 @@ public class KirHotkey
     private KirHotkey(KeyBinding key, KirModule module, KirPlugin plugin, String group, String description, int modifier)
     {
         this.key = key;
-        this.defaultCode = key.keyCode;
+        this.defaultCode = KirCompat.keyCode(key);
         this.module = module;
         this.plugin = plugin;
         this.group = group;
@@ -116,7 +116,7 @@ public class KirHotkey
 
     public String getTitle()
     {
-        return this.key.keyDescription;
+        return KirCompat.keyName(this.key);
     }
 
     /** Shown in the panel: a module key whose module is switched off in Kirmod.cfg is not. */
@@ -127,7 +127,7 @@ public class KirHotkey
 
     public boolean isChanged()
     {
-        return this.key.keyCode != this.defaultCode;
+        return KirCompat.keyCode(this.key) != this.defaultCode;
     }
 
     /** Every shown hotkey, in sidebar order of their plugins (Kirmod first), then registration order. */
@@ -212,7 +212,7 @@ public class KirHotkey
 
     public String getKeyName()
     {
-        return this.comboName(this.key.keyCode);
+        return this.comboName(KirCompat.keyCode(this.key));
     }
 
     /** The key's name with its modifier, if it has one: "F3 + G". */
@@ -226,7 +226,7 @@ public class KirHotkey
     {
         ArrayList var2 = new ArrayList();
 
-        if (this.key.keyCode == 0 || mc == null || mc.gameSettings == null)
+        if (KirCompat.keyCode(this.key) == 0 || mc == null || mc.gameSettings == null)
         {
             return var2;
         }
@@ -238,7 +238,7 @@ public class KirHotkey
             {
                 KirHotkey var6 = (KirHotkey)ALL.get(var5);
 
-                if (var6 != this && var6.modifier == this.modifier && var6.key.keyCode == this.key.keyCode && var6.isShown())
+                if (var6 != this && var6.modifier == this.modifier && KirCompat.keyCode(var6.key) == KirCompat.keyCode(this.key) && var6.isShown())
                 {
                     var2.add(var6.getTitle());
                 }
@@ -251,9 +251,9 @@ public class KirHotkey
 
         for (int var4 = 0; var4 < var3.length; ++var4)
         {
-            if (var3[var4] != this.key && var3[var4].keyCode == this.key.keyCode)
+            if (var3[var4] != this.key && KirCompat.keyCode(var3[var4]) == KirCompat.keyCode(this.key))
             {
-                var2.add(var3[var4].keyDescription);
+                var2.add(KirCompat.keyName(var3[var4]));
             }
         }
 
@@ -263,7 +263,7 @@ public class KirHotkey
     /** Rebinds the key, like Options > Controls does, and saves options.txt. */
     public void setKeyCode(Minecraft mc, int code)
     {
-        this.key.keyCode = code;
+        KirCompat.setKeyCode(this.key, code);
         KeyBinding.resetKeyBindingArrayAndHash();
 
         if (mc != null && mc.gameSettings != null)
@@ -280,7 +280,7 @@ public class KirHotkey
         while (var1.hasNext())
         {
             KirHotkey var2 = (KirHotkey)var1.next();
-            var2.key.keyCode = var2.defaultCode;
+            KirCompat.setKeyCode(var2.key, var2.defaultCode);
         }
 
         KeyBinding.resetKeyBindingArrayAndHash();
@@ -308,15 +308,15 @@ public class KirHotkey
                 continue;
             }
 
-            boolean var4 = isDown(var3.key.keyCode);
+            boolean var4 = isDown(KirCompat.keyCode(var3.key));
 
-            if (var4 && !var3.wasDown && var1 && var3.isShown() && !isComboHeld(var3.key.keyCode))
+            if (var4 && !var3.wasDown && var1 && var3.isShown() && !isComboHeld(KirCompat.keyCode(var3.key)))
             {
                 var3.module.cycleValue(1);
 
                 if (mc.ingameGUI != null)
                 {
-                    mc.ingameGUI.getChatGUI().printChatMessage("\u00a7e" + var3.module.getDisplayString());
+                    KirCompat.printChat(mc, "\u00a7e" + var3.module.getDisplayString());
                 }
             }
 
@@ -331,7 +331,7 @@ public class KirHotkey
         {
             KirHotkey var2 = (KirHotkey)ALL.get(var1);
 
-            if (var2.modifier != 0 && var2.key.keyCode == code && isDown(var2.modifier))
+            if (var2.modifier != 0 && KirCompat.keyCode(var2.key) == code && isDown(var2.modifier))
             {
                 return true;
             }

@@ -32,31 +32,6 @@ public class KirChunkCache extends KirChunkCacheBase
     private final int biomeBaseX;
     private final int biomeBaseZ;
 
-    /**
-     * Each worker's own Vec3 pool. From 1.4, vanilla keeps one pool per world (World.getWorldVec3Pool), which
-     * isn't thread-safe; block rendering reaches it through IBlockAccess.getWorldVec3Pool, so this cache
-     * hands each worker thread its own (sized like vanilla's world pool). Not used in 1.3.2, whose pools are
-     * per thread already.
-     */
-    private static final ThreadLocal threadVec3Pool = new ThreadLocal()
-    {
-        protected Object initialValue()
-        {
-            return new Vec3Pool(300, 2000);
-        }
-    };
-
-    public Vec3Pool getWorldVec3Pool()
-    {
-        return (Vec3Pool)threadVec3Pool.get();
-    }
-
-    /** Empties the calling thread's pool after a build (KirCompat.clearBuilderVec3Pool). */
-    static void clearThreadVec3Pool()
-    {
-        ((Vec3Pool)threadVec3Pool.get()).clear();
-    }
-
     static boolean isAvailable()
     {
         return fieldChunkArray != null && fieldChunkX != null && fieldChunkZ != null;
@@ -186,7 +161,7 @@ public class KirChunkCache extends KirChunkCacheBase
     }
 
     /** Only the copied tile entities; never creates one. */
-    public TileEntity getBlockTileEntity(int par1, int par2, int par3)
+    protected TileEntity copiedTileEntity(int par1, int par2, int par3)
     {
         Chunk var4 = this.chunkAt(par1, par3);
         return var4 == null ? null : (TileEntity)var4.chunkTileEntityMap.get(new ChunkPosition(par1 & 15, par2, par3 & 15));
@@ -201,7 +176,7 @@ public class KirChunkCache extends KirChunkCacheBase
         if (var3 >= 0 && var3 < this.biomes.length && var4 >= 0 && var4 < this.biomes.length && this.biomes[var3][var4] != null)
         {
             int var5 = this.biomes[var3][var4][(par2 & 15) << 4 | par1 & 15] & 255;
-            BiomeGenBase var6 = var5 < BiomeGenBase.biomeList.length ? BiomeGenBase.biomeList[var5] : null;
+            BiomeGenBase var6 = var5 < KirCompat.biomes().length ? KirCompat.biomes()[var5] : null;
 
             if (var6 != null)
             {

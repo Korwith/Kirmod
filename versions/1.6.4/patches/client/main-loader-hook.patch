@@ -1,0 +1,14 @@
+Starts Kirmod's mod loader (layers/kirloader: ModLoader, BaseMod) before the game runs. There is no Risugami's
+ModLoader for Minecraft 1.6.4, so Kirmod brings a small one of its own; this one line is all it changes in
+vanilla. Main is the launcher's entry point, which neither Forge nor OptiFine changes. Shipped with the mod.
+
+--- a/net/minecraft/client/main/Main.java
++++ b/net/minecraft/client/main/Main.java
+@@ -89,6 +89,7 @@
+         }
+ 
+         Thread.currentThread().setName("Minecraft main thread");
++        net.minecraft.src.ModLoader.bootstrap(var32);
+         var32.run();
+     }
+ 

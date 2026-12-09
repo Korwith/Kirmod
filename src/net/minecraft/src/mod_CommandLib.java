@@ -96,7 +96,7 @@ public class mod_CommandLib extends BaseMod
         // far (for example the "/" that opened the chat) is carried over.
         if (screen != null && screen.getClass() == GuiChat.class)
         {
-            mc.displayGuiScreen(new GuiCommandLibChat(((GuiChat)screen).inputField.getText()));
+            mc.displayGuiScreen(new GuiCommandLibChat(KirCompat.chatInput((GuiChat)screen).getText()));
         }
 
         return true;
@@ -114,7 +114,7 @@ public class mod_CommandLib extends BaseMod
         {
             if (par2 == 28)
             {
-                String var3 = this.inputField.getText().trim();
+                String var3 = KirCompat.chatInput(this).getText().trim();
 
                 if (var3.length() > 0 && dispatch(var3))
                 {
@@ -249,7 +249,7 @@ public class mod_CommandLib extends BaseMod
 
         if (var1 != null && var1.ingameGUI != null)
         {
-            var1.ingameGUI.getChatGUI().printChatMessage(messagePrefix + message);
+            KirCompat.printChat(var1, messagePrefix + message);
         }
     }
 
@@ -328,7 +328,7 @@ public class mod_CommandLib extends BaseMod
 
     private static File getConfigFile()
     {
-        return new File(Minecraft.getMinecraftDir(), "config/" + CONFIG_FILE_NAME);
+        return new File(KirCompat.gameDir(), "config/" + CONFIG_FILE_NAME);
     }
 
     private static void ensureConfigLoaded()

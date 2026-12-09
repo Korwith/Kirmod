@@ -59,7 +59,7 @@ public class KirInvTweaksConfig
 
     public static File getConfigDir()
     {
-        return new File(Minecraft.getMinecraftDir(), "config");
+        return new File(KirCompat.gameDir(), "config");
     }
 
     public static File getRulesFile()

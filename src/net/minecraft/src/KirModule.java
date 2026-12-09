@@ -357,7 +357,7 @@ public abstract class KirModule
 
             if (var3 != null && var3.ingameGUI != null && var3.theWorld != null)
             {
-                var3.ingameGUI.getChatGUI().printChatMessage("\u00a7c" + this.title + ": " + var2);
+                KirCompat.printChat(var3, "\u00a7c" + this.title + ": " + var2);
             }
 
             return;

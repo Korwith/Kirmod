@@ -1,0 +1,3 @@
+# Shared folders laid over src/ before this version's own (see ci/layout.py).
+# Kirmod's own ModLoader: there is no Risugami's ModLoader for this version.
+layers/kirloader

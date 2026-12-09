@@ -94,7 +94,7 @@ public class KirRenderBlocks extends KirRenderBlocksBase
     /** Beta smooths blocks that give off light too; 1.3.2 draws those flat. */
     public boolean renderStandardBlock(Block par1Block, int par2, int par3, int par4)
     {
-        if (Block.lightValue[par1Block.blockID] == 0 || !Minecraft.isAmbientOcclusionEnabled() || !isBetaSmooth())
+        if (KirCompat.lightValue(par1Block) == 0 || !Minecraft.isAmbientOcclusionEnabled() || !isBetaSmooth())
         {
             return super.renderStandardBlock(par1Block, par2, par3, par4);
         }
@@ -145,7 +145,8 @@ public class KirRenderBlocks extends KirRenderBlocksBase
     /** Beta's Block.canBlockGrass for a neighbor: whether light gets through it to a corner. */
     private boolean clear(int x, int y, int z)
     {
-        return Block.canBlockGrass[this.blockAccess.getBlockId(x, y, z)];
+        Block var4 = KirCompat.block(KirCompat.blockIdAt(this.blockAccess, x, y, z));
+        return var4 != null && KirCompat.canBlockGrass(var4);
     }
 
     /**
@@ -196,7 +197,7 @@ public class KirRenderBlocks extends KirRenderBlocksBase
         boolean var8 = false;
         boolean var9 = fieldRenderAllFaces.getBoolean(this);
         boolean var11 = this.tintsSides(block);
-        this.ownLight = Block.lightValue[block.blockID];
+        this.ownLight = KirCompat.lightValue(block);
 
         for (int var12 = 0; var12 < 4; ++var12)
         {

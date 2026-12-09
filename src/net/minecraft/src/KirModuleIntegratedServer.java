@@ -76,7 +76,7 @@ public class KirModuleIntegratedServer extends KirModule
         this.sample(mc);
 
         // The integrated server saves when the game pauses; so does a local world.
-        boolean var2 = mc.isGamePaused && mc.theWorld != null;
+        boolean var2 = KirCompat.isGamePaused(mc) && mc.theWorld != null;
         KirLocalServer var3 = KirLocalGame.getServer(mc);
 
         if (var2 && !this.wasPaused && var3 != null)
@@ -156,7 +156,7 @@ public class KirModuleIntegratedServer extends KirModule
         int var5 = var2.getTickCounter();
 
         // A paused server doesn't tick; keep the rate it had while running.
-        if (var5 != this.sampledTicks && !mc.isGamePaused)
+        if (var5 != this.sampledTicks && !KirCompat.isGamePaused(mc))
         {
             this.ticksPerSecond = (double)(var5 - this.sampledTicks) * 1000.0D / (double)(var3 - this.sampledTime);
         }

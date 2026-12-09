@@ -226,13 +226,15 @@ public class KirTessellator extends Tessellator
             var1.proxy = true;
             var1.recording = false;
 
+            // Vanilla's WorldRenderer keeps its own copy of the reference. Replaced first: reading it initializes the
+            // class, which (before any world was loaded) copies Tessellator.instance only then.
+            KirUtil.setStaticFieldHolding(WorldRenderer.class, var0, var1);
+
             if (!KirUtil.setStaticField(Tessellator.class, var1, "instance"))
             {
+                KirUtil.setStaticFieldHolding(WorldRenderer.class, var1, var0);
                 return false;
             }
-
-            // Vanilla's WorldRenderer keeps its own copy of the reference.
-            KirUtil.setStaticFieldHolding(WorldRenderer.class, var0, var1);
 
             return Tessellator.instance == var1;
         }

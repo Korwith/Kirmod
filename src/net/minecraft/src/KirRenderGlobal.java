@@ -23,12 +23,14 @@ import org.lwjgl.opengl.GL11;
  * GL display lists, and then gets every field of the original (as KirInteraction does with the player
  * controller). It is only installed once one of those settings is changed from its default.
  */
-public class KirRenderGlobal extends RenderGlobal
+public class KirRenderGlobal extends KirRenderGlobalBase
 {
     private static final Field fieldStartupCounter = KirUtil.findField(RenderGlobal.class, "renderEntitiesStartupCounter");
     private static final Field fieldWorldRenderers = KirUtil.findField(RenderGlobal.class, "worldRenderers");
     private static final Field fieldSortedWorldRenderers = KirUtil.findField(RenderGlobal.class, "sortedWorldRenderers");
     private static final Field fieldWorldRenderersToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate");
+    /** World.worldAccesses: the world's listeners, the renderer among them (protected from 1.7). */
+    private static final Field fieldWorldAccesses = KirUtil.findField(World.class, "worldAccesses");
 
     /** sun.misc.Unsafe and its allocateInstance(Class), which makes an object without a constructor. */
     private static Object unsafe;
@@ -56,9 +58,9 @@ public class KirRenderGlobal extends RenderGlobal
     }
 
     /** Never called: install() makes the instance without a constructor. */
-    private KirRenderGlobal(Minecraft par1Minecraft, RenderEngine par2RenderEngine)
+    private KirRenderGlobal(Minecraft par1Minecraft)
     {
-        super(par1Minecraft, par2RenderEngine);
+        super(par1Minecraft);
     }
 
     public static boolean isAvailable()
@@ -91,7 +93,7 @@ public class KirRenderGlobal extends RenderGlobal
             // The world reports block changes to its listeners, which include the renderer.
             if (mc.theWorld != null)
             {
-                List var3 = mc.theWorld.worldAccesses;
+                List var3 = (List)fieldWorldAccesses.get(mc.theWorld);
                 int var4 = var3.indexOf(var1);
 
                 if (var4 >= 0)
@@ -231,7 +233,7 @@ public class KirRenderGlobal extends RenderGlobal
      * Multi-Core Chunks schedules the chunk rebuilds itself while it is on. Chunks built here on the render
      * thread pass their quads to KirRenderHook.onChunkQuad (via KirTessellator).
      */
-    public boolean updateRenderers(EntityLiving par1EntityLiving, boolean par2)
+    protected boolean kirUpdateRenderers(Entity viewer, boolean all)
     {
         KirRenderHook var3 = KirRenderHook.hook;
         IBlockAccess var4 = KirTessellator.renderThreadBlocks;
@@ -250,10 +252,10 @@ public class KirRenderGlobal extends RenderGlobal
         {
             if (mod_Kirmod.MULTICORE_CHUNKS.isActive())
             {
-                return KirChunkBuilder.update(this, par1EntityLiving);
+                return KirChunkBuilder.update(this, viewer);
             }
 
-            return super.updateRenderers(par1EntityLiving, par2);
+            return this.vanillaUpdateRenderers(viewer, all);
         }
         finally
         {
@@ -264,13 +266,13 @@ public class KirRenderGlobal extends RenderGlobal
     /** How deep inside sortAndRender the render thread is (it calls renderAllRenderLists itself). */
     private int sortDepth;
 
-    public int sortAndRender(EntityLiving par1EntityLiving, int par2, double par3)
+    protected int kirSortAndRender(Entity viewer, int par2, double par3)
     {
         KirRenderHook var5 = KirRenderHook.hook;
 
         if (var5 == null)
         {
-            return super.sortAndRender(par1EntityLiving, par2, par3);
+            return this.vanillaSortAndRender(viewer, par2, par3);
         }
 
         if (par2 == 1 && var5.skip(KirRenderHook.SKIP_TRANSLUCENT))
@@ -283,7 +285,7 @@ public class KirRenderGlobal extends RenderGlobal
 
         try
         {
-            return super.sortAndRender(par1EntityLiving, par2, par3);
+            return this.vanillaSortAndRender(viewer, par2, par3);
         }
         finally
         {
@@ -384,13 +386,13 @@ public class KirRenderGlobal extends RenderGlobal
         super.clipRenderersByFrustum(par1ICamera, par2);
     }
 
-    public void renderEntities(Vec3 par1Vec3, ICamera par2ICamera, float par3)
+    protected void kirRenderEntities(Object viewer, ICamera par2ICamera, float par3)
     {
         KirRenderHook var5 = KirRenderHook.hook;
 
         if (var5 == null)
         {
-            this.renderEntitiesDistance(par1Vec3, par2ICamera, par3);
+            this.renderEntitiesDistance(viewer, par2ICamera, par3);
             return;
         }
 
@@ -403,7 +405,7 @@ public class KirRenderGlobal extends RenderGlobal
 
         try
         {
-            this.renderEntitiesDistance(par1Vec3, par2ICamera, par3);
+            this.renderEntitiesDistance(viewer, par2ICamera, par3);
         }
         finally
         {
@@ -411,13 +413,13 @@ public class KirRenderGlobal extends RenderGlobal
         }
     }
 
-    private void renderEntitiesDistance(Vec3 par1Vec3, ICamera par2ICamera, float par3)
+    private void renderEntitiesDistance(Object viewer, ICamera par2ICamera, float par3)
     {
         int var4 = mod_Kirmod.TILE_ENTITY_DISTANCE.getDistance();
 
         if (var4 <= 0)
         {
-            super.renderEntities(par1Vec3, par2ICamera, par3);
+            this.vanillaRenderEntities(viewer, par2ICamera, par3);
             return;
         }
 
@@ -428,7 +430,7 @@ public class KirRenderGlobal extends RenderGlobal
 
         try
         {
-            super.renderEntities(par1Vec3, par2ICamera, par3);
+            this.vanillaRenderEntities(viewer, par2ICamera, par3);
         }
         finally
         {
@@ -445,8 +447,7 @@ public class KirRenderGlobal extends RenderGlobal
     private void renderTileEntities(List tileEntities, double maxDistance, float partialTicks)
     {
         Minecraft var5 = ModLoader.getMinecraftInstance();
-        TileEntityRenderer var6 = TileEntityRenderer.instance;
-        World var7 = var6.worldObj;
+        World var7 = KirCompat.tileRenderWorld();
 
         if (var7 == null)
         {
@@ -466,12 +467,12 @@ public class KirRenderGlobal extends RenderGlobal
             // A tile entity vanilla draws further than 64 blocks (a beacon's beam) keeps its own distance if longer.
             double var13 = KirCompat.renderDistanceSq(var11);
 
-            if (var11.getDistanceFrom(var6.playerX, var6.playerY, var6.playerZ) < (var13 > 4096.0D ? Math.max(var8, var13) : var8))
+            if (KirCompat.tileRenderDistanceSq(var11) < (var13 > 4096.0D ? Math.max(var8, var13) : var8))
             {
-                int var12 = var7.getLightBrightnessForSkyBlocks(var11.xCoord, var11.yCoord, var11.zCoord, 0);
+                int var12 = var7.getLightBrightnessForSkyBlocks(KirCompat.tileX(var11), KirCompat.tileY(var11), KirCompat.tileZ(var11), 0);
                 OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)(var12 % 65536), (float)(var12 / 65536));
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-                var6.renderTileEntityAt(var11, (double)var11.xCoord - TileEntityRenderer.staticPlayerX, (double)var11.yCoord - TileEntityRenderer.staticPlayerY, (double)var11.zCoord - TileEntityRenderer.staticPlayerZ, partialTicks);
+                KirCompat.renderTileEntityAt(var11, partialTicks);
             }
         }
 
@@ -491,15 +492,15 @@ public class KirRenderGlobal extends RenderGlobal
         }
     }
 
-    public void drawSelectionBox(EntityPlayer par1EntityPlayer, MovingObjectPosition par2MovingObjectPosition, int par3, ItemStack par4ItemStack, float par5)
+    protected void drawBlockSelection(EntityPlayer player, MovingObjectPosition target, int pass, float partialTicks)
     {
-        if (par3 == 0 && par2MovingObjectPosition.typeOfHit == EnumMovingObjectType.TILE && mod_Kirmod.BLOCK_OUTLINE.isHighlight())
+        if (pass == 0 && KirCompat.isBlockHit(target) && mod_Kirmod.BLOCK_OUTLINE.isHighlight())
         {
-            mod_Kirmod.BLOCK_OUTLINE.drawHighlight(par1EntityPlayer, par2MovingObjectPosition, par5);
+            mod_Kirmod.BLOCK_OUTLINE.drawHighlight(player, target, partialTicks);
         }
         else
         {
-            super.drawSelectionBox(par1EntityPlayer, par2MovingObjectPosition, par3, par4ItemStack, par5);
+            this.vanillaDrawBlockSelection(player, target, pass, partialTicks);
         }
     }
 }

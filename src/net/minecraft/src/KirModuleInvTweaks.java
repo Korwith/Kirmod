@@ -77,7 +77,7 @@ public class KirModuleInvTweaks extends KirModule
     public String[] getTooltip()
     {
         return new String[] {
-            "Inventory Tweaks, built in: sorts your inventory by a rules file with the sort key (" + KirHotkey.keyName(KirInvTweaks.SORT_KEY.keyCode) + ", in the Hotkeys panel), sorts chests, adds click shortcuts and refills your hand as stacks run out.",
+            "Inventory Tweaks, built in: sorts your inventory by a rules file with the sort key (" + KirHotkey.keyName(KirCompat.keyCode(KirInvTweaks.SORT_KEY)) + ", in the Hotkeys panel), sorts chests, adds click shortcuts and refills your hand as stacks run out.",
             "Holding the sort key a second switches to the next ruleset of the rules file; the sort key with a number picks one.",
             describeValue("Off", "none of it: the rows below do nothing."),
             describeValue("On", "as the rows below set it."),
@@ -179,7 +179,7 @@ public class KirModuleInvTweaks extends KirModule
         else
         {
             line1 = "Ruleset: \u00a7l" + config.getRulesetName() + "\u00a7r" + (config.getRulesetCount() > 1 ? "\u00a77  (" + (config.getRulesetIndex() + 1) + " of " + config.getRulesetCount() + ")" : "");
-            line2 = config.getRules().size() + " rules, " + config.getLockedCount() + " locked slots, sort key " + KirHotkey.keyName(KirInvTweaks.SORT_KEY.keyCode);
+            line2 = config.getRules().size() + " rules, " + config.getLockedCount() + " locked slots, sort key " + KirHotkey.keyName(KirCompat.keyCode(KirInvTweaks.SORT_KEY));
 
             if (!config.getInvalidKeywords().isEmpty())
             {
@@ -267,13 +267,11 @@ public class KirModuleInvTweaks extends KirModule
 
         try
         {
-            EnumOS os = Minecraft.getOs();
-
-            if (os == EnumOS.MACOS)
+            if (KirCompat.isMac())
             {
                 Runtime.getRuntime().exec(new String[] {"/usr/bin/open", "-t", path});
             }
-            else if (os == EnumOS.WINDOWS)
+            else if (KirCompat.isWindows())
             {
                 Runtime.getRuntime().exec(new String[] {"cmd.exe", "/C", "start", "\"Open file\"", path});
             }

@@ -35,6 +35,10 @@ import net.minecraft.client.Minecraft;
  */
 public class KirModuleEndSky extends KirModule
 {
+    /** World.prevRainingStrength and rainingStrength (protected from 1.7). */
+    private static final Field fieldPrevRain = KirUtil.findField(World.class, "prevRainingStrength");
+    private static final Field fieldRain = KirUtil.findField(World.class, "rainingStrength");
+
     private static final String[] VALUES = new String[] {"Off", "On"};
 
     private static final Field fieldProvider = KirUtil.findField(World.class, "provider");
@@ -127,10 +131,10 @@ public class KirModuleEndSky extends KirModule
     {
         if (world.provider instanceof Provider)
         {
-            this.savedPrevRain = world.prevRainingStrength;
-            this.savedRain = world.rainingStrength;
-            world.prevRainingStrength = 0.0F;
-            world.rainingStrength = 0.0F;
+            this.savedPrevRain = KirUtil.getFloat(fieldPrevRain, world, 0.0F);
+            this.savedRain = KirUtil.getFloat(fieldRain, world, 0.0F);
+            KirUtil.setFloat(fieldPrevRain, world, 0.0F);
+            KirUtil.setFloat(fieldRain, world, 0.0F);
             this.rainHidden = true;
         }
     }
@@ -140,8 +144,8 @@ public class KirModuleEndSky extends KirModule
     {
         if (this.rainHidden)
         {
-            world.prevRainingStrength = this.savedPrevRain;
-            world.rainingStrength = this.savedRain;
+            KirUtil.setFloat(fieldPrevRain, world, this.savedPrevRain);
+            KirUtil.setFloat(fieldRain, world, this.savedRain);
             this.rainHidden = false;
         }
     }
@@ -230,7 +234,7 @@ public class KirModuleEndSky extends KirModule
             this.original = original;
             KirCompat.setDimension(this, 0);
             this.hasNoSky = false;
-            this.worldChunkMgr = new WorldChunkManagerHell(BiomeGenBase.plains, BiomeGenBase.plains.temperature, BiomeGenBase.plains.rainfall);
+            this.worldChunkMgr = KirCompat.singleBiome(BiomeGenBase.plains);
             // Its own table: Fullbright changes the table of whichever provider is current, and puts it back.
             this.lightBrightnessTable = new float[16];
             this.generateLightBrightnessTable();
@@ -413,7 +417,7 @@ public class KirModuleEndSky extends KirModule
             {
                 Chunk var4 = (Chunk)var1.next();
                 var1.remove();
-                var4.updateSkylight();
+                KirCompat.updateSkylight(var4);
             }
         }
     }

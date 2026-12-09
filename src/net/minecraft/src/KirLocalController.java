@@ -33,7 +33,7 @@ public class KirLocalController extends KirInteraction.KirPlayerController
     EntityPlayer respawnFrom;
     boolean keepEverything;
 
-    public KirLocalController(Minecraft mc, NetClientHandler handler)
+    public KirLocalController(Minecraft mc, Object handler)
     {
         super(mc, handler);
         this.mc = mc;
@@ -96,17 +96,17 @@ public class KirLocalController extends KirInteraction.KirPlayerController
         else if (!this.getBool(fieldHitting) || par1 != this.getInt(fieldX) || par2 != this.getInt(fieldY) || par3 != this.getInt(fieldZ))
         {
             var6.extinguishFire(this.player(), par1, par2, par3, par4);
-            int var7 = var6.getBlockId(par1, par2, par3);
+            int var7 = KirCompat.blockIdAt(var6, par1, par2, par3);
             float var8 = 1.0F;
 
             if (var7 > 0 && this.getFloat(fieldDamage) == 0.0F)
             {
-                Block.blocksList[var7].onBlockClicked(var6, par1, par2, par3, this.player());
+                KirCompat.block(var7).onBlockClicked(var6, par1, par2, par3, this.player());
             }
 
             if (var7 > 0)
             {
-                var8 = Block.blocksList[var7].getPlayerRelativeBlockHardness(this.player(), var6, par1, par2, par3);
+                var8 = KirCompat.block(var7).getPlayerRelativeBlockHardness(this.player(), var6, par1, par2, par3);
             }
 
             if (var7 > 0 && var8 >= 1.0F)
@@ -122,7 +122,7 @@ public class KirLocalController extends KirInteraction.KirPlayerController
                 this.setFloat(fieldDamage, 0.0F);
                 this.setFloat(fieldPrevDamage, 0.0F);
                 this.setFloat(fieldStepSound, 0.0F);
-                var6.destroyBlockInWorldPartially(this.player().entityId, par1, par2, par3, -1);
+                var6.destroyBlockInWorldPartially(KirCompat.entityId(this.player()), par1, par2, par3, -1);
             }
         }
     }
@@ -134,7 +134,7 @@ public class KirLocalController extends KirInteraction.KirPlayerController
 
         if (this.mc.thePlayer != null)
         {
-            this.world().destroyBlockInWorldPartially(this.player().entityId, this.getInt(fieldX), this.getInt(fieldY), this.getInt(fieldZ), -1);
+            this.world().destroyBlockInWorldPartially(KirCompat.entityId(this.player()), this.getInt(fieldX), this.getInt(fieldY), this.getInt(fieldZ), -1);
         }
     }
 
@@ -162,7 +162,7 @@ public class KirLocalController extends KirInteraction.KirPlayerController
         }
 
         World var6 = this.world();
-        int var7 = var6.getBlockId(par1, par2, par3);
+        int var7 = KirCompat.blockIdAt(var6, par1, par2, par3);
 
         if (var7 == 0)
         {
@@ -170,13 +170,13 @@ public class KirLocalController extends KirInteraction.KirPlayerController
             return;
         }
 
-        Block var8 = Block.blocksList[var7];
+        Block var8 = KirCompat.block(var7);
         float var9 = this.getFloat(fieldDamage) + var8.getPlayerRelativeBlockHardness(this.player(), var6, par1, par2, par3);
         float var10 = this.getFloat(fieldStepSound);
 
         if (var10 % 4.0F == 0.0F)
         {
-            this.mc.sndManager.playSound(var8.stepSound.getStepSound(), (float)par1 + 0.5F, (float)par2 + 0.5F, (float)par3 + 0.5F, (var8.stepSound.getVolume() + 1.0F) / 8.0F, var8.stepSound.getPitch() * 0.5F);
+            KirCompat.playSoundAt(this.mc, var8.stepSound.getStepSound(), (float)par1 + 0.5F, (float)par2 + 0.5F, (float)par3 + 0.5F, (var8.stepSound.getVolume() + 1.0F) / 8.0F, var8.stepSound.getPitch() * 0.5F);
         }
 
         this.setFloat(fieldStepSound, var10 + 1.0F);
@@ -192,7 +192,7 @@ public class KirLocalController extends KirInteraction.KirPlayerController
         }
 
         this.setFloat(fieldDamage, var9);
-        var6.destroyBlockInWorldPartially(this.player().entityId, this.getInt(fieldX), this.getInt(fieldY), this.getInt(fieldZ), (int)(var9 * 10.0F) - 1);
+        var6.destroyBlockInWorldPartially(KirCompat.entityId(this.player()), this.getInt(fieldX), this.getInt(fieldY), this.getInt(fieldZ), (int)(var9 * 10.0F) - 1);
     }
 
     private void destroyInCreative(int x, int y, int z, int side)
@@ -215,9 +215,9 @@ public class KirLocalController extends KirInteraction.KirPlayerController
 
         World var6 = this.world();
         EntityPlayer var7 = this.player();
-        int var8 = var6.getBlockId(par1, par2, par3);
+        int var8 = KirCompat.blockIdAt(var6, par1, par2, par3);
         int var9 = var6.getBlockMetadata(par1, par2, par3);
-        Block var10 = Block.blocksList[var8];
+        Block var10 = KirCompat.block(var8);
 
         if (var10 == null)
         {

@@ -75,6 +75,11 @@ public class KirModuleStorageBlocks extends KirModule
 
     public void install()
     {
+        if (!KirTerrainSprites.has(12, "Legacy storage blocks"))
+        {
+            return;
+        }
+
         try
         {
             boolean var1 = replace(Block.blockSteel, "iron");

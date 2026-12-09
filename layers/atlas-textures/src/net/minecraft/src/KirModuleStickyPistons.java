@@ -74,6 +74,11 @@ public class KirModuleStickyPistons extends KirModule
 
     public void install()
     {
+        if (!KirTerrainSprites.has(1, "Sticky piston sides"))
+        {
+            return;
+        }
+
         stickySide = ModLoader.getUniqueSpriteIndex("/terrain.png");
         tiles.add(new Object[] {Integer.valueOf(stickySide), TEX_STICKY_SIDE, TEX_STICKY_SIDE});
 

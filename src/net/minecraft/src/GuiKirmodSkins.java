@@ -174,13 +174,13 @@ public class GuiKirmodSkins extends GuiScreen
 
         int var2 = this.height - 50;
         this.pathFieldY = var2 + 1;
-        this.pathField = new GuiTextField(this.fontRenderer, 9, var2 + 1, this.width - 18 - 128, 18);
-        this.pathField.setMaxStringLength(1024);
+        this.pathField = new GuiTextField(this.mc.fontRenderer, 9, var2 + 1, this.width - 18 - 128, 18);
+        KirCompat.setMaxLength(this.pathField, 1024);
         this.pathField.setText(lastPath);
         KirCompat.buttons(this).add(new GuiButton(BROWSE_ID, this.width - 8 - 124, var2, 60, 20, "Browse..."));
         KirCompat.buttons(this).add(new GuiButton(IMPORT_ID, this.width - 8 - 60, var2, 60, 20, "Import"));
         KirCompat.buttons(this).add(new GuiButton(FOLDER_ID, this.width / 2 - 154, this.height - 26, 150, 20, "Open Skin Folder"));
-        KirCompat.buttons(this).add(new GuiButton(DONE_ID, this.width / 2 + 4, this.height - 26, 150, 20, StringTranslate.getInstance().translateKey("gui.done")));
+        KirCompat.buttons(this).add(new GuiButton(DONE_ID, this.width / 2 + 4, this.height - 26, 150, 20, KirCompat.translate("gui.done")));
         this.ownedDirStamp = this.getOwnedDirStamp();
 
         if (KirCapes.getAccountState() == KirCapes.ACCOUNT_FAILED)
@@ -253,7 +253,7 @@ public class GuiKirmodSkins extends GuiScreen
     /** Adds a header (with an optional hint line under it) and its tiles at content y; returns the y below. */
     private int addSection(String title, String pack, String hint, int hintColor, List skins, int y)
     {
-        List var7 = hint == null ? null : this.fontRenderer.listFormattedStringToWidth(hint, this.listRight - this.listLeft - SCROLLBAR_W - 16);
+        List var7 = hint == null ? null : this.mc.fontRenderer.listFormattedStringToWidth(hint, this.listRight - this.listLeft - SCROLLBAR_W - 16);
         this.headers.add(new Header(title, pack, var7, hintColor, y));
         int var8 = y + 14 + (var7 == null ? 0 : var7.size() * 10 + 2);
         return skins.isEmpty() ? var8 : this.layoutTiles(skins, var8 + 2);
@@ -270,7 +270,7 @@ public class GuiKirmodSkins extends GuiScreen
         {
             KirSkins.Skin var7 = (KirSkins.Skin)skins.get(var6);
             String var8 = var7 == null ? "Default Skin" : var7.getDisplayName();
-            List var9 = new ArrayList(this.fontRenderer.listFormattedStringToWidth(var8, TILE_W - 4));
+            List var9 = new ArrayList(this.mc.fontRenderer.listFormattedStringToWidth(var8, TILE_W - 4));
             boolean var10 = var9.size() > 2;
 
             if (var10)
@@ -282,7 +282,7 @@ public class GuiKirmodSkins extends GuiScreen
                     var11.append(var12 > 1 ? " " : "").append(var9.get(var12));
                 }
 
-                String var13 = this.fontRenderer.trimStringToWidth(var11.toString(), TILE_W - 4 - this.fontRenderer.getStringWidth(".."));
+                String var13 = this.mc.fontRenderer.trimStringToWidth(var11.toString(), TILE_W - 4 - this.mc.fontRenderer.getStringWidth(".."));
                 var9 = new ArrayList(var9.subList(0, 1));
                 var9.add(var13 + "..");
             }
@@ -544,7 +544,7 @@ public class GuiKirmodSkins extends GuiScreen
 
         if (var4 != null)
         {
-            this.mc.sndManager.playSoundFX("random.click", 1.0F, 1.0F);
+            KirCompat.playUiSound(this.mc, "random.click", 1.0F, 1.0F);
 
             if (!openPacks.remove(var4.pack))
             {
@@ -560,7 +560,7 @@ public class GuiKirmodSkins extends GuiScreen
 
         if (var5 != null)
         {
-            this.mc.sndManager.playSoundFX("random.click", 1.0F, 1.0F);
+            KirCompat.playUiSound(this.mc, "random.click", 1.0F, 1.0F);
 
             if (!var5.getId().equals(this.selectedId))
             {
@@ -693,7 +693,7 @@ public class GuiKirmodSkins extends GuiScreen
 
                 if (var4 >= 0)
                 {
-                    this.mc.renderEngine.deleteTexture(var4);
+                    KirCompat.deleteTexture(this.mc, var4);
                 }
 
                 this.squareSkins.remove(var3.getKey());
@@ -710,7 +710,7 @@ public class GuiKirmodSkins extends GuiScreen
         if (var2 == null)
         {
             BufferedImage var3 = skin.loadImage();
-            var2 = Integer.valueOf(var3 != null ? this.mc.renderEngine.allocateAndSetupTexture(var3) : -1);
+            var2 = Integer.valueOf(var3 != null ? KirCompat.newTexture(this.mc, var3) : -1);
             this.textures.put(skin.id, var2);
 
             if (KirSkins.isSquare(var3))
@@ -763,15 +763,15 @@ public class GuiKirmodSkins extends GuiScreen
         }
 
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRenderer, "Skins", this.width / 2, 8, 16777215);
+        this.drawCenteredString(this.mc.fontRenderer, "Skins", this.width / 2, 8, 16777215);
 
         if (this.status != null && var4 < this.statusUntil)
         {
-            this.drawCenteredString(this.fontRenderer, this.status, this.width / 2, 19, this.statusColor);
+            this.drawCenteredString(this.mc.fontRenderer, this.status, this.width / 2, 19, this.statusColor);
         }
         else
         {
-            this.drawCenteredString(this.fontRenderer, "Only you can see the skin you wear. Click a pack to open it", this.width / 2, 19, 0x707070);
+            this.drawCenteredString(this.mc.fontRenderer, "Only you can see the skin you wear. Click a pack to open it", this.width / 2, 19, 0x707070);
         }
 
         this.drawPanel(this.previewLeft, this.listTop, this.previewRight, this.listBottom);
@@ -782,7 +782,7 @@ public class GuiKirmodSkins extends GuiScreen
 
         if (this.pathField.getText().length() == 0 && !this.pathField.isFocused())
         {
-            this.fontRenderer.drawString("Import skin: path to a .png file", 13, this.pathFieldY + 5, 0x707070);
+            this.mc.fontRenderer.drawString("Import skin: path to a .png file", 13, this.pathFieldY + 5, 0x707070);
         }
 
         super.drawScreen(par1, par2, par3);
@@ -825,15 +825,15 @@ public class GuiKirmodSkins extends GuiScreen
                 drawRect(this.listLeft + 4, var7, this.listLeft + var3 - 4, var7 + 13, 0x30FFFFFF);
             }
 
-            this.fontRenderer.drawStringWithShadow(var6.title, var8, var7 + 2, var6.pack != null && var6 != var4 ? 0xE0C060 : COLOR_GOLD);
-            int var9 = var8 + this.fontRenderer.getStringWidth(var6.title) + 6;
+            this.mc.fontRenderer.drawStringWithShadow(var6.title, var8, var7 + 2, var6.pack != null && var6 != var4 ? 0xE0C060 : COLOR_GOLD);
+            int var9 = var8 + this.mc.fontRenderer.getStringWidth(var6.title) + 6;
             drawRect(var9, var7 + 6, this.listLeft + var3 - 8, var7 + 7, 0x50FFD860);
 
             if (var6.hint != null)
             {
                 for (int var10 = 0; var10 < var6.hint.size(); ++var10)
                 {
-                    this.fontRenderer.drawString((String)var6.hint.get(var10), var8, var7 + 15 + var10 * 10, var6.hintColor);
+                    this.mc.fontRenderer.drawString((String)var6.hint.get(var10), var8, var7 + 15 + var10 * 10, var6.hintColor);
                 }
             }
         }
@@ -888,7 +888,7 @@ public class GuiKirmodSkins extends GuiScreen
 
         if (tile.skin == null)
         {
-            this.drawSkinFront(this.mc.renderEngine.getTexture("/mob/char.png"), false, var6, var7, BODY_SCALE);
+            this.drawSkinFront(KirCompat.textureId(this.mc, "/mob/char.png"), false, var6, var7, BODY_SCALE);
         }
         else
         {
@@ -901,7 +901,7 @@ public class GuiKirmodSkins extends GuiScreen
             else
             {
                 drawRect(var6, var7, var6 + 16 * BODY_SCALE, var7 + var8, 0xFF301010);
-                this.drawCenteredString(this.fontRenderer, "?", var6 + 8 * BODY_SCALE, var7 + var8 / 2 - 4, COLOR_ERROR);
+                this.drawCenteredString(this.mc.fontRenderer, "?", var6 + 8 * BODY_SCALE, var7 + var8 / 2 - 4, COLOR_ERROR);
             }
         }
 
@@ -909,7 +909,7 @@ public class GuiKirmodSkins extends GuiScreen
 
         for (int var11 = 0; var11 < tile.lines.size(); ++var11)
         {
-            this.drawCenteredString(this.fontRenderer, (String)tile.lines.get(var11), x + TILE_W / 2, var7 + var8 + 4 + var11 * 9, var10);
+            this.drawCenteredString(this.mc.fontRenderer, (String)tile.lines.get(var11), x + TILE_W / 2, var7 + var8 + 4 + var11 * 9, var10);
         }
     }
 
@@ -924,7 +924,7 @@ public class GuiKirmodSkins extends GuiScreen
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        KirCompat.bindTexture(this.mc.renderEngine, texture);
+        KirCompat.bindTexture(this.mc, texture);
         Tessellator var6 = Tessellator.instance;
         int var7 = square ? 64 : 32;
         var6.startDrawingQuads();
@@ -978,7 +978,7 @@ public class GuiKirmodSkins extends GuiScreen
     private void drawPreview()
     {
         int var1 = (this.previewLeft + this.previewRight) / 2;
-        this.drawCenteredString(this.fontRenderer, "Preview", var1, this.listTop + 5, COLOR_GRAY);
+        this.drawCenteredString(this.mc.fontRenderer, "Preview", var1, this.listTop + 5, COLOR_GRAY);
         int var2 = this.listTop + 18;
         int var3 = this.listBottom - 30;
 
@@ -989,7 +989,7 @@ public class GuiKirmodSkins extends GuiScreen
         }
         else
         {
-            int var5 = this.selected != null ? this.getTexture(this.selected) : this.mc.renderEngine.getTexture("/mob/char.png");
+            int var5 = this.selected != null ? this.getTexture(this.selected) : KirCompat.textureId(this.mc, "/mob/char.png");
 
             if (var5 >= 0)
             {
@@ -1000,15 +1000,15 @@ public class GuiKirmodSkins extends GuiScreen
 
         String var7 = this.selected == null ? "Default Skin" : this.selected.getDisplayName();
         String var8 = this.selected == null ? "" : this.selected.getSource();
-        this.drawCenteredString(this.fontRenderer, this.trimToPreview(var7), var1, this.listBottom - 24, COLOR_GOLD);
-        this.drawCenteredString(this.fontRenderer, this.trimToPreview(var8), var1, this.listBottom - 13, 0x808080);
+        this.drawCenteredString(this.mc.fontRenderer, this.trimToPreview(var7), var1, this.listBottom - 24, COLOR_GOLD);
+        this.drawCenteredString(this.mc.fontRenderer, this.trimToPreview(var8), var1, this.listBottom - 13, 0x808080);
     }
 
     private String trimToPreview(String text)
     {
         int var2 = this.previewRight - this.previewLeft - 8;
-        String var3 = this.fontRenderer.trimStringToWidth(text, var2);
-        return var3.equals(text) ? text : this.fontRenderer.trimStringToWidth(text, var2 - this.fontRenderer.getStringWidth("..")) + "..";
+        String var3 = this.mc.fontRenderer.trimStringToWidth(text, var2);
+        return var3.equals(text) ? text : this.mc.fontRenderer.trimStringToWidth(text, var2 - this.mc.fontRenderer.getStringWidth("..")) + "..";
     }
 
     /** The player turned to previewYaw, drawn like the inventory screen does; feet at (x, y). */
@@ -1038,7 +1038,7 @@ public class GuiKirmodSkins extends GuiScreen
         var4.rotationPitch = var4.prevRotationPitch = 0.0F;
         GL11.glTranslatef(0.0F, var4.yOffset, 0.0F);
         RenderManager.instance.playerViewY = 180.0F;
-        RenderManager.instance.renderEntityWithPosYaw(var4, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F);
+        KirCompat.renderEntity(var4, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F);
         var4.renderYawOffset = var5;
         var4.prevRenderYawOffset = var6;
         var4.rotationYaw = var7;
@@ -1084,7 +1084,7 @@ public class GuiKirmodSkins extends GuiScreen
         GL11.glRotatef(-10.0F, 1.0F, 0.0F, 0.0F);
         GL11.glRotatef(this.previewYaw, 0.0F, 1.0F, 0.0F);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        KirCompat.bindTexture(this.mc.renderEngine, texture);
+        KirCompat.bindTexture(this.mc, texture);
         float var7 = 0.0625F;
         var6.bipedHead.render(var7);
         var6.bipedBody.render(var7);
@@ -1100,14 +1100,14 @@ public class GuiKirmodSkins extends GuiScreen
 
     private void drawTooltip(String text, int x, int y)
     {
-        int var4 = this.fontRenderer.getStringWidth(text);
+        int var4 = this.mc.fontRenderer.getStringWidth(text);
         int var5 = Math.min(x + 10, this.width - var4 - 6);
         int var6 = y - 14;
         this.zLevel = 300.0F;
         drawRect(var5 - 3, var6 - 3, var5 + var4 + 3, var6 + 11, 0xF0100010);
         drawRect(var5 - 3, var6 - 3, var5 + var4 + 3, var6 - 2, 0xFF5000A0);
         drawRect(var5 - 3, var6 + 10, var5 + var4 + 3, var6 + 11, 0xFF28007F);
-        this.fontRenderer.drawStringWithShadow(text, var5, var6, 16777215);
+        this.mc.fontRenderer.drawStringWithShadow(text, var5, var6, 16777215);
         this.zLevel = 0.0F;
     }
 
