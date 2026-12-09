@@ -74,8 +74,8 @@ public class KirModuleBlockOutline extends KirModule
         int var6 = hit.blockX;
         int var7 = hit.blockY;
         int var8 = hit.blockZ;
-        int var9 = var5 == null ? 0 : var5.getBlockId(var6, var7, var8);
-        Block var10 = var9 > 0 ? Block.blocksList[var9] : null;
+        int var9 = var5 == null ? 0 : KirCompat.blockIdAt(var5, var6, var7, var8);
+        Block var10 = var9 > 0 ? KirCompat.block(var9) : null;
 
         if (var10 == null)
         {
@@ -99,7 +99,7 @@ public class KirModuleBlockOutline extends KirModule
         GL11.glPolygonOffset(-3.0F, -3.0F);
         GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, HIGHLIGHT_STRENGTH);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, var4.renderEngine.getTexture("/terrain.png"));
+        KirCompat.bindTexture(var4, "/terrain.png");
         Tessellator var17 = Tessellator.instance;
         var17.startDrawingQuads();
         var17.setTranslation(-var11, -var13, -var15);

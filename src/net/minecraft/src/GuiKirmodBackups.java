@@ -19,7 +19,7 @@ import org.lwjgl.opengl.GL11;
  * neither the world nor its backups are ever overwritten. "Delete" asks first. Laid out like GuiKirmod: flat,
  * semi-transparent panels over the world, or over the dirt background at the main menu.
  */
-public class GuiKirmodBackups extends GuiScreen
+public class GuiKirmodBackups extends KirScreenBase
 {
     private static final int DONE_ID = 0;
     private static final int RESTORE_ID = 1;
@@ -102,7 +102,7 @@ public class GuiKirmodBackups extends GuiScreen
         this.worldsRight = this.left + Math.max(110, Math.min(160, var1 * 3 / 10));
         this.backupsLeft = this.worldsRight + 4;
 
-        this.controlList.clear();
+        KirCompat.buttons(this).clear();
         // Header: Open Folder and the close button on the right.
         int var3 = this.addButton(CLOSE_ID, this.right, MARGIN, "x", HEADER_H);
         this.addButton(FOLDER_ID, var3 - 2, MARGIN, "Open Folder", 0);
@@ -112,7 +112,7 @@ public class GuiKirmodBackups extends GuiScreen
         var4 = this.addButton(DELETE_ID, var4 - 2, var2, "Delete", 0);
         this.addButton(RESTORE_ID, var4 - 2, var2, "Restore as Copy", 0);
         int var5 = this.getButtonWidth("Backup Now");
-        this.controlList.add(new GuiKirmod.FlatButton(BACKUP_ID, this.left, var2, var5, BUTTON_H, "Backup Now"));
+        KirCompat.buttons(this).add(new GuiKirmod.FlatButton(BACKUP_ID, this.left, var2, var5, BUTTON_H, "Backup Now"));
 
         this.reload();
         this.updateButtons();
@@ -120,14 +120,14 @@ public class GuiKirmodBackups extends GuiScreen
 
     private int getButtonWidth(String text)
     {
-        return this.fontRenderer.getStringWidth(text) + 14;
+        return this.mc.fontRenderer.getStringWidth(text) + 14;
     }
 
     /** Adds a flat button whose right edge is at right; returns its left edge. Width 0 fits the text. */
     private int addButton(int id, int right, int y, String text, int width)
     {
         int var6 = width > 0 ? width : this.getButtonWidth(text);
-        this.controlList.add(new GuiKirmod.FlatButton(id, right - var6, y, var6, HEADER_H, text));
+        KirCompat.buttons(this).add(new GuiKirmod.FlatButton(id, right - var6, y, var6, HEADER_H, text));
         return right - var6;
     }
 
@@ -191,9 +191,9 @@ public class GuiKirmodBackups extends GuiScreen
 
     private void updateButtons()
     {
-        for (int var1 = 0; var1 < this.controlList.size(); ++var1)
+        for (int var1 = 0; var1 < KirCompat.buttons(this).size(); ++var1)
         {
-            GuiButton var2 = (GuiButton)this.controlList.get(var1);
+            GuiButton var2 = (GuiButton)KirCompat.buttons(this).get(var1);
 
             if (var2.id == RESTORE_ID || var2.id == DELETE_ID)
             {
@@ -383,7 +383,7 @@ public class GuiKirmodBackups extends GuiScreen
 
     private void playClick()
     {
-        this.mc.sndManager.playSoundFX("random.click", 1.0F, 1.0F);
+        KirCompat.playUiSound(this.mc, "random.click", 1.0F, 1.0F);
     }
 
     public void updateScreen()
@@ -425,7 +425,7 @@ public class GuiKirmodBackups extends GuiScreen
     {
         if (this.mc.theWorld == null)
         {
-            this.drawBackground(0);
+            KirCompat.drawDirtBackground(this, 0);
         }
         else
         {
@@ -444,10 +444,10 @@ public class GuiKirmodBackups extends GuiScreen
         int var4 = this.getHeaderRight();
         drawRect(this.left, MARGIN, var4, MARGIN + HEADER_H, COLOR_HEADER);
         KirBackupHud.drawIcon(this.mc, this.left + 5, MARGIN + 2, 0.5F, KirBackups.isBusy(), 1.0F);
-        this.fontRenderer.drawString("§lWorld Backups", this.left + 18, MARGIN + (HEADER_H - 8) / 2, COLOR_TEXT);
+        this.mc.fontRenderer.drawString("§lWorld Backups", this.left + 18, MARGIN + (HEADER_H - 8) / 2, COLOR_TEXT);
         String var5 = KirBackups.getBackupsDir().getPath();
-        int var6 = this.left + 22 + this.fontRenderer.getStringWidth("§lWorld Backups") + 8;
-        this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var5, var4 - var6 - 6), var6, MARGIN + (HEADER_H - 8) / 2, COLOR_TEXT_DIM);
+        int var6 = this.left + 22 + this.mc.fontRenderer.getStringWidth("§lWorld Backups") + 8;
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var5, var4 - var6 - 6), var6, MARGIN + (HEADER_H - 8) / 2, COLOR_TEXT_DIM);
 
         this.drawWorlds(par1, par2);
         this.drawBackups(par1, par2);
@@ -460,13 +460,13 @@ public class GuiKirmodBackups extends GuiScreen
     {
         int var1 = this.right;
 
-        for (int var2 = 0; var2 < this.controlList.size(); ++var2)
+        for (int var2 = 0; var2 < KirCompat.buttons(this).size(); ++var2)
         {
-            GuiButton var3 = (GuiButton)this.controlList.get(var2);
+            GuiButton var3 = (GuiButton)KirCompat.buttons(this).get(var2);
 
-            if (var3.yPosition == MARGIN)
+            if (KirCompat.buttonY(var3) == MARGIN)
             {
-                var1 = Math.min(var1, var3.xPosition - 2);
+                var1 = Math.min(var1, KirCompat.buttonX(var3) - 2);
             }
         }
 
@@ -476,11 +476,11 @@ public class GuiKirmodBackups extends GuiScreen
     private void drawColumnHeader(int left, int right, String text, String count)
     {
         drawRect(left, this.listTop, right, this.listTop + 12, COLOR_HEADER);
-        this.fontRenderer.drawString(text, left + 5, this.listTop + 2, COLOR_ACCENT & 0xFFFFFF);
+        this.mc.fontRenderer.drawString(text, left + 5, this.listTop + 2, COLOR_ACCENT & 0xFFFFFF);
 
         if (count != null)
         {
-            this.fontRenderer.drawString(count, right - 5 - this.fontRenderer.getStringWidth(count), this.listTop + 2, COLOR_TEXT_DIM);
+            this.mc.fontRenderer.drawString(count, right - 5 - this.mc.fontRenderer.getStringWidth(count), this.listTop + 2, COLOR_TEXT_DIM);
         }
     }
 
@@ -527,17 +527,17 @@ public class GuiKirmodBackups extends GuiScreen
                 var11 -= 7;
             }
 
-            this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(this.getDisplayName(var8), var11), var12, var7 + 4, var9 || var10 ? COLOR_TEXT : COLOR_TAB_TEXT);
+            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(this.getDisplayName(var8), var11), var12, var7 + 4, var9 || var10 ? COLOR_TEXT : COLOR_TAB_TEXT);
             int var13 = this.worldCounts[var6];
             String var14 = var13 == 0 ? "No backups yet" : var13 + (var13 == 1 ? " backup, " : " backups, ") + KirBackups.formatSize(this.worldSizes[var6]);
-            this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var14, this.worldsRight - this.left - 12), this.left + 6, var7 + 14, COLOR_TEXT_DIM);
+            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var14, this.worldsRight - this.left - 12), this.left + 6, var7 + 14, COLOR_TEXT_DIM);
         }
 
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
 
         if (this.worlds.isEmpty())
         {
-            this.drawCenteredString(this.fontRenderer, "No backups", (this.left + this.worldsRight) / 2, var3 + 8, COLOR_TEXT_DIM);
+            this.drawCenteredString(this.mc.fontRenderer, "No backups", (this.left + this.worldsRight) / 2, var3 + 8, COLOR_TEXT_DIM);
         }
     }
 
@@ -545,7 +545,7 @@ public class GuiKirmodBackups extends GuiScreen
     {
         drawRect(this.backupsLeft, this.listTop, this.right, this.listBottom, COLOR_PANEL);
         String var3 = this.selectedWorld == null ? "Backups" : this.getDisplayName(this.selectedWorld);
-        this.drawColumnHeader(this.backupsLeft, this.right, this.fontRenderer.trimStringToWidth(var3, this.right - this.backupsLeft - 60), this.backups.size() + (this.backups.size() == 1 ? " backup" : " backups"));
+        this.drawColumnHeader(this.backupsLeft, this.right, this.mc.fontRenderer.trimStringToWidth(var3, this.right - this.backupsLeft - 60), this.backups.size() + (this.backups.size() == 1 ? " backup" : " backups"));
         int var4 = this.listTop + 14;
         this.beginScissor(this.backupsLeft, var4, this.right - this.backupsLeft, this.listBottom - var4);
 
@@ -570,17 +570,17 @@ public class GuiKirmodBackups extends GuiScreen
 
             // The badge: AUTO or MANUAL, on the right.
             String var10 = var7.automatic ? "AUTO" : "MANUAL";
-            int var11 = this.fontRenderer.getStringWidth(var10) + 8;
+            int var11 = this.mc.fontRenderer.getStringWidth(var10) + 8;
             int var12 = this.right - 8 - var11;
             int var13 = var6 + (BACKUP_ROW_H - 12) / 2;
             drawRect(var12, var13, var12 + var11, var13 + 11, var7.automatic ? COLOR_AUTO : COLOR_MANUAL);
             drawRect(var12, var13, var12 + var11, var13 + 1, 0x40FFFFFF);
-            this.fontRenderer.drawString(var10, var12 + 4, var13 + 2, COLOR_TEXT);
+            this.mc.fontRenderer.drawString(var10, var12 + 4, var13 + 2, COLOR_TEXT);
 
             int var14 = this.backupsLeft + 8;
             int var15 = var12 - 6 - var14;
-            this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(this.dateFormat.format(new Date(var7.date)), var15), var14, var6 + 4, var8 || var9 ? COLOR_TEXT : 0xE0E0E0);
-            this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(KirBackups.formatAgo(var7.date) + "  ·  " + KirBackups.formatSize(var7.size), var15), var14, var6 + 14, COLOR_TEXT_DIM);
+            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(this.dateFormat.format(new Date(var7.date)), var15), var14, var6 + 4, var8 || var9 ? COLOR_TEXT : 0xE0E0E0);
+            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(KirBackups.formatAgo(var7.date) + "  ·  " + KirBackups.formatSize(var7.size), var15), var14, var6 + 14, COLOR_TEXT_DIM);
         }
 
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -588,8 +588,8 @@ public class GuiKirmodBackups extends GuiScreen
         if (this.backups.isEmpty())
         {
             String var16 = this.selectedWorld == null ? "Backups you make show up here" : "No backups of this world yet";
-            this.drawCenteredString(this.fontRenderer, var16, (this.backupsLeft + this.right) / 2, var4 + 8, COLOR_TEXT_DIM);
-            this.drawCenteredString(this.fontRenderer, "Use Backup Now, or turn on Auto Backup", (this.backupsLeft + this.right) / 2, var4 + 20, COLOR_TEXT_DIM);
+            this.drawCenteredString(this.mc.fontRenderer, var16, (this.backupsLeft + this.right) / 2, var4 + 8, COLOR_TEXT_DIM);
+            this.drawCenteredString(this.mc.fontRenderer, "Use Backup Now, or turn on Auto Backup", (this.backupsLeft + this.right) / 2, var4 + 20, COLOR_TEXT_DIM);
         }
 
         // A thin scroll indicator.
@@ -619,9 +619,9 @@ public class GuiKirmodBackups extends GuiScreen
             float var6 = KirBackupHud.getShownProgress();
             String var7 = (var1 == KirBackups.RESTORING ? "Restoring " : "Backing up ") + KirBackups.getWorldName() + "  ·  " + KirBackups.getDetail();
             String var8 = var1 == KirBackups.SAVING ? "" : (int)(var6 * 100.0F) + "%";
-            int var9 = this.fontRenderer.getStringWidth(var8);
-            this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var7, var4 - var3 - var9 - 8), var3, var5, COLOR_TEXT);
-            this.fontRenderer.drawString(var8, var4 - var9, var5, COLOR_ACCENT & 0xFFFFFF);
+            int var9 = this.mc.fontRenderer.getStringWidth(var8);
+            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var7, var4 - var3 - var9 - 8), var3, var5, COLOR_TEXT);
+            this.mc.fontRenderer.drawString(var8, var4 - var9, var5, COLOR_ACCENT & 0xFFFFFF);
             KirBackupHud.drawProgressBar(var3, var5 + 11, var4 - var3, 9, var6, true, false, var1 == KirBackups.SAVING);
             return;
         }
@@ -646,14 +646,14 @@ public class GuiKirmodBackups extends GuiScreen
             var10 = this.worlds.isEmpty() ? "No backups yet" : this.worlds.size() + (this.worlds.size() == 1 ? " world, " : " worlds, ") + KirBackups.formatSize(var12) + " of backups";
         }
 
-        this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var10, var4 - var3), var3, var5, var11);
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var10, var4 - var3), var3, var5, var11);
         KirBackupHud.drawProgressBar(var3, var5 + 11, var4 - var3, 9, var1 == KirBackups.DONE || var1 == KirBackups.FAILED ? 1.0F : 0.0F, false, var1 == KirBackups.FAILED, false);
     }
 
     /** Clips drawing to a rectangle in GUI coordinates. */
     private void beginScissor(int x, int y, int width, int height)
     {
-        ScaledResolution var5 = new ScaledResolution(this.mc.gameSettings, this.mc.displayWidth, this.mc.displayHeight);
+        ScaledResolution var5 = KirCompat.scaledResolution(this.mc);
         int var6 = var5.getScaleFactor();
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(x * var6, this.mc.displayHeight - (y + height) * var6, Math.max(0, width) * var6, Math.max(0, height) * var6);

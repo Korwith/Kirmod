@@ -41,12 +41,15 @@ import org.lwjgl.opengl.GL12;
  *
  * Since 1.37 a module can have a preview dropdown under its row (KirModule.getPreviewHeight): the row
  * gets an arrow on its left that opens and closes it (Global Grass and Foliage Color show a tile per biome).
+ * Since 1.40 a whole group can be a dropdown too (KirModule.isDropdownCategory): its header has the arrow, and
+ * its rows show once it is opened. The OptiFine tab has one, OptiFine Patches, over OptiFine's own video
+ * settings (KirOptifine), a group per OptiFine page.
  *
  * Typing in the search box lists the modules of every category whose name matches, grouped by category.
  * Settings are applied straight away and saved (sliders once they are let go). Resting the mouse on a
  * row, tab or button shows its tooltip: for a module, its title and KirModule.getTooltip().
  */
-public class GuiKirmod extends GuiScreen
+public class GuiKirmod extends KirScreenBase
 {
     private static final int TEXTURE_PACKS_ID = 1;
     private static final int SKINS_ID = 2;
@@ -132,6 +135,9 @@ public class GuiKirmod extends GuiScreen
     private static final String MENU_SCROLL_KEY = "menu.scroll";
     private static final String MENU_SIDE_SCROLL_KEY = "menu.sideScroll";
     private static final String MENU_HOTKEYS = "*hotkeys";
+
+    /** Kirmod.cfg key of whether a dropdown group is open ("open"), followed by its category (1.40). */
+    private static final String MENU_DROPDOWN_KEY = "menu.dropdown.";
 
     /** Keys of the modules whose preview dropdown is open; kept while the game runs (1.37). */
     private static final Set openPreviews = new HashSet();
@@ -314,7 +320,7 @@ public class GuiKirmod extends GuiScreen
 
         while (var5.hasNext())
         {
-            var4 = Math.max(var4, ((SideItem)var5.next()).getWidth(this.fontRenderer));
+            var4 = Math.max(var4, ((SideItem)var5.next()).getWidth(this.mc.fontRenderer));
         }
 
         var4 = Math.min(var4, Math.max(70, this.width / 4));
@@ -322,7 +328,12 @@ public class GuiKirmod extends GuiScreen
 
         if (!KirEdition.LITE)
         {
-            var10 += this.getFlatButtonWidth("Capes...") + this.getFlatButtonWidth("Skin Packs...") + this.getFlatButtonWidth("Texture Packs...");
+            var10 += this.getFlatButtonWidth("Capes...") + this.getFlatButtonWidth("Skin Packs...");
+        }
+
+        if (KirEdition.TEXTURE_PACKS)
+        {
+            var10 += this.getFlatButtonWidth("Texture Packs...");
         }
 
         int var11 = this.width - 2 * MARGIN;
@@ -361,15 +372,19 @@ public class GuiKirmod extends GuiScreen
         {
             var1 = this.addFlatButton(CAPES_ID, var1 - 2, MARGIN, "Capes...", 0);
             var1 = this.addFlatButton(SKINS_ID, var1 - 2, MARGIN, "Skin Packs...", 0);
+        }
+
+        if (KirEdition.TEXTURE_PACKS)
+        {
             var1 = this.addFlatButton(TEXTURE_PACKS_ID, var1 - 2, MARGIN, "Texture Packs...", 0);
         }
 
         this.searchX = this.left + 6;
         this.searchY = MARGIN + (HEADER_H - 8) / 2;
         this.searchRight = var1 - 2;
-        this.searchField = new GuiTextField(this.fontRenderer, this.searchX, this.searchY, this.searchRight - 6 - this.searchX, 8);
-        this.searchField.setEnableBackgroundDrawing(false);
-        this.searchField.setMaxStringLength(48);
+        this.searchField = new GuiTextField(this.mc.fontRenderer, this.searchX, this.searchY, this.searchRight - 6 - this.searchX, 8);
+        KirCompat.setDrawsBackground(this.searchField, false);
+        KirCompat.setMaxLength(this.searchField, 48);
         this.searchField.setText(this.searchText);
 
         this.sidebarRight = this.left + var4;
@@ -589,14 +604,14 @@ public class GuiKirmod extends GuiScreen
     /** The width of a flat button that fits its text. */
     private int getFlatButtonWidth(String text)
     {
-        return this.fontRenderer.getStringWidth(text) + 14;
+        return this.mc.fontRenderer.getStringWidth(text) + 14;
     }
 
     /** Adds a flat button whose right edge is at right; returns its left edge. Width 0 fits the text. */
     private int addFlatButton(int id, int right, int y, String text, int width)
     {
         int var6 = width > 0 ? width : this.getFlatButtonWidth(text);
-        this.controlList.add(new FlatButton(id, right - var6, y, var6, HEADER_H, text));
+        KirCompat.buttons(this).add(new FlatButton(id, right - var6, y, var6, HEADER_H, text));
         return right - var6;
     }
 
@@ -858,6 +873,29 @@ public class GuiKirmod extends GuiScreen
             String var6 = (String)var5.next();
             this.addGroup(plugin, var6, var6);
         }
+
+        if (plugin == KirPlugin.KIRMOD && KirModule.CATEGORY_OPTIFINE_TAB.equals(category))
+        {
+            this.addOptifinePages();
+        }
+    }
+
+    /** OptiFine's video settings, a group per page of OptiFine's (KirOptifine), or why they can't be listed. */
+    private void addOptifinePages()
+    {
+        List var1 = KirOptifine.getPages();
+
+        if (var1.isEmpty())
+        {
+            this.addRows(Collections.singletonList(KirOptifine.NOT_INSTALLED), KirOptifine.NOT_INSTALLED.getCategory(), "OptiFine Video Settings");
+            return;
+        }
+
+        for (int var2 = 0; var2 < var1.size(); ++var2)
+        {
+            KirOptifine.Page var3 = (KirOptifine.Page)var1.get(var2);
+            this.addRows(var3.options, var3.category, var3.title);
+        }
     }
 
     private void addSearchResults(KirPlugin plugin, String category, String query, String path)
@@ -883,6 +921,17 @@ public class GuiKirmod extends GuiScreen
         {
             this.addSearchResults(plugin, (String)var8.next(), query, var4);
         }
+
+        if (plugin == KirPlugin.KIRMOD && KirModule.CATEGORY_OPTIFINE_TAB.equals(category))
+        {
+            List var9 = KirOptifine.getPages();
+
+            for (int var10 = 0; var10 < var9.size(); ++var10)
+            {
+                KirOptifine.Page var11 = (KirOptifine.Page)var9.get(var10);
+                this.addRows(KirOptifine.search(var11, query), var11.category, var4 + " > " + var11.title);
+            }
+        }
     }
 
     private void addRows(List modules, String category, String label)
@@ -897,9 +946,19 @@ public class GuiKirmod extends GuiScreen
             this.entries.add(new Entry(null, null, GROUP_GAP));
         }
 
-        if (label != null)
+        // A dropdown group (1.40): its header, and its rows only while it is open. Search results always show.
+        boolean var6 = KirModule.isDropdownCategory(category) && this.searchText.trim().length() == 0;
+
+        if (label != null || var6)
         {
-            this.entries.add(new Entry(null, label, GROUP_LABEL_H));
+            Entry var7 = new Entry(null, label != null ? label : category, GROUP_LABEL_H);
+            var7.dropdown = var6 ? category : null;
+            this.entries.add(var7);
+        }
+
+        if (var6 && !isDropdownOpen(category))
+        {
+            return;
         }
 
         Iterator var4 = modules.iterator();
@@ -914,6 +973,20 @@ public class GuiKirmod extends GuiScreen
                 this.entries.add(Entry.preview(var5, var5.getPreviewHeight(this.getPreviewWidth())));
             }
         }
+    }
+
+    /** Whether a dropdown group is open; closed until first opened, then as it was left (Kirmod.cfg). */
+    private static boolean isDropdownOpen(String category)
+    {
+        return "open".equals(mod_Kirmod.getSetting(MENU_DROPDOWN_KEY + category, "closed"));
+    }
+
+    /** Opens or closes a dropdown group, keeping the list where it is. */
+    private void toggleDropdown(String category)
+    {
+        mod_Kirmod.setSetting(MENU_DROPDOWN_KEY + category, isDropdownOpen(category) ? "closed" : "open");
+        this.rebuildEntries();
+        this.scrollBy(0.0F);
     }
 
     /** Whether a module's row has a preview dropdown. */
@@ -1189,9 +1262,9 @@ public class GuiKirmod extends GuiScreen
         {
             case TEXTURE_PACKS_ID:
                 // Picking a pack there reloads the textures (KirTexturePacks.select()).
-                if (!KirEdition.LITE)
+                if (KirEdition.TEXTURE_PACKS)
                 {
-                    this.mc.displayGuiScreen(new GuiKirmodTexturePacks(this));
+                    KirTexturePacks.openScreen(this.mc, this);
                 }
 
                 break;
@@ -1285,6 +1358,13 @@ public class GuiKirmod extends GuiScreen
                 var14.hotkey.setKeyCode(this.mc, var14.hotkey.defaultCode);
             }
 
+            return;
+        }
+
+        if (var14 != null && var14.dropdown != null && par3 == 0)
+        {
+            this.playClick();
+            this.toggleDropdown(var14.dropdown);
             return;
         }
 
@@ -1415,6 +1495,7 @@ public class GuiKirmod extends GuiScreen
             {
                 this.draggedSlider = null;
                 mod_Kirmod.saveConfig();
+                KirOptifine.saveIfChanged(this.mc);
             }
 
             this.draggingScrollbar = false;
@@ -1516,11 +1597,12 @@ public class GuiKirmod extends GuiScreen
         }
 
         mod_Kirmod.saveConfig();
+        KirOptifine.saveIfChanged(this.mc);
     }
 
     private void playClick()
     {
-        this.mc.sndManager.playSoundFX("random.click", 1.0F, 1.0F);
+        KirCompat.playUiSound(this.mc, "random.click", 1.0F, 1.0F);
     }
 
     /** Applies the slider value under mouse x, without saving yet. */
@@ -1578,7 +1660,7 @@ public class GuiKirmod extends GuiScreen
 
         if (this.mc.theWorld == null)
         {
-            this.drawBackground(0);
+            KirCompat.drawDirtBackground(this, 0);
         }
         else
         {
@@ -1606,7 +1688,7 @@ public class GuiKirmod extends GuiScreen
 
         if (this.searchField.getText().length() == 0 && !this.searchField.isFocused())
         {
-            this.fontRenderer.drawString("Search options...", this.searchX, this.searchY, COLOR_TEXT_DIM);
+            this.mc.fontRenderer.drawString("Search options...", this.searchX, this.searchY, COLOR_TEXT_DIM);
         }
 
         this.drawTabs(par1, par2);
@@ -1631,30 +1713,30 @@ public class GuiKirmod extends GuiScreen
         if (var17 != null && this.infoLeft >= 0)
         {
             // In the right column, over the footer buttons.
-            List var19 = this.fontRenderer.listFormattedStringToWidth(var17, this.right - this.infoLeft - 4);
+            List var19 = this.mc.fontRenderer.listFormattedStringToWidth(var17, this.right - this.infoLeft - 4);
             int var20 = this.footerTop - 4 - var19.size() * 10;
 
             for (int var21 = 0; var21 < var19.size(); ++var21)
             {
                 String var22 = (String)var19.get(var21);
-                this.fontRenderer.drawString(var22, this.right - 2 - this.fontRenderer.getStringWidth(var22), var20 + var21 * 10, COLOR_TEXT_DIM);
+                this.mc.fontRenderer.drawString(var22, this.right - 2 - this.mc.fontRenderer.getStringWidth(var22), var20 + var21 * 10, COLOR_TEXT_DIM);
             }
         }
         else if (var17 != null)
         {
             int var4 = Integer.MAX_VALUE;
 
-            for (int var5 = 0; var5 < this.controlList.size(); ++var5)
+            for (int var5 = 0; var5 < KirCompat.buttons(this).size(); ++var5)
             {
-                GuiButton var6 = (GuiButton)this.controlList.get(var5);
+                GuiButton var6 = (GuiButton)KirCompat.buttons(this).get(var5);
 
                 if (var6.id == RESET_ID)
                 {
-                    var4 = var6.xPosition;
+                    var4 = KirCompat.buttonX(var6);
                 }
             }
 
-            this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var17, var4 - this.left - 8), this.left + 2, this.height - MARGIN - HEADER_H + (HEADER_H - 8) / 2, COLOR_TEXT_DIM);
+            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var17, var4 - this.left - 8), this.left + 2, this.height - MARGIN - HEADER_H + (HEADER_H - 8) / 2, COLOR_TEXT_DIM);
         }
 
         super.drawScreen(par1, par2, par3);
@@ -1705,8 +1787,8 @@ public class GuiKirmod extends GuiScreen
                 }
 
                 int var15 = this.sidebarRight - var12 - 4;
-                this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var6.plugin.getName(), var15), var12, var7 + 4, COLOR_TEXT);
-                this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var6.plugin.getVersion(), var15), var12, var7 + 14, COLOR_ACCENT & 0xFFFFFF);
+                this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var6.plugin.getName(), var15), var12, var7 + 4, COLOR_TEXT);
+                this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var6.plugin.getVersion(), var15), var12, var7 + 14, COLOR_ACCENT & 0xFFFFFF);
                 continue;
             }
 
@@ -1723,8 +1805,8 @@ public class GuiKirmod extends GuiScreen
                 drawRect(this.sidebarRight - 2, var7, this.sidebarRight, var7 + TAB_H, COLOR_ACCENT);
             }
 
-            String var9 = this.fontRenderer.trimStringToWidth(var6.category, this.sidebarRight - this.left - 16);
-            this.fontRenderer.drawString(var9, this.left + 8, var10, var8 || var6 == var3 ? COLOR_TEXT : COLOR_TAB_TEXT);
+            String var9 = this.mc.fontRenderer.trimStringToWidth(var6.category, this.sidebarRight - this.left - 16);
+            this.mc.fontRenderer.drawString(var9, this.left + 8, var10, var8 || var6 == var3 ? COLOR_TEXT : COLOR_TAB_TEXT);
         }
 
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -1759,7 +1841,7 @@ public class GuiKirmod extends GuiScreen
 
         try
         {
-            var4.renderItemIntoGUI(this.fontRenderer, this.mc.renderEngine, stack, 0, 0);
+            KirCompat.renderItemIntoGUI(var4, this.mc, stack, 0, 0);
         }
         catch (RuntimeException var6)
         {
@@ -1802,9 +1884,9 @@ public class GuiKirmod extends GuiScreen
         drawRect(var6 + 1, var7 + 1, var6 + 8, var7 + 6, 0xFF2A2A2A);
         drawRect(var6 + 3, var7 + 2, var6 + 6, var7 + 3, COLOR_ACCENT);
         String var8 = String.valueOf(var3.size());
-        int var9 = this.fontRenderer.getStringWidth(var8);
-        this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth("Hotkeys", var5 - 13 - var9 - 4), var6 + 13, var7, var4 ? COLOR_TEXT : 0xC8C8C8);
-        this.fontRenderer.drawString(var8, var6 + var5 - var9, var7, COLOR_TEXT_DIM);
+        int var9 = this.mc.fontRenderer.getStringWidth(var8);
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth("Hotkeys", var5 - 13 - var9 - 4), var6 + 13, var7, var4 ? COLOR_TEXT : 0xC8C8C8);
+        this.mc.fontRenderer.drawString(var8, var6 + var5 - var9, var7, COLOR_TEXT_DIM);
         var7 += 10;
         int var10 = 0;
         int var11 = 0;
@@ -1826,7 +1908,7 @@ public class GuiKirmod extends GuiScreen
         }
 
         String var14 = var10 > 0 ? var10 + (var10 == 1 ? " key clashes" : " keys clash") : (var11 > 0 ? var11 + " changed" : "Click to edit");
-        this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var14, var5), var6, var7, var10 > 0 ? 0xFF7070 : COLOR_TEXT_DIM);
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var14, var5), var6, var7, var10 > 0 ? 0xFF7070 : COLOR_TEXT_DIM);
 
         for (int var15 = 0; var15 < this.hotkeysPreview; ++var15)
         {
@@ -1834,18 +1916,18 @@ public class GuiKirmod extends GuiScreen
 
             if (var15 == this.hotkeysPreview - 1 && var3.size() > this.hotkeysPreview)
             {
-                this.fontRenderer.drawString("+" + (var3.size() - var15) + " more", var6, var7, COLOR_TEXT_DIM);
+                this.mc.fontRenderer.drawString("+" + (var3.size() - var15) + " more", var6, var7, COLOR_TEXT_DIM);
                 break;
             }
 
             KirHotkey var16 = (KirHotkey)var3.get(var15);
             String var17 = var16.getKeyName();
-            int var18 = this.fontRenderer.getStringWidth(var17);
+            int var18 = this.mc.fontRenderer.getStringWidth(var17);
             int var19 = var6 + var5 - var18;
             boolean var20 = !var16.getConflicts(this.mc).isEmpty();
             drawRect(var19 - 3, var7 - 1, var6 + var5 + 2, var7 + 9, var20 ? 0x80FF5555 : 0x60FFFFFF);
-            this.fontRenderer.drawString(var17, var19, var7, var16.key.keyCode == 0 ? COLOR_TEXT_DIM : COLOR_TEXT);
-            this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var16.getTitle(), var19 - 6 - var6), var6, var7, 0xE0E0E0);
+            this.mc.fontRenderer.drawString(var17, var19, var7, KirCompat.keyCode(var16.key) == 0 ? COLOR_TEXT_DIM : COLOR_TEXT);
+            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var16.getTitle(), var19 - 6 - var6), var6, var7, 0xE0E0E0);
         }
     }
 
@@ -1863,15 +1945,15 @@ public class GuiKirmod extends GuiScreen
         int var6 = this.left + 4;
         int var7 = this.statusTop + 4;
         drawRect(this.left, this.statusTop, this.sidebarRight, this.listBottom, this.isOverStatus(mouseX, mouseY) ? COLOR_PANEL_HOVER : COLOR_PANEL);
-        this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth("Integrated Server", var5), var6, var7, 0xC8C8C8);
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth("Integrated Server", var5), var6, var7, 0xC8C8C8);
         var7 += 10;
         drawRect(var6, var7 + 2, var6 + 4, var7 + 6, var3.isOnline(this.mc) ? 0xFF55FF55 : 0xFFFF5555);
-        this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var4[0], var5 - 7), var6 + 7, var7, COLOR_TEXT);
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var4[0], var5 - 7), var6 + 7, var7, COLOR_TEXT);
 
         for (int var8 = 1; var8 < var4.length; ++var8)
         {
             var7 += 10;
-            this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(var4[var8], var5), var6, var7, COLOR_TEXT);
+            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var4[var8], var5), var6, var7, COLOR_TEXT);
         }
     }
 
@@ -1912,6 +1994,10 @@ public class GuiKirmod extends GuiScreen
                 {
                     this.drawTitleBar(var7, var10, var5, var3);
                 }
+                else if (var7.dropdown != null)
+                {
+                    this.drawDropdownHeader(var7, var10, var5, var3, var7 == var18);
+                }
                 else if (var7.label != null)
                 {
                     this.drawGroupHeader(var7.label, var10, var5, var3);
@@ -1922,7 +2008,7 @@ public class GuiKirmod extends GuiScreen
         if (this.entries.isEmpty() || this.entries.size() == 1 && ((Entry)this.entries.get(0)).title)
         {
             String var8 = this.searchText.length() > 0 ? "No options match \"" + this.searchText + "\"" : (this.hotkeysSelected ? "No hotkeys" : "No options here");
-            this.drawCenteredString(this.fontRenderer, var8, (this.listLeft + this.listRight) / 2, this.listTop + 12, COLOR_TEXT_DIM);
+            this.drawCenteredString(this.mc.fontRenderer, var8, (this.listLeft + this.listRight) / 2, this.listTop + 12, COLOR_TEXT_DIM);
         }
 
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -1947,7 +2033,7 @@ public class GuiKirmod extends GuiScreen
             var4 += 12;
         }
 
-        this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth("\u00a7l" + entry.label, right - var4 - 4), var4, y + (ROW_H - 8) / 2, COLOR_TEXT);
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth("\u00a7l" + entry.label, right - var4 - 4), var4, y + (ROW_H - 8) / 2, COLOR_TEXT);
     }
 
     /** Sodium's group header: a dark bar with an accent diamond and the group's name in the accent colour. */
@@ -1961,7 +2047,34 @@ public class GuiKirmod extends GuiScreen
         drawRect(var4, var5, var4 + 5, var5 + 1, COLOR_ACCENT);
         drawRect(var4 + 1, var5 + 1, var4 + 4, var5 + 2, COLOR_ACCENT);
         drawRect(var4 + 2, var5 + 2, var4 + 3, var5 + 3, COLOR_ACCENT);
-        this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(label, right - var4 - 14), var4 + 9, y + (GROUP_LABEL_BAR_H - 8) / 2, COLOR_ACCENT & 0xFFFFFF);
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(label, right - var4 - 14), var4 + 9, y + (GROUP_LABEL_BAR_H - 8) / 2, COLOR_ACCENT & 0xFFFFFF);
+    }
+
+    /**
+     * A dropdown group's header (1.40): the group header's bar, lighter under the mouse, with an arrow in place of
+     * the diamond (right while closed, down while open) and, while closed, how many settings it holds.
+     */
+    private void drawDropdownHeader(Entry entry, int left, int y, int right, boolean hovered)
+    {
+        drawRect(left, y, right, y + GROUP_LABEL_BAR_H, hovered ? COLOR_PANEL_HOVER : COLOR_HEADER);
+        int var6 = left + 6;
+        int var7 = y + GROUP_LABEL_BAR_H / 2;
+        boolean var8 = isDropdownOpen(entry.dropdown);
+
+        for (int var9 = 0; var9 < 3; ++var9)
+        {
+            if (var8)
+            {
+                drawRect(var6 + var9, var7 - 1 + var9, var6 + 5 - var9, var7 + var9, COLOR_ACCENT);
+            }
+            else
+            {
+                drawRect(var6 + 1 + var9, var7 - 3 + var9, var6 + 2 + var9, var7 + 2 - var9, COLOR_ACCENT);
+            }
+        }
+
+        String var10 = var8 ? "" : "  \u00a77(" + mod_Kirmod.getEnabledModules(entry.dropdown).size() + ")";
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(entry.label, right - var6 - 30) + var10, var6 + 9, y + (GROUP_LABEL_BAR_H - 8) / 2, COLOR_ACCENT & 0xFFFFFF);
     }
 
     private void drawRow(KirModule module, int left, int y, int right, boolean hovered)
@@ -1999,14 +2112,14 @@ public class GuiKirmod extends GuiScreen
             drawRect(var13, var11, var9 + var10, var11 + 1, 0xFF8A8A8A);
             drawRect(var13 - 1, y + 4, var13 + 2, y + ROW_H - 4, 0xFFFFFFFF);
             String var14 = module.getValueName();
-            var7 = var9 - 8 - this.fontRenderer.getStringWidth(var14);
-            this.fontRenderer.drawString(var14, var7, var5, var6);
+            var7 = var9 - 8 - this.mc.fontRenderer.getStringWidth(var14);
+            this.mc.fontRenderer.drawString(var14, var7, var5, var6);
         }
         else
         {
             String var15 = module.getValueName();
-            var7 = right - 6 - this.fontRenderer.getStringWidth(var15);
-            this.fontRenderer.drawString(var15, var7, var5, var6);
+            var7 = right - 6 - this.mc.fontRenderer.getStringWidth(var15);
+            this.mc.fontRenderer.drawString(var15, var7, var5, var6);
         }
 
         int var18 = left + 6;
@@ -2034,8 +2147,8 @@ public class GuiKirmod extends GuiScreen
             var18 = left + ARROW_W;
         }
 
-        String var16 = this.fontRenderer.trimStringToWidth(module.getTitle(), var7 - var18 - 8);
-        this.fontRenderer.drawString(var16, var18, var5, var6);
+        String var16 = this.mc.fontRenderer.trimStringToWidth(module.getTitle(), var7 - var18 - 8);
+        this.mc.fontRenderer.drawString(var16, var18, var5, var6);
     }
 
     /**
@@ -2056,7 +2169,7 @@ public class GuiKirmod extends GuiScreen
         int var6 = y + (ROW_H - 8) / 2;
         boolean var7 = !hotkey.getConflicts(this.mc).isEmpty();
         String var8 = var5 ? "Press a key" : hotkey.getKeyName();
-        int var9 = Math.max(36, this.fontRenderer.getStringWidth(var8) + 14);
+        int var9 = Math.max(36, this.mc.fontRenderer.getStringWidth(var8) + 14);
         int var10 = right - 6 - var9;
         int var11 = y + 3;
         int var12 = var10 + var9;
@@ -2082,13 +2195,13 @@ public class GuiKirmod extends GuiScreen
         drawRect(var10, var11, var12, var13, var14);
         drawRect(var10 + 1, var11 + 1, var12 - 1, var13 - 1, var5 ? 0xFF1C3430 : (var7 ? 0xFF3A1A1A : 0xFF222222));
         drawRect(var10 + 1, var11 + 1, var12 - 1, var11 + 2, 0x30FFFFFF);
-        int var19 = var5 ? var14 & 0xFFFFFF : (var7 ? 0xFF8080 : (hotkey.key.keyCode == 0 ? COLOR_TEXT_DIM : COLOR_TEXT));
-        this.fontRenderer.drawString(var8, var10 + (var9 - this.fontRenderer.getStringWidth(var8)) / 2, var11 + 2, var19);
+        int var19 = var5 ? var14 & 0xFFFFFF : (var7 ? 0xFF8080 : (KirCompat.keyCode(hotkey.key) == 0 ? COLOR_TEXT_DIM : COLOR_TEXT));
+        this.mc.fontRenderer.drawString(var8, var10 + (var9 - this.mc.fontRenderer.getStringWidth(var8)) / 2, var11 + 2, var19);
         int var20 = var10 - 6;
 
         if (var7)
         {
-            this.fontRenderer.drawString("!", var20 - 2, var6, 0xFF5555);
+            this.mc.fontRenderer.drawString("!", var20 - 2, var6, 0xFF5555);
             var20 -= 8;
         }
 
@@ -2101,17 +2214,17 @@ public class GuiKirmod extends GuiScreen
         if (hotkey.module != null)
         {
             String var21 = hotkey.module.getValueName();
-            int var22 = this.fontRenderer.getStringWidth(var21);
+            int var22 = this.mc.fontRenderer.getStringWidth(var21);
 
             if (var20 - var22 > left + 60)
             {
                 var20 -= var22;
-                this.fontRenderer.drawString(var21, var20, var6, COLOR_TEXT_DIM);
+                this.mc.fontRenderer.drawString(var21, var20, var6, COLOR_TEXT_DIM);
                 var20 -= 6;
             }
         }
 
-        this.fontRenderer.drawString(this.fontRenderer.trimStringToWidth(hotkey.getTitle(), var20 - left - 8), left + 6, var6, COLOR_TEXT);
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(hotkey.getTitle(), var20 - left - 8), left + 6, var6, COLOR_TEXT);
     }
 
     /** "Reset All Hotkeys", centred, dimmed while every key is on its default. */
@@ -2132,7 +2245,7 @@ public class GuiKirmod extends GuiScreen
             drawRect(left, y + ROW_H - 1, right, y + ROW_H, 0xFFFFFFFF);
         }
 
-        this.drawCenteredString(this.fontRenderer, "Reset All Hotkeys", (left + right) / 2, y + (ROW_H - 8) / 2, var4 ? COLOR_TEXT : COLOR_TEXT_DIM);
+        this.drawCenteredString(this.mc.fontRenderer, "Reset All Hotkeys", (left + right) / 2, y + (ROW_H - 8) / 2, var4 ? COLOR_TEXT : COLOR_TEXT_DIM);
     }
 
     /** Whether hotkey rows are shown, which the footer hint is about. */
@@ -2154,7 +2267,7 @@ public class GuiKirmod extends GuiScreen
     /** Clips drawing to a rectangle in GUI coordinates. */
     private void beginScissor(int x, int y, int width, int height)
     {
-        int var5 = new ScaledResolution(this.mc.gameSettings, this.mc.displayWidth, this.mc.displayHeight).getScaleFactor();
+        int var5 = KirCompat.scaledResolution(this.mc).getScaleFactor();
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(x * var5, this.mc.displayHeight - (y + height) * var5, width * var5, height * var5);
     }
@@ -2168,7 +2281,8 @@ public class GuiKirmod extends GuiScreen
         {
             KirModule var2 = ((Entry)var1.next()).module;
 
-            if (var2 != null && !isCheckbox(var2))
+            // OptiFine's options only go forwards, as on OptiFine's own screens (and NOT_INSTALLED has one value).
+            if (var2 != null && !isCheckbox(var2) && !(var2 instanceof KirOptifine.Option) && var2 != KirOptifine.NOT_INSTALLED)
             {
                 return true;
             }
@@ -2230,16 +2344,16 @@ public class GuiKirmod extends GuiScreen
         }
         else
         {
-            for (int var7 = 0; var7 < this.controlList.size(); ++var7)
+            for (int var7 = 0; var7 < KirCompat.buttons(this).size(); ++var7)
             {
-                GuiButton var8 = (GuiButton)this.controlList.get(var7);
+                GuiButton var8 = (GuiButton)KirCompat.buttons(this).get(var7);
 
-                if (mouseX >= var8.xPosition && mouseY >= var8.yPosition && mouseX < var8.xPosition + ((FlatButton)var8).getWidth() && mouseY < var8.yPosition + HEADER_H)
+                if (mouseX >= KirCompat.buttonX(var8) && mouseY >= KirCompat.buttonY(var8) && mouseX < KirCompat.buttonX(var8) + ((FlatButton)var8).getWidth() && mouseY < KirCompat.buttonY(var8) + HEADER_H)
                 {
                     var3 = var8;
                     var6 = Math.min(TOOLTIP_WIDTH + 12, this.width - 2 * MARGIN);
-                    var4 = Math.max(MARGIN, Math.min(this.width - MARGIN - var6, var8.xPosition + ((FlatButton)var8).getWidth() - var6));
-                    var5 = var8.yPosition;
+                    var4 = Math.max(MARGIN, Math.min(this.width - MARGIN - var6, KirCompat.buttonX(var8) + ((FlatButton)var8).getWidth() - var6));
+                    var5 = KirCompat.buttonY(var8);
                 }
             }
         }
@@ -2278,7 +2392,7 @@ public class GuiKirmod extends GuiScreen
 
         while (var14.hasNext())
         {
-            var13 = Math.max(var13, this.fontRenderer.getStringWidth((String)var14.next()));
+            var13 = Math.max(var13, this.mc.fontRenderer.getStringWidth((String)var14.next()));
         }
 
         // A panel under the row (or above it when there is no room), lined up with its left edge.
@@ -2303,7 +2417,7 @@ public class GuiKirmod extends GuiScreen
 
         for (int var18 = 0; var18 < var10.size(); ++var18)
         {
-            this.fontRenderer.drawString((String)var10.get(var18), var4 + 6, var17 + 5 + var18 * 10, COLOR_TEXT);
+            this.mc.fontRenderer.drawString((String)var10.get(var18), var4 + 6, var17 + 5 + var18 * 10, COLOR_TEXT);
         }
 
         GL11.glPopMatrix();
@@ -2316,7 +2430,7 @@ public class GuiKirmod extends GuiScreen
 
         while (var4.hasNext())
         {
-            var3.addAll(this.fontRenderer.listFormattedStringToWidth((String)var4.next(), width));
+            var3.addAll(this.mc.fontRenderer.listFormattedStringToWidth((String)var4.next(), width));
         }
 
         return var3;
@@ -2488,23 +2602,7 @@ public class GuiKirmod extends GuiScreen
     /** What a built-in category is for, or null for one another mod added. */
     private static String getCategoryDescription(String category)
     {
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
-        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, block textures, and the OptiFine patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null))))))))))));
-=======
         return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings (Kirmod comes with OptiFine " + KirEdition.MC_VERSION + "), a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : (KirModule.CATEGORY_CONVENIENCE.equals(category) ? "Inventory Tweaks and Click Tweaks: sorting, shortcuts and click tricks for chests and the inventory." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null)))))))))))));
->>>>>>> Stashed changes
-=======
-        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings (Kirmod comes with OptiFine " + KirEdition.MC_VERSION + "), a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : (KirModule.CATEGORY_CONVENIENCE.equals(category) ? "Inventory Tweaks and Click Tweaks: sorting, shortcuts and click tricks for chests and the inventory." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null)))))))))))));
->>>>>>> Stashed changes
-=======
-        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings (Kirmod comes with OptiFine " + KirEdition.MC_VERSION + "), a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : (KirModule.CATEGORY_CONVENIENCE.equals(category) ? "Inventory Tweaks and Click Tweaks: sorting, shortcuts and click tricks for chests and the inventory." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null)))))))))))));
->>>>>>> Stashed changes
-=======
-        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings (Kirmod comes with OptiFine " + KirEdition.MC_VERSION + "), a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : (KirModule.CATEGORY_CONVENIENCE.equals(category) ? "Inventory Tweaks and Click Tweaks: sorting, shortcuts and click tricks for chests and the inventory." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null)))))))))))));
->>>>>>> Stashed changes
     }
 
     /** One line of the sidebar: a plugin's heading (category null) or one of its tabs. */
@@ -2548,6 +2646,9 @@ public class GuiKirmod extends GuiScreen
 
         /** The module whose preview dropdown this is (under its row), or null. */
         KirModule previewOf;
+
+        /** For a dropdown group's header (1.40): the group's category, whose rows it shows and hides; else null. */
+        String dropdown;
 
         /** The bar at the top of a page: label in bold, after titlePlugin's icon (if not null). */
         boolean title;
@@ -2651,23 +2752,27 @@ public class GuiKirmod extends GuiScreen
 
         int getWidth()
         {
-            return this.width;
+            return KirCompat.buttonWidth(this);
         }
 
         public void drawButton(Minecraft par1Minecraft, int par2, int par3)
         {
-            if (this.drawButton)
+            if (KirCompat.buttonVisible(this))
             {
-                boolean var4 = par2 >= this.xPosition && par3 >= this.yPosition && par2 < this.xPosition + this.width && par3 < this.yPosition + this.height;
-                drawRect(this.xPosition, this.yPosition, this.xPosition + this.width, this.yPosition + this.height, var4 && this.enabled ? COLOR_PANEL_HOVER : COLOR_PANEL);
+                int var6 = KirCompat.buttonX(this);
+                int var7 = KirCompat.buttonY(this);
+                int var8 = KirCompat.buttonWidth(this);
+                int var9 = KirCompat.buttonHeight(this);
+                boolean var4 = par2 >= var6 && par3 >= var7 && par2 < var6 + var8 && par3 < var7 + var9;
+                drawRect(var6, var7, var6 + var8, var7 + var9, var4 && this.enabled ? COLOR_PANEL_HOVER : COLOR_PANEL);
 
                 if (var4 && this.enabled)
                 {
-                    drawRect(this.xPosition, this.yPosition + this.height - 1, this.xPosition + this.width, this.yPosition + this.height, COLOR_ACCENT);
+                    drawRect(var6, var7 + var9 - 1, var6 + var8, var7 + var9, COLOR_ACCENT);
                 }
 
                 FontRenderer var5 = par1Minecraft.fontRenderer;
-                var5.drawString(this.displayString, this.xPosition + (this.width - var5.getStringWidth(this.displayString)) / 2, this.yPosition + (this.height - 8) / 2, this.enabled ? COLOR_TEXT : COLOR_TEXT_DIM);
+                var5.drawString(this.displayString, var6 + (var8 - var5.getStringWidth(this.displayString)) / 2, var7 + (var9 - 8) / 2, this.enabled ? COLOR_TEXT : COLOR_TEXT_DIM);
             }
         }
     }

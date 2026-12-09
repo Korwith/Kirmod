@@ -25,7 +25,7 @@ import net.minecraft.server.MinecraftServer;
  */
 public class KirInteraction
 {
-    private static final Method methodSyncCurrentPlayItem = KirUtil.findMethod(PlayerControllerMP.class, "syncCurrentPlayItem", "j");
+    private static final Method methodSyncCurrentPlayItem = KirUtil.findMethod(PlayerControllerMP.class, "syncCurrentPlayItem");
 
     /** Tile Suppressor's message is shown at most this often while right-click is held. */
     private static final long MESSAGE_INTERVAL_MS = 1000L;
@@ -72,7 +72,7 @@ public class KirInteraction
 
             if (var2 != null)
             {
-                var1.ingameGUI.getChatGUI().printChatMessage(var2);
+                KirCompat.printChat(var1, var2);
             }
 
             return;
@@ -169,7 +169,7 @@ public class KirInteraction
 
             for (int var1 = 0; var1 < clientMessages.size(); ++var1)
             {
-                mc.ingameGUI.getChatGUI().printChatMessage((String)clientMessages.get(var1));
+                KirCompat.printChat(mc, (String)clientMessages.get(var1));
             }
 
             clientMessages.clear();
@@ -199,7 +199,7 @@ public class KirInteraction
 
         try
         {
-            KirPlayerController var2 = new KirPlayerController(mc, (NetClientHandler)null);
+            KirPlayerController var2 = new KirPlayerController(mc, (Object)null);
             KirUtil.copyFields(var1, var2);
             mc.playerController = var2;
         }
@@ -245,7 +245,7 @@ public class KirInteraction
                     {
                         KirItemInWorldManager var6 = new KirItemInWorldManager(var5.theWorld);
                         KirUtil.copyFields(var5, var6);
-                        var4.theItemInWorldManager = var6;
+                        KirCompat.setItemInWorldManager(var4, var6);
                     }
                     catch (Exception var7)
                     {
@@ -257,10 +257,10 @@ public class KirInteraction
     }
 
     /** ServerConfigurationManager.playerNBTManagerObj, which saves the players. */
-    private static final java.lang.reflect.Field fieldPlayerFileData = KirUtil.findField(ServerConfigurationManager.class, "field_72412_k", "k");
+    private static final java.lang.reflect.Field fieldPlayerFileData = KirUtil.findField(ServerConfigurationManager.class, "field_72412_k");
 
     /** IntegratedPlayerList's copy of the host player's data, which goes into level.dat. */
-    private static final java.lang.reflect.Field fieldHostPlayerData = KirUtil.findField(IntegratedPlayerList.class, "tagsForLastWrittenPlayer", "e");
+    private static final java.lang.reflect.Field fieldHostPlayerData = KirCompat.hostPlayerDataField();
 
     /** Wraps the integrated server's player saver, so modules can add to the host's saved data (onSaveHostPlayer). */
     private static void installPlayerFileData(World world)
@@ -291,13 +291,11 @@ public class KirInteraction
      * Passes everything on to the server's own player saver. When the host is saved, IntegratedPlayerList has just
      * put their data where it goes into level.dat; the modules can add to it (KirModule.onSaveHostPlayer).
      */
-    public static class KirPlayerFileData implements IPlayerFileData
+    public static class KirPlayerFileData extends KirPlayerFileDataBase
     {
-        private final IPlayerFileData parent;
-
         public KirPlayerFileData(IPlayerFileData parent)
         {
-            this.parent = parent;
+            super(parent);
         }
 
         public void writePlayerData(EntityPlayer par1EntityPlayer)
@@ -322,22 +320,13 @@ public class KirInteraction
             }
         }
 
-        public void readPlayerData(EntityPlayer par1EntityPlayer)
-        {
-            this.parent.readPlayerData(par1EntityPlayer);
-        }
-
-        public String[] getAvailablePlayerDat()
-        {
-            return this.parent.getAvailablePlayerDat();
-        }
     }
 
     /** Whether player is the integrated server's owner, the one playing on this client. */
     public static boolean isHost(EntityPlayer player)
     {
         IntegratedServer var1 = ModLoader.getMinecraftInstance().getIntegratedServer();
-        return var1 != null && player.username != null && player.username.equals(var1.getServerOwner());
+        return var1 != null && KirCompat.username(player) != null && KirCompat.username(player).equals(var1.getServerOwner());
     }
 
     /** Whether this client is playing on its own integrated server, where Kirmod runs the server side too. */
@@ -362,7 +351,7 @@ public class KirInteraction
         try
         {
             IntegratedServer var1 = mc.getIntegratedServer();
-            EntityPlayerMP var2 = var1.getConfigurationManager().getPlayerForUsername(var1.getServerOwner());
+            EntityPlayerMP var2 = KirCompat.playerByName(var1, var1.getServerOwner());
             return var2 != null && var2.theItemInWorldManager instanceof KirItemInWorldManager;
         }
         catch (RuntimeException var3)
@@ -379,7 +368,7 @@ public class KirInteraction
         if (var2 - lastMessageTime >= MESSAGE_INTERVAL_MS && mc.ingameGUI != null)
         {
             lastMessageTime = var2;
-            mc.ingameGUI.getChatGUI().printChatMessage("§c" + message);
+            KirCompat.printChat(mc, "§c" + message);
         }
     }
 
@@ -401,11 +390,11 @@ public class KirInteraction
         }
     }
 
-    public static class KirPlayerController extends PlayerControllerMP
+    public static class KirPlayerController extends KirPlayerControllerBase
     {
         private final Minecraft mc;
 
-        public KirPlayerController(Minecraft par1Minecraft, NetClientHandler par2NetClientHandler)
+        public KirPlayerController(Minecraft par1Minecraft, Object par2NetClientHandler)
         {
             super(par1Minecraft, par2NetClientHandler);
             this.mc = par1Minecraft;
@@ -436,14 +425,14 @@ public class KirInteraction
         }
 
         /** Inventory clicks go past the modules first (KirModule.onWindowClick, Kirmod 1.29). */
-        public ItemStack windowClick(int par1, int par2, int par3, boolean par4, EntityPlayer par5EntityPlayer)
+        protected ItemStack kirWindowClick(int windowId, int slot, int button, int mode, EntityPlayer player)
         {
-            if (mod_Kirmod.handleWindowClick(this.mc, par1, par2, par3, par4, par5EntityPlayer))
+            if (mod_Kirmod.handleWindowClick(this.mc, windowId, slot, button, mode, player))
             {
                 return null;
             }
 
-            return super.windowClick(par1, par2, par3, par4, par5EntityPlayer);
+            return this.vanillaWindowClick(windowId, slot, button, mode, player);
         }
 
         /** The vanilla right-click without block activation. The server does the same (KirItemInWorldManager). */
@@ -462,17 +451,17 @@ public class KirInteraction
             float var10 = (float)hit.yCoord - (float)y;
             float var11 = (float)hit.zCoord - (float)z;
 
-            if (stack.getItem() instanceof ItemBlock && !((ItemBlock)stack.getItem()).canPlaceItemBlockOnSide(world, x, y, z, side, player, stack))
+            if (stack.getItem() instanceof ItemBlock && !KirCompat.canPlaceItemBlockOnSide((ItemBlock)stack.getItem(), world, x, y, z, side, player, stack))
             {
                 return false;
             }
 
-            ((EntityClientPlayerMP)player).sendQueue.addToSendQueue(new Packet15Place(x, y, z, side, player.inventory.getCurrentItem(), var9, var10, var11));
+            KirCompat.sendPlaceBlock((EntityClientPlayerMP)player, x, y, z, side, player.inventory.getCurrentItem(), var9, var10, var11);
             return useItemOnBlock(player, world, stack, x, y, z, side, var9, var10, var11, this.isInCreativeMode());
         }
     }
 
-    public static class KirItemInWorldManager extends ItemInWorldManager
+    public static class KirItemInWorldManager extends KirItemInWorldManagerBase
     {
         public KirItemInWorldManager(World par1World)
         {
@@ -489,11 +478,9 @@ public class KirInteraction
             return super.activateBlockOrUseItem(par1EntityPlayer, par2World, par3ItemStack, par4, par5, par6, par7, par8, par9, par10);
         }
 
-        /** Called every server tick from EntityPlayerMP.onUpdate. */
-        public void func_73075_a()
+        protected void onServerTick()
         {
-            super.func_73075_a();
-            mod_Kirmod.tickServerPlayer(this.field_73090_b);
+            mod_Kirmod.tickServerPlayer(this.serverPlayer());
         }
     }
 }

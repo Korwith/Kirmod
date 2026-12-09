@@ -62,9 +62,9 @@ public class KirPlugin
     /** The heading's icon, or null. */
     public ItemStack getIcon()
     {
-        if (this.icon == null && this.iconItemId >= 0 && this.iconItemId < Item.itemsList.length && Item.itemsList[this.iconItemId] != null)
+        if (this.icon == null && this.iconItemId >= 0 && this.iconItemId < KirCompat.ITEM_IDS && KirCompat.item(this.iconItemId) != null)
         {
-            this.icon = new ItemStack(this.iconItemId, 1, 0);
+            this.icon = KirCompat.stack(this.iconItemId, 1, 0);
         }
 
         return this.icon;

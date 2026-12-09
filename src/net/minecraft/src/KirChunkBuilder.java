@@ -47,13 +47,13 @@ import org.lwjgl.opengl.GL11;
  */
 public class KirChunkBuilder
 {
-    private static final Field fieldWorldRenderers = KirUtil.findField(RenderGlobal.class, "worldRenderers", "l");
-    private static final Field fieldToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate", "j");
-    private static final Field fieldTheWorld = KirUtil.findField(RenderGlobal.class, "theWorld", "h");
-    private static final Field fieldTileEntities = KirUtil.findField(RenderGlobal.class, "tileEntities", "a");
-    private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList", "y");
-    private static final Field fieldIsInitialized = KirUtil.findField(WorldRenderer.class, "isInitialized", "A");
-    private static final Field fieldBytesDrawn = KirUtil.findField(WorldRenderer.class, "bytesDrawn", "C");
+    private static final Field fieldWorldRenderers = KirUtil.findField(RenderGlobal.class, "worldRenderers");
+    private static final Field fieldToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate");
+    private static final Field fieldTheWorld = KirUtil.findField(RenderGlobal.class, "theWorld");
+    private static final Field fieldTileEntities = KirUtil.findField(RenderGlobal.class, "tileEntities");
+    private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList");
+    private static final Field fieldIsInitialized = KirUtil.findField(WorldRenderer.class, "isInitialized");
+    private static final Field fieldBytesDrawn = KirUtil.findField(WorldRenderer.class, "bytesDrawn");
 
     /** OptiFine's chunk renderer: absolute coordinates offset by these, box list built on update. */
     private static final Field fieldGlobalOffsetX = quietField(WorldRenderer.class, "globalChunkOffsetX");
@@ -66,14 +66,17 @@ public class KirChunkBuilder
     private static Method hasTileEntityMeta;
     private static Method getTextureFile;
 
+    /** Whether Forge is installed: its render-thread builds then run while no worker does. */
+    private static boolean forge;
+
     static
     {
         try
         {
             Class.forName("net.minecraftforge.client.ForgeHooksClient");
+            forge = true;
             canRenderInPass = Block.class.getMethod("canRenderInPass", new Class[] {Integer.TYPE});
             hasTileEntityMeta = Block.class.getMethod("hasTileEntity", new Class[] {Integer.TYPE});
-            getTextureFile = Block.class.getMethod("getTextureFile", new Class[0]);
         }
         catch (ClassNotFoundException var1)
         {
@@ -84,7 +87,20 @@ public class KirChunkBuilder
             KirUtil.log("Forge's block hooks not found, Multi-Core Chunks keeps modded blocks on the render thread", var2);
             canRenderInPass = null;
             hasTileEntityMeta = null;
-            getTextureFile = null;
+        }
+
+        if (forge)
+        {
+            try
+            {
+                // Forge before 1.5 only: a block may draw from its own texture file, which a worker can't bind.
+                // From 1.5 every block draws from the terrain atlas, and Forge has no getTextureFile.
+                getTextureFile = Block.class.getMethod("getTextureFile", new Class[0]);
+            }
+            catch (Exception var3)
+            {
+                getTextureFile = null;
+            }
         }
     }
 
@@ -220,8 +236,8 @@ public class KirChunkBuilder
                     // threads' pools each tick. Without this each worker's pool grows by every vector a
                     // build takes (fluid flow, raytraces...) until the heap is full and the game spends
                     // its time in full GCs. Nothing from the pools outlives a build.
-                    Vec3.getVec3Pool().clear();
-                    AxisAlignedBB.getAABBPool().cleanPool();
+                    KirCompat.clearBuilderVec3Pool();
+                    KirCompat.cleanAABBPool();
                 }
 
                 var1.cache = null;
@@ -335,7 +351,7 @@ public class KirChunkBuilder
     }
 
     /** One frame's chunk updates, in place of RenderGlobal.updateRenderers. Render thread. */
-    static boolean update(RenderGlobal renderGlobal, EntityLiving viewer)
+    static boolean update(RenderGlobal renderGlobal, Entity viewer)
     {
         try
         {
@@ -372,7 +388,7 @@ public class KirChunkBuilder
      * hold every renderer (67600 at OptiFine's 512 blocks) and sorting it each frame would cost more than
      * building.
      */
-    private static void submit(RenderGlobal renderGlobal, EntityLiving viewer) throws Exception
+    private static void submit(RenderGlobal renderGlobal, Entity viewer) throws Exception
     {
         List var2 = (List)fieldToUpdate.get(renderGlobal);
         int var3 = workers.size() * JOBS_PER_WORKER - inFlight;
@@ -489,11 +505,11 @@ public class KirChunkBuilder
                 {
                     for (int var9 = var4.posX; var9 < var4.posX + 16; ++var9)
                     {
-                        int var10 = var6.getBlockId(var9, var7, var8);
+                        int var10 = KirCompat.blockIdAt(var6, var9, var7, var8);
 
                         if (var10 > 0)
                         {
-                            Block var11 = Block.blocksList[var10];
+                            Block var11 = KirCompat.block(var10);
 
                             if (var11 == null)
                             {
@@ -509,9 +525,9 @@ public class KirChunkBuilder
 
                             if (hasTileEntity(var11, var6, var9, var7, var8))
                             {
-                                TileEntity var12 = var5.getBlockTileEntity(var9, var7, var8);
+                                TileEntity var12 = KirCompat.tileEntityAt(var5, var9, var7, var8);
 
-                                if (TileEntityRenderer.instance.hasSpecialRenderer(var12))
+                                if (KirCompat.hasSpecialRenderer(var12))
                                 {
                                     var4.tileEntityRenderers.add(var12);
                                 }
@@ -581,7 +597,7 @@ public class KirChunkBuilder
     private static void buildOnRenderThread(WorldRenderer renderer)
     {
         renderer.needsUpdate = true;
-        boolean var1 = getTextureFile != null;
+        boolean var1 = forge;
 
         if (var1)
         {
@@ -590,7 +606,7 @@ public class KirChunkBuilder
 
         try
         {
-            renderer.updateRenderer();
+            KirCompat.updateRenderer(renderer, ModLoader.getMinecraftInstance().renderViewEntity);
         }
         finally
         {
@@ -626,7 +642,7 @@ public class KirChunkBuilder
                 {
                     for (int var13 = var4; var13 < var4 + 16; ++var13)
                     {
-                        int var14 = var2.getBlockId(var13, var11, var12);
+                        int var14 = KirCompat.blockIdAt(var2, var13, var11, var12);
 
                         if (var14 <= 0)
                         {
@@ -648,7 +664,7 @@ public class KirChunkBuilder
                             }
                         }
 
-                        Block var15 = Block.blocksList[var14];
+                        Block var15 = KirCompat.block(var14);
 
                         if (var15 == null)
                         {
@@ -780,7 +796,7 @@ public class KirChunkBuilder
             if (fieldNeedsBoxUpdate != null && fieldNeedsBoxUpdate.getBoolean(var2))
             {
                 GL11.glNewList(var3 + 2, GL11.GL_COMPILE);
-                RenderItem.renderAABB(AxisAlignedBB.getAABBPool().addOrModifyAABBInPool((double)var2.posXClip, (double)var2.posYClip, (double)var2.posZClip, (double)(var2.posXClip + 16), (double)(var2.posYClip + 16), (double)(var2.posZClip + 16)));
+                RenderItem.renderAABB(KirCompat.aabb((double)var2.posXClip, (double)var2.posYClip, (double)var2.posZClip, (double)(var2.posXClip + 16), (double)(var2.posYClip + 16), (double)(var2.posZClip + 16)));
                 GL11.glEndList();
                 fieldNeedsBoxUpdate.setBoolean(var2, false);
             }
@@ -858,7 +874,7 @@ public class KirChunkBuilder
             }
             else if (var2)
             {
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, ModLoader.getMinecraftInstance().renderEngine.getTexture("/terrain.png"));
+                KirCompat.bindTexture(ModLoader.getMinecraftInstance(), "/terrain.png");
                 var2 = false;
             }
 
@@ -867,7 +883,7 @@ public class KirChunkBuilder
 
         if (var2)
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, ModLoader.getMinecraftInstance().renderEngine.getTexture("/terrain.png"));
+            KirCompat.bindTexture(ModLoader.getMinecraftInstance(), "/terrain.png");
         }
 
         return var1;

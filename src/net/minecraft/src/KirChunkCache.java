@@ -14,11 +14,11 @@ import java.util.Map;
  * missing biomes in the live world, which isn't thread-safe. Biomes are filled in on the render thread
  * first, for the 5x5 chunks around (OptiFine's smooth biomes look past the cache).
  */
-public class KirChunkCache extends ChunkCache
+public class KirChunkCache extends KirChunkCacheBase
 {
-    private static final Field fieldChunkArray = KirUtil.findField(ChunkCache.class, "chunkArray", "c");
-    private static final Field fieldChunkX = KirUtil.findField(ChunkCache.class, "chunkX", "a");
-    private static final Field fieldChunkZ = KirUtil.findField(ChunkCache.class, "chunkZ", "b");
+    private static final Field fieldChunkArray = KirUtil.findField(ChunkCache.class, "chunkArray");
+    private static final Field fieldChunkX = KirUtil.findField(ChunkCache.class, "chunkX");
+    private static final Field fieldChunkZ = KirUtil.findField(ChunkCache.class, "chunkZ");
 
     private static final int BIOME_RADIUS = 2;
 
@@ -120,7 +120,7 @@ public class KirChunkCache extends ChunkCache
 
             if (var9 != null)
             {
-                ExtendedBlockStorage var10 = new ExtendedBlockStorage(var9.getYLocation());
+                ExtendedBlockStorage var10 = KirCompat.newBlockStorage(var9.getYLocation(), var9.getSkylightArray() != null);
                 var10.setBlockLSBArray((byte[])var9.getBlockLSBArray().clone());
                 var10.setBlockMSBArray(copyNibbles(var9.getBlockMSBArray()));
                 var10.setBlockMetadataArray(copyNibbles(var9.getMetadataArray()));
@@ -161,7 +161,7 @@ public class KirChunkCache extends ChunkCache
     }
 
     /** Only the copied tile entities; never creates one. */
-    public TileEntity getBlockTileEntity(int par1, int par2, int par3)
+    protected TileEntity copiedTileEntity(int par1, int par2, int par3)
     {
         Chunk var4 = this.chunkAt(par1, par3);
         return var4 == null ? null : (TileEntity)var4.chunkTileEntityMap.get(new ChunkPosition(par1 & 15, par2, par3 & 15));
@@ -176,7 +176,7 @@ public class KirChunkCache extends ChunkCache
         if (var3 >= 0 && var3 < this.biomes.length && var4 >= 0 && var4 < this.biomes.length && this.biomes[var3][var4] != null)
         {
             int var5 = this.biomes[var3][var4][(par2 & 15) << 4 | par1 & 15] & 255;
-            BiomeGenBase var6 = var5 < BiomeGenBase.biomeList.length ? BiomeGenBase.biomeList[var5] : null;
+            BiomeGenBase var6 = var5 < KirCompat.biomes().length ? KirCompat.biomes()[var5] : null;
 
             if (var6 != null)
             {

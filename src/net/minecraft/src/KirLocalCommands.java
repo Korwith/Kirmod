@@ -22,9 +22,9 @@ public class KirLocalCommands
             return false;
         }
 
-        if (!"seed".equals(var4) && !player.canCommandSenderUseCommand(var4))
+        if (!"seed".equals(var4) && !KirCompat.canUseCommand(player, var4))
         {
-            player.sendChatToPlayer("\u00a7cYou do not have permission to use this command.");
+            KirCompat.sendChat(player, "\u00a7cYou do not have permission to use this command.");
             return true;
         }
 
@@ -49,16 +49,16 @@ public class KirLocalCommands
             else if ("kill".equals(var4))
             {
                 player.attackEntityFrom(DamageSource.outOfWorld, 1000);
-                player.sendChatToPlayer("Ouch. That look like it hurt.");
+                KirCompat.sendChat(player, "Ouch. That look like it hurt.");
             }
             else
             {
-                player.sendChatToPlayer("Seed: " + player.worldObj.getSeed());
+                KirCompat.sendChat(player, "Seed: " + player.worldObj.getSeed());
             }
         }
         catch (CommandException var7)
         {
-            player.sendChatToPlayer("\u00a7c" + player.translateString(var7.getMessage(), var7.getErrorOjbects()));
+            KirCompat.sendChat(player, "\u00a7c" + KirCompat.translate(var7.getMessage(), var7.getErrorOjbects()));
         }
 
         return true;
@@ -66,7 +66,7 @@ public class KirLocalCommands
 
     private static void checkPlayer(KirLocalPlayer player, String name)
     {
-        if (!name.equalsIgnoreCase(player.username))
+        if (!name.equalsIgnoreCase(KirCompat.username(player)))
         {
             throw new PlayerNotFoundException();
         }
@@ -129,7 +129,7 @@ public class KirLocalCommands
         }
 
         mc.playerController.setGameType(var4);
-        player.sendChatToPlayer(player.translateString("commands.gamemode.success.self", new Object[] {StatCollector.translateToLocal("gameMode." + var4.getName())}));
+        KirCompat.sendChat(player, KirCompat.translate("commands.gamemode.success.self", new Object[] {StatCollector.translateToLocal("gameMode." + var4.getName())}));
     }
 
     private static void give(KirLocalPlayer player, String[] args)
@@ -140,18 +140,18 @@ public class KirLocalCommands
         }
 
         checkPlayer(player, args[0]);
-        int var3 = parseInt(args[1], 1, Item.itemsList.length - 1);
+        int var3 = parseInt(args[1], 1, KirCompat.ITEM_IDS - 1);
 
-        if (Item.itemsList[var3] == null)
+        if (KirCompat.item(var3) == null)
         {
             throw new NumberInvalidException("commands.give.notFound", new Object[] {Integer.valueOf(var3)});
         }
 
         int var4 = args.length >= 3 ? parseInt(args[2], 1, 64) : 1;
         int var5 = args.length >= 4 ? parseInt(args[3], Integer.MIN_VALUE, Integer.MAX_VALUE) : 0;
-        ItemStack var6 = new ItemStack(var3, var4, var5);
-        player.dropPlayerItem(var6);
-        player.sendChatToPlayer(player.translateString("commands.give.success", new Object[] {Item.itemsList[var3].func_77653_i(var6), Integer.valueOf(var3), Integer.valueOf(var4), player.username}));
+        ItemStack var6 = KirCompat.stack(var3, var4, var5);
+        KirCompat.dropItem(player, var6);
+        KirCompat.sendChat(player, KirCompat.translate("commands.give.success", new Object[] {KirCompat.itemDisplayName(var6), Integer.valueOf(var3), Integer.valueOf(var4), KirCompat.username(player)}));
     }
 
     private static void xp(KirLocalPlayer player, String[] args)
@@ -169,7 +169,7 @@ public class KirLocalCommands
         }
 
         player.addExperience(var2);
-        player.sendChatToPlayer(player.translateString("commands.xp.success", new Object[] {Integer.valueOf(var2), player.username}));
+        KirCompat.sendChat(player, KirCompat.translate("commands.xp.success", new Object[] {Integer.valueOf(var2), KirCompat.username(player)}));
     }
 
     /** /tp [player] x y z; teleporting to a player is to yourself here. */
@@ -207,6 +207,6 @@ public class KirLocalCommands
         {
             KirLocalGame.loadChunksAround((WorldServer)player.worldObj, player, 1);
         }
-        player.sendChatToPlayer(player.translateString("commands.tp.coordinates", new Object[] {player.username, Integer.valueOf(var3), Integer.valueOf(var4), Integer.valueOf(var5)}));
+        KirCompat.sendChat(player, KirCompat.translate("commands.tp.coordinates", new Object[] {KirCompat.username(player), Integer.valueOf(var3), Integer.valueOf(var4), Integer.valueOf(var5)}));
     }
 }

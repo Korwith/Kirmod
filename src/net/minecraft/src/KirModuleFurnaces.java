@@ -1,7 +1,6 @@
 package net.minecraft.src;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Map;
 
 /**
@@ -10,6 +9,10 @@ import java.util.Map;
  * The furnace blocks are swapped for subclasses whose tile entity is a KirFurnace, and the "Furnace"
  * tile entity name is pointed at KirFurnace so furnaces already in a world load as one too. The result
  * of a batch is exactly the same as running the normal furnace update that many times, fuel included.
+ *
+ * From 1.5 hoppers fill and empty furnaces through TileEntityFurnace's sided inventory, which KirFurnace
+ * keeps as it is: a batch reads the slots afresh, so an item a hopper puts in is smelted from the next batch
+ * (at most 3 ticks later), and every smelted item calls onInventoryChanged, which updates comparators.
  */
 public class KirModuleFurnaces extends KirModule
 {
@@ -18,9 +21,8 @@ public class KirModuleFurnaces extends KirModule
     /** Tick interval (and progress multiplier) for each value. */
     private static final int[] INTERVALS = new int[] {1, 2, 4};
 
-    private static final Field fieldTileNameToClass = KirUtil.findField(TileEntity.class, "nameToClassMap", "a");
-    private static final Field fieldTileClassToName = KirUtil.findField(TileEntity.class, "classToNameMap", "b");
-    private static final Method methodCanSmelt = KirUtil.findMethod(TileEntityFurnace.class, "canSmelt", "r");
+    private static final Field fieldTileNameToClass = KirUtil.findField(TileEntity.class, "nameToClassMap");
+    private static final Field fieldTileClassToName = KirUtil.findField(TileEntity.class, "classToNameMap");
 
     private boolean available = false;
 
@@ -62,7 +64,7 @@ public class KirModuleFurnaces extends KirModule
 
     public void install()
     {
-        if (methodCanSmelt == null || fieldTileNameToClass == null || fieldTileClassToName == null)
+        if (!KirFurnaceBase.isAvailable() || fieldTileNameToClass == null || fieldTileClassToName == null)
         {
             KirUtil.log("Efficient furnaces are unavailable (furnace internals not found)", (Throwable)null);
             return;
@@ -70,8 +72,8 @@ public class KirModuleFurnaces extends KirModule
 
         try
         {
-            boolean var1 = KirUtil.replaceBlock(Block.stoneOvenIdle, new KirBlockFurnace(Block.stoneOvenIdle.blockID, false), "stoneOvenIdle", "aB");
-            boolean var2 = KirUtil.replaceBlock(Block.stoneOvenActive, new KirBlockFurnace(Block.stoneOvenActive.blockID, true), "stoneOvenActive", "aC");
+            boolean var1 = KirUtil.replaceBlock(KirCompat.furnaceIdle(), new KirBlockFurnace(KirCompat.furnaceIdle(), false));
+            boolean var2 = KirUtil.replaceBlock(KirCompat.furnaceBurning(), new KirBlockFurnace(KirCompat.furnaceBurning(), true));
 
             if (var1 && var2)
             {
@@ -87,20 +89,20 @@ public class KirModuleFurnaces extends KirModule
         }
     }
 
-    public static class KirBlockFurnace extends BlockFurnace
+    public static class KirBlockFurnace extends KirBlockFurnaceBase
     {
-        public KirBlockFurnace(int par1, boolean par2)
+        public KirBlockFurnace(Block original, boolean lit)
         {
-            super(KirUtil.constructSlot(par1), par2);
+            super(original, lit);
         }
 
-        public TileEntity createNewTileEntity(World par1World)
+        protected TileEntity newTileEntity(World world)
         {
             return new KirFurnace();
         }
     }
 
-    public static class KirFurnace extends TileEntityFurnace
+    public static class KirFurnace extends KirFurnaceBase
     {
         /** Ticks counted towards the next batched update; -1 until first ticked. */
         private int tickCounter = -1;
@@ -118,7 +120,7 @@ public class KirModuleFurnaces extends KirModule
             if (this.tickCounter < 0)
             {
                 // Spread furnaces over the interval so they do not all do their work on the same tick.
-                this.tickCounter = ((this.xCoord * 31 + this.zCoord * 17 + this.yCoord) & Integer.MAX_VALUE) % var1;
+                this.tickCounter = ((this.tileX() * 31 + this.tileZ() * 17 + this.tileY()) & Integer.MAX_VALUE) % var1;
             }
 
             if (++this.tickCounter >= var1)
@@ -143,10 +145,10 @@ public class KirModuleFurnaces extends KirModule
      */
     private static void runFurnaceTicks(KirFurnace furnace, int ticks)
     {
-        if (furnace.worldObj.isRemote)
+        if (furnace.isClientSide())
         {
             // The client only counts burn time down; the server sends everything else.
-            furnace.furnaceBurnTime = Math.max(0, furnace.furnaceBurnTime - ticks);
+            furnace.setBurnTime(Math.max(0, furnace.burnTime() - ticks));
             return;
         }
 
@@ -154,33 +156,33 @@ public class KirModuleFurnaces extends KirModule
 
         while (ticks > 0)
         {
-            boolean var3 = canSmelt(furnace);
+            boolean var3 = furnace.canSmeltNow();
 
-            if (var3 && furnace.furnaceBurnTime > 1)
+            if (var3 && furnace.burnTime() > 1)
             {
-                int var4 = Math.min(ticks, Math.min(furnace.furnaceBurnTime - 1, 200 - furnace.furnaceCookTime));
-                furnace.furnaceBurnTime -= var4;
-                furnace.furnaceCookTime += var4;
+                int var4 = Math.min(ticks, Math.min(furnace.burnTime() - 1, 200 - furnace.cookTime()));
+                furnace.setBurnTime(furnace.burnTime() - var4);
+                furnace.setCookTime(furnace.cookTime() + var4);
                 ticks -= var4;
 
-                if (furnace.furnaceCookTime >= 200)
+                if (furnace.cookTime() >= 200)
                 {
-                    furnace.furnaceCookTime = 0;
-                    furnace.smeltItem();
+                    furnace.setCookTime(0);
+                    furnace.smelt();
                     var2 = true;
                 }
             }
-            else if (!var3 && furnace.furnaceBurnTime > ticks)
+            else if (!var3 && furnace.burnTime() > ticks)
             {
                 // Nothing to smelt and the fuel outlasts the batch: it just burns down.
-                furnace.furnaceBurnTime -= ticks;
-                furnace.furnaceCookTime = 0;
+                furnace.setBurnTime(furnace.burnTime() - ticks);
+                furnace.setCookTime(0);
                 break;
             }
-            else if (!var3 && furnace.furnaceBurnTime == 0)
+            else if (!var3 && furnace.burnTime() == 0)
             {
                 // Idle furnace: nothing would change for the rest of the batch.
-                furnace.furnaceCookTime = 0;
+                furnace.setCookTime(0);
                 break;
             }
             else
@@ -192,19 +194,7 @@ public class KirModuleFurnaces extends KirModule
 
         if (var2)
         {
-            furnace.onInventoryChanged();
-        }
-    }
-
-    private static boolean canSmelt(TileEntityFurnace furnace)
-    {
-        try
-        {
-            return ((Boolean)methodCanSmelt.invoke(furnace, new Object[0])).booleanValue();
-        }
-        catch (Exception var2)
-        {
-            throw new RuntimeException("Kirmod could not call TileEntityFurnace.canSmelt", var2);
+            furnace.changed();
         }
     }
 }

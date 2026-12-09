@@ -26,8 +26,8 @@ public class KirModuleRenderCrashGuard extends KirModule
 {
     private static final String[] VALUES = new String[] {"Off", "On"};
 
-    private static final Field fieldRenderMap = KirUtil.findField(RenderManager.class, "entityRenderMap", "o");
-    private static final Field fieldIsDrawing = KirUtil.findField(Tessellator.class, "isDrawing", "z");
+    private static final Field fieldRenderMap = KirUtil.findField(RenderManager.class, "entityRenderMap");
+    private static final Field fieldIsDrawing = KirUtil.findField(Tessellator.class, "isDrawing");
 
     private static long lastLog = 0L;
     private static final Set reported = new HashSet();
@@ -157,13 +157,13 @@ public class KirModuleRenderCrashGuard extends KirModule
 
             if (var8 != null && var8.ingameGUI != null)
             {
-                var8.ingameGUI.getChatGUI().printChatMessage("\u00a7e[Kirmod] Render Crash Guard stopped a crash while drawing " + EntityList.getEntityString(entity) + " (" + error + "). It is skipped; see the log.");
+                KirCompat.printChat(var8, "\u00a7e[Kirmod] Render Crash Guard stopped a crash while drawing " + EntityList.getEntityString(entity) + " (" + error + "). It is skipped; see the log.");
             }
         }
     }
 
     /** A renderer that passes everything to the real one and survives its errors. */
-    public static class SafeRender extends Render
+    public static class SafeRender extends KirRenderBase
     {
         final Render inner;
 

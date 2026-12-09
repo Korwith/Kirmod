@@ -168,7 +168,7 @@ public class KirBackups
     /** .minecraft/backups */
     public static File getBackupsDir()
     {
-        return new File(Minecraft.getMinecraftDir(), BACKUPS_DIR_NAME);
+        return new File(KirCompat.gameDir(), BACKUPS_DIR_NAME);
     }
 
     /** .minecraft/backups/FOLDER */
@@ -179,7 +179,7 @@ public class KirBackups
 
     public static File getSavesDir()
     {
-        return new File(Minecraft.getMinecraftDir(), "saves");
+        return new File(KirCompat.gameDir(), "saves");
     }
 
     /** The world folders that have backups, by name. */
@@ -280,7 +280,7 @@ public class KirBackups
     public static IntegratedServer getServer(Minecraft mc)
     {
         IntegratedServer var1 = mc.getIntegratedServer();
-        return var1 != null && mc.theWorld != null && var1.theWorldServer != null && var1.isServerRunning() ? var1 : null;
+        return var1 != null && mc.theWorld != null && KirCompat.worldServers(var1) != null && var1.isServerRunning() ? var1 : null;
     }
 
     /** Why "Backup Now" can't be used right now, or null if it can. */
@@ -398,7 +398,7 @@ public class KirBackups
         trackWorld(mc);
         long var1 = System.currentTimeMillis();
 
-        if (!mc.isGamePaused)
+        if (!KirCompat.isGamePaused(mc))
         {
             pausedSince = 0L;
         }
@@ -447,7 +447,7 @@ public class KirBackups
             }
 
             pendingServer = null;
-            var2 = var1.theWorldServer;
+            var2 = KirCompat.worldServers(var1);
             savedFlags = new boolean[var2.length];
 
             try
@@ -461,10 +461,10 @@ public class KirBackups
                 {
                     if (var2[var3] != null)
                     {
-                        savedFlags[var3] = var2[var3].canNotSave;
-                        var2[var3].canNotSave = false;
+                        savedFlags[var3] = KirCompat.canNotSave(var2[var3]);
+                        KirCompat.setCanNotSave(var2[var3], false);
                         var2[var3].saveAllChunks(true, (IProgressUpdate)null);
-                        var2[var3].canNotSave = true;
+                        KirCompat.setCanNotSave(var2[var3], true);
                     }
                 }
             }
@@ -629,7 +629,7 @@ public class KirBackups
         {
             if (worlds[var3] != null)
             {
-                worlds[var3].canNotSave = var2 != null && var3 < var2.length && var2[var3];
+                KirCompat.setCanNotSave(worlds[var3], var2 != null && var3 < var2.length && var2[var3]);
             }
         }
 
@@ -642,7 +642,7 @@ public class KirBackups
     {
         long var2 = System.currentTimeMillis() + 30000L;
 
-        while (!server.isServerStopped() && System.currentTimeMillis() < var2)
+        while (!KirCompat.isServerStopped(server) && System.currentTimeMillis() < var2)
         {
             try
             {
@@ -654,7 +654,7 @@ public class KirBackups
             }
         }
 
-        if (!server.isServerStopped())
+        if (!KirCompat.isServerStopped(server))
         {
             return;
         }

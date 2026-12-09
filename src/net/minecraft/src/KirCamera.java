@@ -32,7 +32,7 @@ import org.lwjgl.opengl.GL11;
  * Isometric screenshots: F2 (while Isometric Screenshots is on) moves the view to a camera high up on
  * one side of the player, looking down at the isometric angle, hides the HUD, waits for the chunks
  * there to be built, draws the world once more on its own (so other mods' HUDs aren't in it) and saves
- * that. Vanilla's own F2 screenshot is held off through Minecraft.isTakingScreenshot.
+ * that. Vanilla's own F2 screenshot is held off (KirCompat.holdVanillaScreenshot).
  *
  * Panorama screenshots (from PanoramaAssist): F2 (while Panorama Screenshots is on) or /panorama puts a
  * fixed camera at the eyes of whoever has the view, snaps it to the nearest quarter turn, and takes six
@@ -45,8 +45,7 @@ import org.lwjgl.opengl.GL11;
  */
 public class KirCamera
 {
-    private static final Field fieldTakingScreenshot = KirUtil.findField(Minecraft.class, "isTakingScreenshot", "F");
-    private static final Field fieldRenderersToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate", "j");
+    private static final Field fieldRenderersToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate");
 
     /** Isometric view: the camera looks down at atan(1 / sqrt 2), about 35.26 degrees. */
     public static final float ISOMETRIC_PITCH = (float)Math.toDegrees(Math.atan(1.0D / Math.sqrt(2.0D)));
@@ -66,7 +65,7 @@ public class KirCamera
     private static Camera isoCamera;
     private static long isoStart;
     private static int isoFrames;
-    private static EntityLiving isoPreviousView;
+    private static Entity isoPreviousView;
     private static boolean isoPreviousHideGUI;
     private static float isoPreviousFov;
     private static int isoPreviousThirdPerson;
@@ -78,7 +77,7 @@ public class KirCamera
     private static int panoFrames;
     private static float panoYaw;
     private static File panoDir;
-    private static EntityLiving panoPreviousView;
+    private static Entity panoPreviousView;
     private static boolean panoPreviousHideGUI;
     private static float panoPreviousFov;
     private static int panoPreviousThirdPerson;
@@ -198,18 +197,8 @@ public class KirCamera
     {
         boolean var2 = Keyboard.isKeyDown(Keyboard.KEY_F2) && on;
 
-        if (var2 && fieldTakingScreenshot != null)
-        {
-            try
-            {
-                // Vanilla thinks F2 is still held from its last screenshot and takes none.
-                fieldTakingScreenshot.setBoolean(mc, true);
-            }
-            catch (IllegalAccessException var4)
-            {
-                ;
-            }
-        }
+        // Vanilla takes no screenshot of its own with F2 while it is Kirmod's.
+        KirCompat.holdVanillaScreenshot(mc, on);
 
         if (var2 && !screenshotKeyDown && isoCamera == null && panoCamera == null && mc.theWorld != null && mc.renderViewEntity != null && mc.currentScreen == null)
         {
@@ -227,7 +216,7 @@ public class KirCamera
     private static void startIsometric(Minecraft mc)
     {
         KirItemRenderer.install(mc);
-        EntityLiving var1 = mc.renderViewEntity;
+        Entity var1 = mc.renderViewEntity;
         isoPreviousView = var1;
         isoPreviousHideGUI = mc.gameSettings.hideGUI;
         isoPreviousFov = mc.gameSettings.fovSetting;
@@ -275,7 +264,7 @@ public class KirCamera
         {
             // Drawn again on its own, so the shot has no HUD from another mod drawn after the world.
             mc.entityRenderer.renderWorld(1.0F, 0L);
-            var1 = ScreenShotHelper.func_74292_a(Minecraft.getMinecraftDir(), getScreenshotName(), mc.displayWidth, mc.displayHeight);
+            var1 = KirCompat.saveScreenshot(mc, KirCompat.gameDir(), getScreenshotName());
             mc.entityRenderer.setupOverlayRendering();
         }
         catch (Throwable var3)
@@ -288,7 +277,7 @@ public class KirCamera
 
         if (mc.ingameGUI != null)
         {
-            mc.ingameGUI.getChatGUI().printChatMessage(var1);
+            KirCompat.printChat(mc, var1);
         }
     }
 
@@ -296,7 +285,7 @@ public class KirCamera
     {
         if (restoreView || mc.renderViewEntity == isoCamera)
         {
-            mc.renderViewEntity = isoPreviousView != null && isoPreviousView.worldObj == mc.theWorld ? isoPreviousView : mc.thePlayer;
+            KirCompat.setViewEntity(mc, isoPreviousView != null && isoPreviousView.worldObj == mc.theWorld ? isoPreviousView : mc.thePlayer);
         }
 
         mc.gameSettings.hideGUI = isoPreviousHideGUI;
@@ -325,17 +314,7 @@ public class KirCamera
     {
         boolean var2 = Keyboard.isKeyDown(Keyboard.KEY_F2) && on;
 
-        if (var2 && fieldTakingScreenshot != null)
-        {
-            try
-            {
-                fieldTakingScreenshot.setBoolean(mc, true);
-            }
-            catch (IllegalAccessException var4)
-            {
-                ;
-            }
-        }
+        KirCompat.holdVanillaScreenshot(mc, on);
 
         if (var2 && !panoramaKeyDown && mc.currentScreen == null)
         {
@@ -359,7 +338,7 @@ public class KirCamera
         }
 
         KirItemRenderer.install(mc);
-        EntityLiving var1 = mc.renderViewEntity;
+        Entity var1 = mc.renderViewEntity;
         panoPreviousView = var1;
         panoPreviousHideGUI = mc.gameSettings.hideGUI;
         panoPreviousFov = mc.gameSettings.fovSetting;
@@ -372,7 +351,7 @@ public class KirCamera
         panoFrames = 0;
         panoFaceStart = System.currentTimeMillis();
         String var3 = (new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss")).format(new Date()) + "_panorama";
-        File var4 = new File(Minecraft.getMinecraftDir(), "screenshots");
+        File var4 = new File(KirCompat.gameDir(), "screenshots");
         panoDir = new File(var4, var3);
 
         for (int var5 = 2; panoDir.exists(); ++var5)
@@ -387,7 +366,7 @@ public class KirCamera
 
         if (mc.ingameGUI != null)
         {
-            mc.ingameGUI.getChatGUI().printChatMessage("Taking a panorama facing " + new String[] {"south", "west", "north", "east"}[(int)(panoYaw / 90.0F) & 3] + "...");
+            KirCompat.printChat(mc, "Taking a panorama facing " + new String[] {"south", "west", "north", "east"}[(int)(panoYaw / 90.0F) & 3] + "...");
         }
 
         return true;
@@ -434,7 +413,7 @@ public class KirCamera
 
             if (mc.ingameGUI != null)
             {
-                mc.ingameGUI.getChatGUI().printChatMessage("Could not take a panorama: " + var4);
+                KirCompat.printChat(mc, "Could not take a panorama: " + var4);
             }
 
             return;
@@ -451,7 +430,7 @@ public class KirCamera
 
             if (mc.ingameGUI != null)
             {
-                mc.ingameGUI.getChatGUI().printChatMessage("Saved panorama in screenshots/" + var3.getName());
+                KirCompat.printChat(mc, "Saved panorama in screenshots/" + var3.getName());
             }
         }
     }
@@ -496,7 +475,7 @@ public class KirCamera
     {
         if (restoreView || mc.renderViewEntity == panoCamera)
         {
-            mc.renderViewEntity = panoPreviousView != null && panoPreviousView.worldObj == mc.theWorld ? panoPreviousView : mc.thePlayer;
+            KirCompat.setViewEntity(mc, panoPreviousView != null && panoPreviousView.worldObj == mc.theWorld ? panoPreviousView : mc.thePlayer);
         }
 
         mc.gameSettings.hideGUI = panoPreviousHideGUI;
@@ -528,7 +507,7 @@ public class KirCamera
     private static String getScreenshotName()
     {
         String var0 = (new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss")).format(new Date()) + "_isometric";
-        File var1 = new File(Minecraft.getMinecraftDir(), "screenshots");
+        File var1 = new File(KirCompat.gameDir(), "screenshots");
         String var2 = var0 + ".png";
 
         for (int var3 = 2; (new File(var1, var2)).exists(); ++var3)
@@ -557,7 +536,7 @@ public class KirCamera
 
         Camera(Minecraft mc, boolean free)
         {
-            super(mc, mc.theWorld, mc.session, mc.thePlayer != null ? mc.thePlayer.dimension : 0);
+            super(mc, mc.theWorld, KirCompat.session(mc), mc.thePlayer != null ? mc.thePlayer.dimension : 0);
             this.free = free;
             this.noClip = true;
         }
@@ -590,7 +569,7 @@ public class KirCamera
         /** No direction, so EntityRenderer finds no entity under the crosshair either. */
         public Vec3 getLook(float par1)
         {
-            return Vec3.getVec3Pool().getVecFromPool(0.0D, 0.0D, 0.0D);
+            return KirCompat.vec3(this.worldObj, 0.0D, 0.0D, 0.0D);
         }
 
         private void updateFrame()
@@ -622,12 +601,12 @@ public class KirCamera
             if (this.mc.currentScreen == null)
             {
                 GameSettings var10 = this.mc.gameSettings;
-                double var11 = (double)((var10.keyBindForward.pressed ? 1 : 0) - (var10.keyBindBack.pressed ? 1 : 0));
-                double var13 = (double)((var10.keyBindLeft.pressed ? 1 : 0) - (var10.keyBindRight.pressed ? 1 : 0));
+                double var11 = (double)((KirCompat.keyHeld(var10.keyBindForward) ? 1 : 0) - (KirCompat.keyHeld(var10.keyBindBack) ? 1 : 0));
+                double var13 = (double)((KirCompat.keyHeld(var10.keyBindLeft) ? 1 : 0) - (KirCompat.keyHeld(var10.keyBindRight) ? 1 : 0));
                 double var22 = Math.toRadians((double)var6);
                 var16 = -Math.sin(var22) * var11 + Math.cos(var22) * var13;
                 var20 = Math.cos(var22) * var11 + Math.sin(var22) * var13;
-                var18 = (double)((var10.keyBindJump.pressed ? 1 : 0) - (var10.keyBindSneak.pressed ? 1 : 0));
+                var18 = (double)((KirCompat.keyHeld(var10.keyBindJump) ? 1 : 0) - (KirCompat.keyHeld(var10.keyBindSneak) ? 1 : 0));
             }
 
             double var24 = Math.sqrt(var16 * var16 + var18 * var18 + var20 * var20);
@@ -680,7 +659,7 @@ public class KirCamera
             {
                 KirItemRenderer var2 = new KirItemRenderer(mc);
                 KirUtil.copyFields(var1, var2);
-                mc.entityRenderer.itemRenderer = var2;
+                KirCompat.setItemRenderer(mc, var2);
             }
             catch (Exception var3)
             {

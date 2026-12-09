@@ -129,7 +129,7 @@ public class KirInvTweaksSorter
                         continue;
                     }
 
-                    List items = this.tree.getItems(from.itemID, from.getItemDamage());
+                    List items = this.tree.getItems(KirCompat.itemId(from), from.getItemDamage());
 
                     if (!this.tree.matches(items, rule.getKeyword()))
                     {
@@ -160,7 +160,7 @@ public class KirInvTweaksSorter
                             // A stack was swapped out to result; keep placing it if the rule still matches.
                             from = this.stack(result);
 
-                            if (from == null || !this.tree.matches(this.tree.getItems(from.itemID, from.getItemDamage()), rule.getKeyword()))
+                            if (from == null || !this.tree.matches(this.tree.getItems(KirCompat.itemId(from), from.getItemDamage()), rule.getKeyword()))
                             {
                                 break;
                             }
@@ -451,9 +451,9 @@ public class KirInvTweaksSorter
             return this.keywordOrder[i] < this.keywordOrder[j];
         }
 
-        if (a.itemID != b.itemID)
+        if (KirCompat.itemId(a) != KirCompat.itemId(b))
         {
-            return a.itemID > b.itemID;
+            return KirCompat.itemId(a) > KirCompat.itemId(b);
         }
 
         if (a.getItemDamage() != b.getItemDamage())
@@ -466,7 +466,7 @@ public class KirInvTweaksSorter
 
     private int getItemOrder(ItemStack stack)
     {
-        List items = this.tree.getItems(stack.itemID, stack.getItemDamage());
+        List items = this.tree.getItems(KirCompat.itemId(stack), stack.getItemDamage());
         return items != null && !items.isEmpty() ? ((KirInvTweaksTree.Item)items.get(0)).order : Integer.MAX_VALUE;
     }
 
@@ -658,12 +658,12 @@ public class KirInvTweaksSorter
                 continue;
             }
 
-            Integer key = Integer.valueOf(stack.itemID * 100000 + (stack.getMaxStackSize() != 1 ? stack.getItemDamage() : 0));
+            Integer key = Integer.valueOf(KirCompat.itemId(stack) * 100000 + (stack.getMaxStackSize() != 1 ? stack.getItemDamage() : 0));
             KirInvTweaksTree.Item item = (KirInvTweaksTree.Item)byKey.get(key);
 
             if (item == null)
             {
-                item = (KirInvTweaksTree.Item)this.tree.getItems(stack.itemID, stack.getItemDamage()).get(0);
+                item = (KirInvTweaksTree.Item)this.tree.getItems(KirCompat.itemId(stack), stack.getItemDamage()).get(0);
                 byKey.put(key, item);
                 stats.put(item, Integer.valueOf(1));
             }
