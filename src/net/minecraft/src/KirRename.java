@@ -144,7 +144,7 @@ public class KirRename
 
                 if (player instanceof EntityPlayerMP)
                 {
-                    ((EntityPlayerMP)player).serverForThisPlayer.sendPacketToPlayer(new Packet103SetSlot(0, 36 + player.inventory.currentItem, var2));
+                    KirCompat.sendSlot((EntityPlayerMP)player, 0, 36 + player.inventory.currentItem, var2);
                 }
 
                 return name == null ? "\u00a7eItem name cleared." : "\u00a7aItem renamed to: \u00a7r" + name;

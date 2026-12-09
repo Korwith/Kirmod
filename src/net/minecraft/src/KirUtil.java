@@ -1,8 +1,12 @@
 package net.minecraft.src;
 
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -12,49 +16,140 @@ import net.minecraft.client.Minecraft;
 public class KirUtil
 {
     /**
-     * Finds a declared field by trying each name in turn, normally the MCP name and then the obfuscated
-     * one from conf/fields.csv. Returns null (and logs) if none exists, so the caller can turn its
-     * feature off instead of crashing.
+     * Finds a declared field by its MCP name: the name itself in MCP, the obfuscated name from KirNames
+     * (generated per Minecraft version by ci/layout.py) in a release. Returns null (and logs) if neither
+     * exists, so the caller can turn its feature off instead of crashing. Pass the name as a string literal:
+     * ci/layout.py checks every one against the version's mappings and fails the build if it is unknown.
      */
-    public static Field findField(Class owner, String ... names)
+    public static Field findField(Class owner, String name)
     {
-        for (int var2 = 0; var2 < names.length; ++var2)
+        String[] var2 = fieldNames(owner, name);
+
+        for (int var3 = 0; var3 < var2.length; ++var3)
         {
             try
             {
-                Field var3 = owner.getDeclaredField(names[var2]);
-                var3.setAccessible(true);
-                return var3;
+                Field var4 = owner.getDeclaredField(var2[var3]);
+                var4.setAccessible(true);
+                return var4;
             }
-            catch (NoSuchFieldException var4)
+            catch (NoSuchFieldException var5)
             {
                 ;
             }
         }
 
-        log("Field " + owner.getName() + "." + names[0] + " not found", (Throwable)null);
+        log("Field " + owner.getName() + "." + name + " not found", (Throwable)null);
         return null;
     }
 
-    /** Like findField, for a method without parameters. */
-    public static Method findMethod(Class owner, String ... names)
+    /** Like findField, for a method with the given parameter types (none by default). */
+    public static Method findMethod(Class owner, String name, Class ... params)
     {
-        for (int var2 = 0; var2 < names.length; ++var2)
+        String[] var3 = methodNames(owner, name);
+
+        for (int var4 = 0; var4 < var3.length; ++var4)
         {
             try
             {
-                Method var3 = owner.getDeclaredMethod(names[var2], new Class[0]);
-                var3.setAccessible(true);
-                return var3;
+                Method var5 = owner.getDeclaredMethod(var3[var4], params);
+                var5.setAccessible(true);
+                return var5;
             }
-            catch (NoSuchMethodException var4)
+            catch (NoSuchMethodException var6)
             {
                 ;
             }
         }
 
-        log("Method " + owner.getName() + "." + names[0] + " not found", (Throwable)null);
+        log("Method " + owner.getName() + "." + name + " not found", (Throwable)null);
         return null;
+    }
+
+    /**
+     * The names a field may have at runtime: the name asked for, then what KirNames lists for it (the
+     * obfuscated name, and the member's other MCP name in this version, for a deobfuscated MCP run).
+     */
+    public static String[] fieldNames(Class owner, String name)
+    {
+        return names(fieldTable(), owner, name);
+    }
+
+    /** Like fieldNames, for a method; overloads may add more than one obfuscated name. */
+    public static String[] methodNames(Class owner, String name)
+    {
+        return names(methodTable(), owner, name);
+    }
+
+    private static Map classTable;
+    private static Map fieldTable;
+    private static Map methodTable;
+
+    private static String[] names(Map table, Class owner, String name)
+    {
+        String var3 = mcpClassName(owner);
+        String var4 = var3 != null ? (String)table.get(var3 + "." + name) : null;
+
+        if (var4 == null)
+        {
+            return new String[] {name};
+        }
+
+        String[] var5 = var4.split(" ");
+        String[] var6 = new String[var5.length + 1];
+        var6[0] = name;
+        System.arraycopy(var5, 0, var6, 1, var5.length);
+        return var6;
+    }
+
+    /** The MCP name of a vanilla class (without package), in MCP and in a release; null for other classes. */
+    public static String mcpClassName(Class owner)
+    {
+        String var1 = owner.getName();
+
+        if (var1.startsWith("net.minecraft."))
+        {
+            return var1.substring(var1.lastIndexOf('.') + 1);
+        }
+
+        if (classTable == null)
+        {
+            classTable = table(KirNames.CLASSES);
+        }
+
+        return (String)classTable.get(var1);
+    }
+
+    private static Map fieldTable()
+    {
+        if (fieldTable == null)
+        {
+            fieldTable = table(KirNames.FIELDS);
+        }
+
+        return fieldTable;
+    }
+
+    private static Map methodTable()
+    {
+        if (methodTable == null)
+        {
+            methodTable = table(KirNames.METHODS);
+        }
+
+        return methodTable;
+    }
+
+    private static Map table(String[] pairs)
+    {
+        HashMap var1 = new HashMap();
+
+        for (int var2 = 0; var2 + 1 < pairs.length; var2 += 2)
+        {
+            var1.put(pairs[var2], pairs[var2 + 1]);
+        }
+
+        return var1;
     }
 
     /**
@@ -84,6 +179,39 @@ public class KirUtil
         System.out.println("[Kirmod] " + message + (error != null ? ": " + error : ""));
     }
 
+    /**
+     * An image from the selected texture pack (falling back to the default pack, as packs do), like
+     * ModLoader.loadImage. Use this instead of ModLoader's: under Forge 1.5.2, FML's ModLoader.loadImage goes to
+     * TextureFXManager.loadImageFromTexturePack, whose Minecraft is never set, so it always throws a
+     * NullPointerException. path is a texture's path from before 1.6 ("/gui/gui.png"); KirCompat.texturePath gives the
+     * version's own.
+     */
+    public static BufferedImage loadImage(String path) throws Exception
+    {
+        InputStream var2 = KirCompat.packResource(ModLoader.getMinecraftInstance(), path);
+
+        if (var2 == null)
+        {
+            throw new Exception("Image not found: " + path);
+        }
+
+        try
+        {
+            BufferedImage var3 = javax.imageio.ImageIO.read(var2);
+
+            if (var3 == null)
+            {
+                throw new Exception("Image not readable: " + path);
+            }
+
+            return var3;
+        }
+        finally
+        {
+            var2.close();
+        }
+    }
+
     /** Lowercase with everything but letters and digits removed, for forgiving name matching. */
     public static String normalize(String s)
     {
@@ -108,28 +236,16 @@ public class KirUtil
      */
     public static int constructSlot(int id)
     {
-        // Block's constructor overwrites these tables for its ID; replaceBlock puts them back.
-        savedSlot = id;
-        savedOpaque = Block.opaqueCubeLookup[id];
-        savedOpacity = Block.lightOpacity[id];
-        savedCanBlockGrass = Block.canBlockGrass[id];
-        Block.blocksList[id] = null;
-        return id;
+        return KirCompat.freeBlockSlot(id);
     }
-
-    private static int savedSlot = -1;
-    private static boolean savedOpaque;
-    private static int savedOpacity;
-    private static boolean savedCanBlockGrass;
 
     /**
      * Frees an item ID so a replacement item can be constructed in its slot without vanilla's
-     * "CONFLICT @" warning: super(KirUtil.constructItemSlot(original.shiftedIndex - 256), ...).
+     * "CONFLICT @" warning: super(KirUtil.constructItemSlot(KirCompat.itemID(original) - 256), ...).
      */
     public static int constructItemSlot(int id)
     {
-        Item.itemsList[256 + id] = null;
-        return id;
+        return KirCompat.freeItemSlot(id);
     }
 
     /**
@@ -138,41 +254,108 @@ public class KirUtil
      * at the replacement. If the original was already replaced by another mod it is put back untouched
      * and false is returned.
      */
-    public static boolean replaceItem(Item original, Item replacement, String mcpName, String obfName) throws IllegalAccessException
+    public static boolean replaceItem(Item original, Item replacement) throws IllegalAccessException
     {
-        int var4 = original.shiftedIndex;
+        int var4 = KirCompat.itemID(original);
 
-        if (!replacement.getClass().getSuperclass().equals(original.getClass()))
+        if (!original.getClass().isAssignableFrom(replacement.getClass()))
         {
-            Item.itemsList[var4] = original;
+            KirCompat.putItem(original, original);
             log("Item " + var4 + " is already changed by another mod (" + original.getClass().getName() + "), leaving it alone", (Throwable)null);
             return false;
         }
 
         copyFields(original, replacement);
-        Item.itemsList[var4] = replacement;
-        setStaticField(Item.class, replacement, mcpName, obfName);
+        KirCompat.putItem(original, replacement);
+        setStaticFieldHolding(KirCompat.itemFieldsClass(), original, replacement);
         return true;
     }
 
-    /** Sets a static (even final) field; logs and returns false if it can't. */
-    public static boolean setStaticField(Class owner, Object value, String ... names)
+    /** Sets a static (even final) field, found by its MCP name like findField; logs and returns false if it can't. */
+    public static boolean setStaticField(Class owner, Object value, String name)
     {
         try
         {
-            Field var3 = findField(owner, names);
-            Field var4 = Field.class.getDeclaredField("modifiers");
-            var4.setAccessible(true);
-            var4.setInt(var3, var3.getModifiers() & ~Modifier.FINAL);
-            var3.set((Object)null, value);
+            Field var3 = findField(owner, name);
+
+            if (var3 == null)
+            {
+                return false;
+            }
+
+            setStatic(var3, value);
             return true;
+        }
+        catch (Exception var4)
+        {
+            log("Could not update " + owner.getName() + "." + name, var4);
+            return false;
+        }
+    }
+
+    /**
+     * Points the static field of owner that holds original (Block.chest, Item.bowlEmpty...) at
+     * replacement. Finds the field by its value, so it needs no name and works in every version.
+     */
+    public static boolean setStaticFieldHolding(Class owner, Object original, Object replacement)
+    {
+        try
+        {
+            Field[] var3 = owner.getDeclaredFields();
+
+            for (int var4 = 0; var4 < var3.length; ++var4)
+            {
+                if (Modifier.isStatic(var3[var4].getModifiers()) && !var3[var4].getType().isPrimitive())
+                {
+                    var3[var4].setAccessible(true);
+
+                    if (var3[var4].get((Object)null) == original)
+                    {
+                        setStatic(var3[var4], replacement);
+                        return true;
+                    }
+                }
+            }
+
+            log("No static field of " + owner.getName() + " holds " + original, (Throwable)null);
         }
         catch (Exception var5)
         {
-            // Not fatal: the game uses Item.itemsList / Block.blocksList, the static field is a shortcut.
-            log("Could not update " + owner.getName() + "." + names[0], var5);
-            return false;
+            // Not fatal: the game uses the item and block tables, the static field is a shortcut.
+            log("Could not update the static field of " + owner.getName() + " holding " + original, var5);
         }
+
+        return false;
+    }
+
+    private static void setStatic(Field field, Object value) throws Exception
+    {
+        field.setAccessible(true);
+
+        if (!Modifier.isFinal(field.getModifiers()) || field.getType().isPrimitive())
+        {
+            if (Modifier.isFinal(field.getModifiers()))
+            {
+                Field var2 = Field.class.getDeclaredField("modifiers");
+                var2.setAccessible(true);
+                var2.setInt(field, field.getModifiers() & ~Modifier.FINAL);
+            }
+
+            field.set((Object)null, value);
+            return;
+        }
+
+        // A static final field: Field.set refuses it once the field has been read through reflection (as
+        // setStaticFieldHolding does to find it), because the read caches a read-only accessor that clearing FINAL
+        // afterwards doesn't replace. Unsafe writes the field itself. Looked up by reflection, so nothing links
+        // against sun.misc at compile time.
+        Class var3 = Class.forName("sun.misc.Unsafe");
+        Field var4 = var3.getDeclaredField("theUnsafe");
+        var4.setAccessible(true);
+        Object var5 = var4.get((Object)null);
+        Object var6 = var3.getMethod("staticFieldBase", new Class[] {Field.class}).invoke(var5, new Object[] {field});
+        Object var7 = var3.getMethod("staticFieldOffset", new Class[] {Field.class}).invoke(var5, new Object[] {field});
+        var3.getMethod("putObjectVolatile", new Class[] {Object.class, Long.TYPE, Object.class}).invoke(var5, new Object[] {var6, var7, value});
     }
 
     /** Reads an int field found with findField, or returns fallback. */
@@ -185,6 +368,55 @@ public class KirUtil
         catch (IllegalAccessException var4)
         {
             return fallback;
+        }
+    }
+
+    /** Reads a boolean field found with findField, or returns fallback. */
+    public static boolean getBoolean(Field field, Object owner, boolean fallback)
+    {
+        try
+        {
+            return field != null ? field.getBoolean(owner) : fallback;
+        }
+        catch (IllegalAccessException var4)
+        {
+            return fallback;
+        }
+    }
+
+    /** Writes an instance field found with findField, final or not (a final instance field can be set once it is accessible). */
+    public static void setFinalField(Field field, Object owner, Object value) throws IllegalAccessException
+    {
+        field.setAccessible(true);
+        field.set(owner, value);
+    }
+
+    /** Reads a float field found with findField, or returns fallback. */
+    public static float getFloat(Field field, Object owner, float fallback)
+    {
+        try
+        {
+            return field != null ? field.getFloat(owner) : fallback;
+        }
+        catch (IllegalAccessException var4)
+        {
+            return fallback;
+        }
+    }
+
+    /** Writes a float field found with findField; does nothing if it is missing. */
+    public static void setFloat(Field field, Object owner, float value)
+    {
+        try
+        {
+            if (field != null)
+            {
+                field.setFloat(owner, value);
+            }
+        }
+        catch (IllegalAccessException var4)
+        {
+            ;
         }
     }
 
@@ -210,54 +442,89 @@ public class KirUtil
      * the replacement. If the original was already replaced by another mod it is put back untouched and
      * false is returned.
      *
-     * @param mcpName the Block field holding the original, e.g. "chest"
-     * @param obfName the same field's obfuscated name, e.g. "au"
      */
-    public static boolean replaceBlock(Block original, Block replacement, String mcpName, String obfName) throws IllegalAccessException
+    public static boolean replaceBlock(Block original, Block replacement) throws IllegalAccessException
     {
-        int var4 = original.blockID;
+        int var4 = KirCompat.blockId(original);
 
-        if (!replacement.getClass().getSuperclass().equals(original.getClass()))
+        if (!original.getClass().isAssignableFrom(replacement.getClass()))
         {
-            Block.blocksList[var4] = original;
-
-            if (savedSlot == var4)
-            {
-                Block.opaqueCubeLookup[var4] = savedOpaque;
-                Block.lightOpacity[var4] = savedOpacity;
-                Block.canBlockGrass[var4] = savedCanBlockGrass;
-                savedSlot = -1;
-            }
-
+            KirCompat.putBlock(original, original);
             log("Block " + var4 + " is already changed by another mod (" + original.getClass().getName() + "), leaving it alone", (Throwable)null);
             return false;
         }
 
         copyFields(original, replacement);
-        Block.blocksList[var4] = replacement;
+        KirCompat.putBlock(original, replacement);
 
-        if (savedSlot == var4)
-        {
-            Block.opaqueCubeLookup[var4] = savedOpaque;
-            Block.lightOpacity[var4] = savedOpacity;
-            Block.canBlockGrass[var4] = savedCanBlockGrass;
-            savedSlot = -1;
-        }
-
-        try
-        {
-            Field var9 = findField(Block.class, mcpName, obfName);
-            Field var10 = Field.class.getDeclaredField("modifiers");
-            var10.setAccessible(true);
-            var10.setInt(var9, var9.getModifiers() & ~Modifier.FINAL);
-            var9.set((Object)null, replacement);
-        }
-        catch (Exception var8)
-        {
-            // Not fatal: the world uses Block.blocksList, the static field is only a shortcut.
-            log("Could not update Block." + mcpName, var8);
-        }
+        // Not fatal if it fails: the world uses the block table, the static field is only a shortcut.
+        setStaticFieldHolding(KirCompat.blockFieldsClass(), original, replacement);
 
         return true;
+    }
+
+    /* ---------------------------------------------------------------- Plugins built for Kirmod before 1.40 */
+
+    /*
+     * The reflection helpers as plugins compiled against Kirmod up to 1.39 (main) call them: a list of candidate
+     * names (the MCP name, then the obfuscated one) instead of one MCP name looked up in KirNames. Kirmod Extras 1.4
+     * and Kirmod SEUS 1.2 still call these, and the JVM finds a method by its exact signature, so without them those
+     * plugins stop the game at startup (NoSuchMethodError). Declared with String[] rather than String...: the same
+     * signature for the JVM, but Kirmod's own calls with one name can't be mistaken for them. New code: findField,
+     * findMethod, replaceBlock and replaceItem above.
+     */
+
+    /** Up to 1.39: the first of names that owner declares, or null (logged). */
+    public static Field findField(Class owner, String[] names)
+    {
+        for (int var2 = 0; var2 < names.length; ++var2)
+        {
+            try
+            {
+                Field var3 = owner.getDeclaredField(names[var2]);
+                var3.setAccessible(true);
+                return var3;
+            }
+            catch (NoSuchFieldException var4)
+            {
+                ;
+            }
+        }
+
+        log("Field " + owner.getName() + "." + (names.length > 0 ? names[0] : "?") + " not found", (Throwable)null);
+        return null;
+    }
+
+    /** Up to 1.39: the first of names that owner declares as a method without parameters, or null (logged). */
+    public static Method findMethod(Class owner, String[] names)
+    {
+        for (int var2 = 0; var2 < names.length; ++var2)
+        {
+            try
+            {
+                Method var3 = owner.getDeclaredMethod(names[var2], new Class[0]);
+                var3.setAccessible(true);
+                return var3;
+            }
+            catch (NoSuchMethodException var4)
+            {
+                ;
+            }
+        }
+
+        log("Method " + owner.getName() + "." + (names.length > 0 ? names[0] : "?") + " not found", (Throwable)null);
+        return null;
+    }
+
+    /** Up to 1.39, with the Block field's names: replaceBlock(original, replacement), which finds the field itself. */
+    public static boolean replaceBlock(Block original, Block replacement, String mcpName, String obfName) throws IllegalAccessException
+    {
+        return replaceBlock(original, replacement);
+    }
+
+    /** Up to 1.39, with the Item field's names: replaceItem(original, replacement), which finds the field itself. */
+    public static boolean replaceItem(Item original, Item replacement, String mcpName, String obfName) throws IllegalAccessException
+    {
+        return replaceItem(original, replacement);
     }
 }

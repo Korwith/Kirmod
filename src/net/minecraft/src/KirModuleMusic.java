@@ -21,7 +21,6 @@ public class KirModuleMusic extends KirModule
     /** Delay range in ticks [min, max) for each value. */
     private static final int[][] DELAYS = new int[][] {{24000, 48000}, {12000, 24000}, {6000, 12000}, {0, 0}};
 
-    private static final Field fieldTicksBeforeMusic = KirUtil.findField(SoundManager.class, "ticksBeforeMusic", "i");
 
     private final Random rand = new Random();
     private int lastMusicTicks = -1;
@@ -59,7 +58,7 @@ public class KirModuleMusic extends KirModule
 
     public boolean isAvailable()
     {
-        return fieldTicksBeforeMusic != null;
+        return KirSound.hasMusicDelay();
     }
 
     /** Ticks to wait before the next song with the current setting. */
@@ -71,26 +70,24 @@ public class KirModuleMusic extends KirModule
 
     public void update(Minecraft mc)
     {
-        if (KirMusic.isAvailable() || fieldTicksBeforeMusic == null || mc.sndManager == null)
+        if (KirMusic.isAvailable() || !KirSound.hasMusicDelay())
         {
             return;
         }
 
-        try
-        {
-            int var2 = fieldTicksBeforeMusic.getInt(mc.sndManager);
+        int var2 = KirSound.musicDelay(mc);
 
-            if (this.lastMusicTicks >= 0 && var2 > this.lastMusicTicks || var2 > DELAYS[this.getValue()][1])
-            {
-                var2 = this.getMusicDelay(this.rand);
-                fieldTicksBeforeMusic.setInt(mc.sndManager, var2);
-            }
-
-            this.lastMusicTicks = var2;
-        }
-        catch (IllegalAccessException var3)
+        if (var2 < 0)
         {
-            KirUtil.log("Could not change the music delay", var3);
+            return;
         }
+
+        if (this.lastMusicTicks >= 0 && var2 > this.lastMusicTicks || var2 > DELAYS[this.getValue()][1])
+        {
+            var2 = this.getMusicDelay(this.rand);
+            KirSound.setMusicDelay(mc, var2);
+        }
+
+        this.lastMusicTicks = var2;
     }
 }

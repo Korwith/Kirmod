@@ -225,9 +225,12 @@ public class mod_Kirmod extends BaseMod
         registerModule(INTEGRATED_SERVER);
     }
 
+    /** Kirmod's own version; omnimcp.json reads it from here for the file name. */
+    public static final String KIRMOD_VERSION = "1.39";
+
     public String getVersion()
     {
-        return "1.39 for 1.3.2";
+        return KIRMOD_VERSION + " for " + KirEdition.MC_VERSION;
     }
 
     public String getPriorities()
@@ -245,6 +248,8 @@ public class mod_Kirmod extends BaseMod
         {
             startModule((KirModule)var1.next());
         }
+
+        KirTextures.install();
 
         // Writes the defaults, including the KEY.enabled switches, on first start.
         saveConfig();
@@ -273,48 +278,25 @@ public class mod_Kirmod extends BaseMod
         {
             KirCapes.registerCommand();
             KirSkins.registerCommand();
+        }
+
+        if (KirEdition.TEXTURE_PACKS)
+        {
             KirTexturePacks.registerCommand();
         }
     }
 
     /**
-     * Adds the texture pack hook, an animation that ticks KirTexturePacks even at the main menu, and the
-     * ones that draw the Legacy chest, storage block and sticky piston tiles. ModLoader calls this again whenever the
-     * texture pack changes.
+     * Called by ModLoader at startup and whenever the texture pack changes: the block texture modules' part
+     * (KirTextures, which differs before and after Minecraft 1.5), the frame hook and the dark menus.
      */
     public void registerAnimation(Minecraft mc)
     {
-        ModLoader.addAnimation(KirTexturePacks.getTickFX(mc));
+        KirTextures.registerAnimations(mc);
         KirFrameHook.install(mc);
 
         // The earliest point the menus can be darkened at startup, and again after a pack change (1.37).
         KirDarkMenus.reapply(mc);
-
-        if (CHEST_MODELS.isEnabled() && KirModuleChests.chestTop >= 0)
-        {
-            ModLoader.addAnimation(KirModuleChests.getTilesFX(mc));
-        }
-
-        if (STORAGE_BLOCKS.isEnabled() && KirModuleStorageBlocks.hasTiles())
-        {
-            ModLoader.addAnimation(KirModuleStorageBlocks.getTilesFX(mc));
-        }
-
-        if (RUBIES.isEnabled() && KirModuleRubies.hasTiles())
-        {
-            ModLoader.addAnimation(KirModuleRubies.getTilesFX(mc));
-        }
-
-        if (STICKY_PISTONS.isEnabled() && KirModuleStickyPistons.hasTiles())
-        {
-            ModLoader.addAnimation(KirModuleStickyPistons.getTilesFX(mc));
-        }
-
-        // The Textures group and Ruby Ore, drawn over vanilla's own tiles (1.37).
-        if (KirModuleTexture.anyEnabled())
-        {
-            ModLoader.addAnimation(KirTerrainOverlay.get(mc));
-        }
     }
 
     /**
@@ -334,6 +316,7 @@ public class mod_Kirmod extends BaseMod
     public boolean onTickInGame(float partialTicks, Minecraft mc)
     {
         KirFrameHook.install(mc);
+        KirTextures.tick(mc);
 
         // ModLoader runs this after the frame is drawn; with the frame hook in place beforeFrame does the work.
         if (!KirFrameHook.isActive(mc))
@@ -360,14 +343,42 @@ public class mod_Kirmod extends BaseMod
     public boolean onTickInGUI(float partialTicks, Minecraft mc, GuiScreen screen)
     {
         KirFrameHook.install(mc);
+        KirTextures.tick(mc);
 
-        // onTickInGame already did it this frame if the player is in a world.
-        if (!KirFrameHook.isActive(mc) && mc.thePlayer.worldObj == null)
+        // onTickInGame already did it this frame if the player is in a world. From 1.5 ModLoader also calls
+        // this at the main menu, where there is no player.
+        if (!KirFrameHook.isActive(mc) && mc.thePlayer != null && mc.thePlayer.worldObj == null)
         {
             frame(mc);
         }
 
         return true;
+    }
+
+    /**
+     * 20 times a second, at the main menu too (from KirTextures: before 1.5 an animation ticks it, from 1.5
+     * ModLoader's hooks): the texture pack hook, the dark menus, and the music player while there is no world.
+     */
+    static void menuTick(Minecraft mc)
+    {
+        try
+        {
+            KirTexturePacks.update(mc);
+            KirLocalGame.install(mc);
+
+            // Keeps the menus dark, also at the main menu where mod_Kirmod's hooks don't run (1.37).
+            KirDarkMenus.tick(mc);
+
+            // In a world mod_Kirmod's tick runs the music player; at the main menu only this does (1.36).
+            if (mc.theWorld == null)
+            {
+                KirMusic.update(mc);
+            }
+        }
+        catch (Throwable var2)
+        {
+            KirUtil.log("Menu tick failed", var2);
+        }
     }
 
     /**
@@ -860,13 +871,19 @@ public class mod_Kirmod extends BaseMod
     /** True while a module's onWindowClick runs; its own clicks then go straight through. */
     private static boolean inWindowClick = false;
 
-    /** Asks the enabled modules about an inventory click (KirModule.onWindowClick); true if one did it. */
-    static boolean handleWindowClick(Minecraft mc, int windowId, int slot, int button, boolean shift, EntityPlayer player)
+    /**
+     * Asks the enabled modules about an inventory click (KirModule.onWindowClick); true if one did it. mode is
+     * the click's KirCompat.CLICK_* mode. Only plain clicks and shift-clicks go to the modules: the other modes
+     * of 1.4 and later (hotbar keys, middle click, Q, and 1.5's drag and double-click) go straight to vanilla.
+     */
+    static boolean handleWindowClick(Minecraft mc, int windowId, int slot, int button, int mode, EntityPlayer player)
     {
-        if (inWindowClick)
+        if (inWindowClick || mode != KirCompat.CLICK_PICKUP && mode != KirCompat.CLICK_SHIFT)
         {
             return false;
         }
+
+        boolean shift = mode == KirCompat.CLICK_SHIFT;
 
         inWindowClick = true;
 
@@ -898,14 +915,14 @@ public class mod_Kirmod extends BaseMod
      * An inventory click past every module's click hook (1.39): for clicks a module or Inventory Tweaks makes
      * itself, which Drag Click or Mass Shift-Click must not take for the player's own.
      */
-    static ItemStack windowClickDirect(Minecraft mc, int windowId, int slot, int button, boolean shift, EntityPlayer player)
+    static ItemStack windowClickDirect(Minecraft mc, int windowId, int slot, int button, int mode, EntityPlayer player)
     {
         boolean var6 = inWindowClick;
         inWindowClick = true;
 
         try
         {
-            return mc.playerController.windowClick(windowId, slot, button, shift, player);
+            return KirCompat.windowClick(mc.playerController, windowId, slot, button, mode, player);
         }
         finally
         {
@@ -942,7 +959,7 @@ public class mod_Kirmod extends BaseMod
     /** The vanilla options screen plus a "Kirmod..." button in the free slot next to Snooper Settings. */
     public static class GuiKirmodOptions extends GuiOptions
     {
-        private static final java.lang.reflect.Field fieldParent = KirUtil.findField(GuiOptions.class, "parentScreen", "c");
+        private static final java.lang.reflect.Field fieldParent = KirCompat.optionsParentField();
 
         public GuiKirmodOptions(GuiScreen par1GuiScreen, GameSettings par2GameSettings)
         {
@@ -965,15 +982,19 @@ public class mod_Kirmod extends BaseMod
             }
         }
 
+        /** The Kirmod button's id: not one of vanilla's (1.6's Resource Packs button is 105). */
+        private static final int BUTTON_ID = 4105;
+
         public void initGui()
         {
             super.initGui();
-            this.controlList.add(new GuiButton(105, this.width / 2 - 152, this.height / 6 + 144 - 6, 150, 20, "Kirmod..."));
+            int[] var1 = KirCompat.optionsButtonPosition(this.width, this.height);
+            KirCompat.buttons(this).add(new GuiButton(BUTTON_ID, var1[0], var1[1], 150, 20, "Kirmod..."));
         }
 
         protected void actionPerformed(GuiButton par1GuiButton)
         {
-            if (par1GuiButton.enabled && par1GuiButton.id == 105)
+            if (par1GuiButton.enabled && par1GuiButton.id == BUTTON_ID)
             {
                 this.mc.gameSettings.saveOptions();
                 this.mc.displayGuiScreen(new GuiKirmod(this));
@@ -989,7 +1010,7 @@ public class mod_Kirmod extends BaseMod
 
     private static File getConfigFile()
     {
-        return new File(Minecraft.getMinecraftDir(), "config/" + CONFIG_FILE_NAME);
+        return new File(KirCompat.gameDir(), "config/" + CONFIG_FILE_NAME);
     }
 
     private static void loadConfig()

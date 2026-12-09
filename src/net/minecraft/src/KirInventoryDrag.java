@@ -117,7 +117,7 @@ public class KirInventoryDrag
 
         EntityPlayer var1 = mc.thePlayer;
 
-        if (!(mc.currentScreen instanceof GuiContainer) || var1 == null || var1.craftingInventory != container || var1.inventory.getItemStack() == null)
+        if (!(mc.currentScreen instanceof GuiContainer) || var1 == null || KirCompat.openContainer(var1) != container || var1.inventory.getItemStack() == null)
         {
             cancel();
             return;
@@ -223,10 +223,10 @@ public class KirInventoryDrag
             return testSlot;
         }
 
-        ScaledResolution var2 = new ScaledResolution(mc.gameSettings, mc.displayWidth, mc.displayHeight);
-        int var3 = Mouse.getX() * var2.getScaledWidth() / mc.displayWidth - gui.guiLeft;
-        int var4 = var2.getScaledHeight() - Mouse.getY() * var2.getScaledHeight() / mc.displayHeight - 1 - gui.guiTop;
-        List var5 = gui.inventorySlots.inventorySlots;
+        ScaledResolution var2 = KirCompat.scaledResolution(mc);
+        int var3 = Mouse.getX() * var2.getScaledWidth() / mc.displayWidth - KirCompat.guiLeft(gui);
+        int var4 = var2.getScaledHeight() - Mouse.getY() * var2.getScaledHeight() / mc.displayHeight - 1 - KirCompat.guiTop(gui);
+        List var5 = KirCompat.containerOf(gui).inventorySlots;
 
         for (int var6 = 0; var6 < var5.size(); ++var6)
         {
@@ -250,7 +250,7 @@ public class KirInventoryDrag
         int[] var3 = getSplit(slots, held);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT);
         GL11.glPushMatrix();
-        GL11.glTranslatef((float)gui.guiLeft, (float)gui.guiTop, 80.0F);
+        GL11.glTranslatef((float)KirCompat.guiLeft(gui), (float)KirCompat.guiTop(gui), 80.0F);
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glDisable(GL11.GL_LIGHTING);
 
@@ -276,8 +276,8 @@ public class KirInventoryDrag
 
             if (var9.stackSize > 0)
             {
-                itemRenderer.renderItemIntoGUI(mc.fontRenderer, mc.renderEngine, var9, var7.xDisplayPosition, var7.yDisplayPosition);
-                itemRenderer.renderItemOverlayIntoGUI(mc.fontRenderer, mc.renderEngine, var9, var7.xDisplayPosition, var7.yDisplayPosition);
+                KirCompat.renderItemIntoGUI(itemRenderer, mc, var9, var7.xDisplayPosition, var7.yDisplayPosition);
+                KirCompat.renderItemOverlayIntoGUI(itemRenderer, mc, var9, var7.xDisplayPosition, var7.yDisplayPosition);
             }
         }
 

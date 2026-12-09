@@ -57,14 +57,13 @@ public class KirCapes
     public static final String OWNED_DIR_NAME = "capes";
 
     private static final String KEY_PREFIX = "kirmod-cape:";
-    private static final Field fieldImageData = KirUtil.findField(RenderEngine.class, "urlToImageDataMap", "i");
 
     private static List gallery;
     private static List categories;
     private static String selectedId = DEFAULT;
 
-    /** The image-map key the player's cape is drawn from, or null for no cape; set lazily by update(). */
-    private static String appliedKey;
+    /** The texture (KirCompat.addPlayerTexture) the player's cape is drawn from, or null for none; set lazily by update(). */
+    private static Object appliedKey;
     private static volatile boolean applyPending = true;
 
     /** Where the account's capes are: not logged in, being fetched, fetched, or the fetch failed. */
@@ -286,7 +285,7 @@ public class KirCapes
     /** .minecraft/capes/, created if missing. */
     public static File getOwnedDir()
     {
-        File var0 = new File(Minecraft.getMinecraftDir(), OWNED_DIR_NAME);
+        File var0 = new File(KirCompat.gameDir(), OWNED_DIR_NAME);
         var0.mkdirs();
         return var0;
     }
@@ -408,7 +407,7 @@ public class KirCapes
     private static String getAccessToken()
     {
         Minecraft var0 = ModLoader.getMinecraftInstance();
-        String var1 = var0 != null && var0.session != null ? var0.session.sessionId : null;
+        String var1 = var0 != null ? KirCompat.sessionId(var0) : null;
 
         if (var1 == null || !var1.startsWith("token:"))
         {
@@ -700,80 +699,54 @@ public class KirCapes
     /** Called every frame: loads the chosen cape if needed and points the player's cape at it. */
     static void update(Minecraft mc)
     {
-        if (fieldImageData == null || mc.renderEngine == null)
+        if (!KirCompat.canSwapPlayerTextures(mc))
         {
             return;
         }
 
-        if (applyPending)
+        // Before 1.6 the cape is drawn from the player's cloakUrl, whose image RenderGlobal releases when the player
+        // leaves the world; it is put back then.
+        if (applyPending || appliedKey != null && !KirCompat.hasPlayerTexture(mc, appliedKey))
         {
             applyPending = false;
-            applyCape(mc.renderEngine);
+            applyCape(mc);
         }
 
         if (mc.thePlayer != null)
         {
-            // Nothing applied on "default" leaves vanilla's cape (cloakUrl keeps vanilla's own URL).
-            mc.thePlayer.playerCloakUrl = appliedKey != null ? appliedKey : (isDefault() ? mc.thePlayer.cloakUrl : null);
+            // Nothing applied on "default" leaves vanilla's cape.
+            KirCompat.setShownCape(mc.thePlayer, appliedKey != null ? appliedKey : (isDefault() ? KirCompat.vanillaCape(mc.thePlayer) : null));
         }
     }
 
-    /** Replaces the cape image in the render engine's image map with the chosen one. */
-    private static void applyCape(RenderEngine renderEngine)
+    /** Replaces the cape texture Kirmod added to the game with the chosen one. */
+    private static void applyCape(Minecraft mc)
     {
         try
         {
-            Map var1 = (Map)fieldImageData.get(renderEngine);
-
             if (appliedKey != null)
             {
-                ThreadDownloadImageData var2 = (ThreadDownloadImageData)var1.remove(appliedKey);
-
-                if (var2 != null && var2.textureName >= 0)
-                {
-                    renderEngine.deleteTexture(var2.textureName);
-                }
-
+                KirCompat.removePlayerTexture(mc, appliedKey);
                 appliedKey = null;
             }
 
-            Cape var3 = getSelected();
-            BufferedImage var4 = var3 != null ? var3.loadImage() : null;
+            Cape var2 = getSelected();
+            BufferedImage var3 = var2 != null ? var2.loadImage() : null;
 
-            if (var4 != null)
+            if (var3 != null)
             {
-                ThreadDownloadImageData var5 = newImageData(var4);
                 // A new key each time, so nothing else holding the old one can draw a stale texture.
-                appliedKey = KEY_PREFIX + var3.id + "#" + System.nanoTime();
-                var1.put(appliedKey, var5);
+                appliedKey = KirCompat.addPlayerTexture(mc, KEY_PREFIX + var2.id + "#" + System.nanoTime(), var3);
             }
-            else if (var3 == null && !NONE.equals(selectedId) && !isDefault())
+            else if (var2 == null && !NONE.equals(selectedId) && !isDefault())
             {
                 KirUtil.log("Cape '" + selectedId + "' is gone, showing none", (Throwable)null);
             }
         }
-        catch (Exception var6)
+        catch (Exception var4)
         {
-            KirUtil.log("Could not apply the cape", var6);
+            KirUtil.log("Could not apply the cape", var4);
         }
-    }
-
-    /**
-     * An image-map entry that is already loaded. ThreadDownloadImageData's constructor starts a download
-     * thread, so the object is allocated without running it and its fields are set by hand.
-     */
-    private static ThreadDownloadImageData newImageData(BufferedImage image) throws Exception
-    {
-        Class var1 = Class.forName("sun.misc.Unsafe");
-        Field var2 = var1.getDeclaredField("theUnsafe");
-        var2.setAccessible(true);
-        Method var3 = var1.getMethod("allocateInstance", new Class[] {Class.class});
-        ThreadDownloadImageData var4 = (ThreadDownloadImageData)var3.invoke(var2.get((Object)null), new Object[] {ThreadDownloadImageData.class});
-        var4.image = image;
-        var4.referenceCount = 1;
-        var4.textureName = -1;
-        var4.textureSetupComplete = false;
-        return var4;
     }
 
     /* ------------------------------------------------------------------ Helpers */
@@ -827,13 +800,13 @@ public class KirCapes
 
         try
         {
-            if (Minecraft.getOs() == EnumOS.MACOS)
+            if (KirCompat.isMac())
             {
                 Runtime.getRuntime().exec(new String[] {"/usr/bin/open", var0});
                 return;
             }
 
-            if (Minecraft.getOs() == EnumOS.WINDOWS)
+            if (KirCompat.isWindows())
             {
                 Runtime.getRuntime().exec(new String[] {"cmd.exe", "/C", "start", "\"Open file\"", var0});
                 return;

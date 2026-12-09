@@ -61,12 +61,12 @@ public class KirInvTweaksShortcuts
 
             case MOVE_UP:
                 property = "shortcutKeyToUpperSection";
-                result.add(new int[] {this.mc.gameSettings.keyBindForward.keyCode});
+                result.add(new int[] {KirCompat.keyCode(this.mc.gameSettings.keyBindForward)});
                 break;
 
             case MOVE_DOWN:
                 property = "shortcutKeyToLowerSection";
-                result.add(new int[] {this.mc.gameSettings.keyBindBack.keyCode});
+                result.add(new int[] {KirCompat.keyCode(this.mc.gameSettings.keyBindBack)});
                 break;
 
             case DROP:
@@ -238,7 +238,7 @@ public class KirInvTweaksShortcuts
 
                 if (stack != null)
                 {
-                    ordered.add(Integer.valueOf(stack.itemID == Item.potion.shiftedIndex ? KirInvTweaksContainer.BREWING_BOTTLES : KirInvTweaksContainer.BREWING_INGREDIENT));
+                    ordered.add(Integer.valueOf(KirCompat.itemId(stack) == 373 /* potion */ ? KirInvTweaksContainer.BREWING_BOTTLES : KirInvTweaksContainer.BREWING_INGREDIENT));
                 }
             }
             else if (container.hasSection(KirInvTweaksContainer.ENCHANTMENT))
@@ -386,7 +386,7 @@ public class KirInvTweaksShortcuts
 
     private static boolean areSameItemType(ItemStack a, ItemStack b)
     {
-        return a.isItemEqual(b) || a.isItemStackDamageable() && a.itemID == b.itemID;
+        return a.isItemEqual(b) || a.isItemStackDamageable() && KirCompat.itemId(a) == KirCompat.itemId(b);
     }
 
     /** Where the next stack goes: a stack like it with room, else an empty slot (-999 to drop), or -1. */

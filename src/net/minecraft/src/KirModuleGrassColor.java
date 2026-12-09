@@ -8,7 +8,7 @@ public class KirModuleGrassColor extends KirModuleBiomeColor
 {
     public KirModuleGrassColor()
     {
-        super(KirUtil.findField(ColorizerGrass.class, "grassBuffer", "a"), "grassColors", "grassColor", "Global Grass Color", "Grass", "grasscolor", "grass");
+        super(KirUtil.findField(ColorizerGrass.class, "grassBuffer"), "grassColors", "grassColor", "Global Grass Color", "Grass", "grasscolor", "grass");
     }
 
     public String getCategory()
@@ -28,7 +28,7 @@ public class KirModuleGrassColor extends KirModuleBiomeColor
 
     protected int getBiomeColor(BiomeGenBase biome)
     {
-        return biome.getBiomeGrassColor();
+        return KirCompat.biomeGrassColor(biome);
     }
 
     protected void setColorBuffer(int[] buffer)
@@ -37,8 +37,8 @@ public class KirModuleGrassColor extends KirModuleBiomeColor
     }
 
     /** The grass block top. */
-    protected int getPreviewTexture()
+    protected Block getPreviewBlock()
     {
-        return 0;
+        return KirCompat.block(2);
     }
 }

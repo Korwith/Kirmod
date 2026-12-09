@@ -66,7 +66,7 @@ public class KirModulePanorama extends KirModule
 
             if (!KirCamera.startPanorama(mc))
             {
-                mc.ingameGUI.getChatGUI().printChatMessage("\u00a7cA Kirmod camera is busy; try again in a moment.");
+                KirCompat.printChat(mc, "\u00a7cA Kirmod camera is busy; try again in a moment.");
             }
         }
 

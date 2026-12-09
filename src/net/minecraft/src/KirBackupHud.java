@@ -157,7 +157,7 @@ public class KirBackupHud extends Gui
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, mc.renderEngine.getTexture(ICON));
+        KirCompat.bindTexture(mc, ICON);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, alpha);
         float var6 = 0.0F;
         float var7 = 0.0F;
@@ -242,7 +242,7 @@ public class KirBackupHud extends Gui
         }
 
         boolean var6 = var1 == KirBackups.FAILED;
-        ScaledResolution var7 = new ScaledResolution(mc.gameSettings, mc.displayWidth, mc.displayHeight);
+        ScaledResolution var7 = KirCompat.scaledResolution(mc);
         int var8 = var7.getScaledWidth();
         FontRenderer var9 = mc.fontRenderer;
         String var10 = var6 ? "Backup failed" : (var2 ? (var1 == KirBackups.RESTORING ? "Restoring..." : "Backing up...") : "World backed up");

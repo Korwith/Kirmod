@@ -54,12 +54,12 @@ public class KirInvTweaksContainer
         if (mc.currentScreen instanceof GuiContainer)
         {
             this.gui = (GuiContainer)mc.currentScreen;
-            this.container = this.gui.inventorySlots;
+            this.container = KirCompat.containerOf(this.gui);
         }
         else
         {
             this.gui = null;
-            this.container = mc.thePlayer.inventorySlots;
+            this.container = KirCompat.inventoryContainer(mc.thePlayer);
         }
 
         List slots = this.container.inventorySlots;
@@ -72,7 +72,7 @@ public class KirInvTweaksContainer
             this.put(CRAFTING_IN, slots.subList(1, 5));
             this.put(ARMOR, slots.subList(5, 9));
         }
-        else if (this.container instanceof ContainerCreative)
+        else if (KirCompat.isCreativeContainer(this.container))
         {
             this.put(ARMOR, slots.subList(5, 9));
             --size;
@@ -199,7 +199,7 @@ public class KirInvTweaksContainer
             this.leftClick(INVENTORY, empty);
         }
 
-        if (destStack != null && srcStack != null && srcStack.itemID == destStack.itemID && (srcStack.getMaxStackSize() == 1 || srcStack.hasTagCompound() || destStack.hasTagCompound()))
+        if (destStack != null && srcStack != null && KirCompat.itemId(srcStack) == KirCompat.itemId(destStack) && (srcStack.getMaxStackSize() == 1 || srcStack.hasTagCompound() || destStack.hasTagCompound()))
         {
             // Unstackable or tagged items of one id would merge or refuse to swap: go round an empty slot.
             int slotNumber = this.getFirstEmptyUsableSlotNumber();
@@ -300,7 +300,7 @@ public class KirInvTweaksContainer
 
         if (slot != -1)
         {
-            mod_Kirmod.windowClickDirect(this.mc, this.container.windowId, slot, right ? 1 : 0, false, this.mc.thePlayer);
+            mod_Kirmod.windowClickDirect(this.mc, this.container.windowId, slot, right ? 1 : 0, KirCompat.CLICK_PICKUP, this.mc.thePlayer);
         }
     }
 
@@ -314,9 +314,9 @@ public class KirInvTweaksContainer
             return null;
         }
 
-        ScaledResolution res = new ScaledResolution(this.mc.gameSettings, this.mc.displayWidth, this.mc.displayHeight);
-        int x = Mouse.getX() * res.getScaledWidth() / this.mc.displayWidth - this.gui.guiLeft;
-        int y = res.getScaledHeight() - Mouse.getY() * res.getScaledHeight() / this.mc.displayHeight - 1 - this.gui.guiTop;
+        ScaledResolution res = KirCompat.scaledResolution(this.mc);
+        int x = Mouse.getX() * res.getScaledWidth() / this.mc.displayWidth - KirCompat.guiLeft(this.gui);
+        int y = res.getScaledHeight() - Mouse.getY() * res.getScaledHeight() / this.mc.displayHeight - 1 - KirCompat.guiTop(this.gui);
         List slots = this.container.inventorySlots;
 
         for (int i = 0; i < slots.size(); ++i)
@@ -453,12 +453,12 @@ public class KirInvTweaksContainer
     /** A slot's number; the creative inventory's slots wrap the real one. */
     static int getSlotNumber(Slot slot)
     {
-        if (slot instanceof SlotCreativeInventory)
+        if (KirCompat.isCreativeSlot(slot))
         {
             if (!creativeSlotFieldSearched)
             {
                 creativeSlotFieldSearched = true;
-                Field[] fields = SlotCreativeInventory.class.getDeclaredFields();
+                Field[] fields = slot.getClass().getDeclaredFields();
 
                 for (int i = 0; i < fields.length; ++i)
                 {

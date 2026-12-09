@@ -24,7 +24,6 @@ public class KirModuleMusicPitch extends KirModule
     /** "-5" to "+5": value i is i - MAX_SEMITONES semitones. */
     private static final String[] VALUES = new String[MAX_SEMITONES * 2 + 1];
 
-    private static final Field fieldSndSystem = KirUtil.findField(SoundManager.class, "sndSystem", "a");
     private static final Field fieldSoundLibrary = KirUtil.findField(SoundSystem.class, "soundLibrary");
 
     static
@@ -67,7 +66,7 @@ public class KirModuleMusicPitch extends KirModule
 
     public boolean isAvailable()
     {
-        return fieldSndSystem != null && fieldSoundLibrary != null;
+        return KirSound.isAvailable() && fieldSoundLibrary != null;
     }
 
     /** Accepts a number of semitones such as "+3", "3" or "-2" (clamped to the range) as well as the value names. */
@@ -101,7 +100,7 @@ public class KirModuleMusicPitch extends KirModule
 
         try
         {
-            SoundSystem var2 = (SoundSystem)fieldSndSystem.get((Object)null);
+            SoundSystem var2 = KirSound.soundSystem(mc);
 
             if (var2 == null)
             {
@@ -115,13 +114,13 @@ public class KirModuleMusicPitch extends KirModule
             {
                 Library var6 = (Library)fieldSoundLibrary.get(var2);
                 HashMap var7 = var6 == null ? null : var6.getSources();
-                Source var8 = var7 == null ? null : (Source)var7.get("BgMusic");
+                Source var8 = var7 == null ? null : (Source)var7.get(KirSound.MUSIC_SOURCE);
                 var4 = var8 != null && Math.abs(var8.getPitch() - var3) > 1.0E-4F;
             }
 
             if (var4)
             {
-                var2.setPitch("BgMusic", var3);
+                var2.setPitch(KirSound.MUSIC_SOURCE, var3);
             }
         }
         catch (IllegalAccessException var10)

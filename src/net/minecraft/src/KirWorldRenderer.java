@@ -20,10 +20,10 @@ import org.lwjgl.opengl.GL11;
  */
 public class KirWorldRenderer extends WorldRenderer
 {
-    private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList", "y");
-    private static final Field fieldTileEntities = KirUtil.findField(WorldRenderer.class, "tileEntities", "B");
-    private static final Field fieldBytesDrawn = KirUtil.findField(WorldRenderer.class, "bytesDrawn", "C");
-    private static final Field fieldIsInitialized = KirUtil.findField(WorldRenderer.class, "isInitialized", "A");
+    private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList");
+    private static final Field fieldTileEntities = KirUtil.findField(WorldRenderer.class, "tileEntities");
+    private static final Field fieldBytesDrawn = KirUtil.findField(WorldRenderer.class, "bytesDrawn");
+    private static final Field fieldIsInitialized = KirUtil.findField(WorldRenderer.class, "isInitialized");
 
     /** Forge's hooks, all null without Forge. */
     private static Method beforeRenderPass;
@@ -127,7 +127,7 @@ public class KirWorldRenderer extends WorldRenderer
         var11.addAll(this.tileEntityRenderers);
         this.tileEntityRenderers.clear();
         byte var12 = 1;
-        ChunkCache var13 = new ChunkCache(this.worldObj, var4 - var12, var5 - var12, var6 - var12, var7 + var12, var8 + var12, var9 + var12);
+        ChunkCache var13 = KirCompat.newChunkCache(this.worldObj, var4 - var12, var5 - var12, var6 - var12, var7 + var12, var8 + var12, var9 + var12);
 
         if (!var13.extendedLevelsInChunkCache())
         {
@@ -147,7 +147,7 @@ public class KirWorldRenderer extends WorldRenderer
                     {
                         for (int var22 = var4; var22 < var7; ++var22)
                         {
-                            int var23 = var13.getBlockId(var22, var20, var21);
+                            int var23 = KirCompat.blockIdAt(var13, var22, var20, var21);
 
                             if (var23 > 0)
                             {
@@ -171,15 +171,15 @@ public class KirWorldRenderer extends WorldRenderer
                                     var1.setTranslation((double)(-this.posX), (double)(-this.posY), (double)(-this.posZ));
                                 }
 
-                                Block var25 = Block.blocksList[var23];
+                                Block var25 = KirCompat.block(var23);
 
                                 if (var25 != null)
                                 {
                                     if (var16 == 0 && this.hasTileEntity(var25, var13, var22, var20, var21))
                                     {
-                                        TileEntity var26 = var13.getBlockTileEntity(var22, var20, var21);
+                                        TileEntity var26 = KirCompat.tileEntityAt(var13, var22, var20, var21);
 
-                                        if (TileEntityRenderer.instance.hasSpecialRenderer(var26))
+                                        if (KirCompat.hasSpecialRenderer(var26))
                                         {
                                             this.tileEntityRenderers.add(var26);
                                         }

@@ -1,0 +1,1172 @@
+package net.minecraft.src;
+
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Logger;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.MinecraftServer;
+
+/**
+ * Vanilla names and calls that differ between the Minecraft versions Kirmod supports, behind one API. Each
+ * version has its own copy in versions/<version>/src/; shared code calls these instead of the vanilla
+ * member, so it compiles for every version. This is the copy for Minecraft 1.3.2.
+ *
+ * To add one: add the method to every version's KirCompat, each with that version's vanilla call.
+ */
+public final class KirCompat
+{
+    /** Inventory click modes, as PlayerControllerMP.windowClick takes them from 1.4 (1.3.2 has only these two). */
+    public static final int CLICK_PICKUP = 0;
+    public static final int CLICK_SHIFT = 1;
+
+    /**
+     * Whether vanilla drags stacks over slots itself (click modes 5 and 6, which come with 1.5): Kirmod's Drag Click is then
+     * unavailable, so the two don't both act on a drag.
+     */
+    public static final boolean VANILLA_INVENTORY_DRAG = false;
+
+    /** Whether vanilla's HUD shows the held item's name when you switch to it (from 1.4). */
+    public static final boolean VANILLA_HELD_ITEM_NAME = false;
+
+
+    private KirCompat()
+    {
+    }
+
+    /** Item.shiftedIndex (itemID from 1.4). */
+    public static int itemID(Item item)
+    {
+        return item.shiftedIndex;
+    }
+
+    /** EntityPlayer.craftingInventory (openContainer from 1.4): the open container, or the inventory's. */
+    public static Container openContainer(EntityPlayer player)
+    {
+        return player.craftingInventory;
+    }
+
+    public static void setOpenContainer(EntityPlayer player, Container container)
+    {
+        player.craftingInventory = container;
+    }
+
+    /** WorldProvider.worldType (dimensionId from 1.4): 0 overworld, -1 Nether, 1 End. */
+    public static int dimension(WorldProvider provider)
+    {
+        return provider.worldType;
+    }
+
+    public static void setDimension(WorldProvider provider, int dimension)
+    {
+        provider.worldType = dimension;
+    }
+
+    /**
+     * An inventory click: PlayerControllerMP.windowClick with a click mode (CLICK_PICKUP, CLICK_SHIFT). In 1.3.2
+     * windowClick takes a shift flag instead of the mode.
+     */
+    public static ItemStack windowClick(PlayerControllerMP controller, int windowId, int slot, int button, int mode, EntityPlayer player)
+    {
+        return controller.windowClick(windowId, slot, button, mode == CLICK_SHIFT, player);
+    }
+
+    /** ItemStack.func_77970_a (areItemStackTagsEqual from 1.4). */
+    public static boolean stackTagsEqual(ItemStack a, ItemStack b)
+    {
+        return ItemStack.func_77970_a(a, b);
+    }
+
+    /** A Vec3 from the pool vanilla would use for world: 1.3.2 has one pool per thread. */
+    public static Vec3 vec3(World world, double x, double y, double z)
+    {
+        return Vec3.getVec3Pool().getVecFromPool(x, y, z);
+    }
+
+    /** Empties the calling chunk builder thread's Vec3 pool after a build (see KirChunkBuilder). */
+    public static void clearBuilderVec3Pool()
+    {
+        Vec3.getVec3Pool().clear();
+    }
+
+    /** new ExtendedBlockStorage: 1.4 adds whether the world has sky light. */
+    public static ExtendedBlockStorage newBlockStorage(int y, boolean hasSky)
+    {
+        return new ExtendedBlockStorage(y);
+    }
+
+    /** World.markBlockNeedsUpdate (markBlockForUpdate from 1.4): resend and redraw one block. */
+    public static void markBlockForUpdate(World world, int x, int y, int z)
+    {
+        world.markBlockNeedsUpdate(x, y, z);
+    }
+
+    /** World.markBlocksDirty (markBlockRangeForRenderUpdate from 1.4). */
+    public static void markBlocksForRenderUpdate(World world, int x1, int y1, int z1, int x2, int y2, int z2)
+    {
+        world.markBlocksDirty(x1, y1, z1, x2, y2, z2);
+    }
+
+    /** World.setEntityDead (removeEntity from 1.4): kills the entity and lets the world drop it. */
+    public static void removeEntity(World world, Entity entity)
+    {
+        world.setEntityDead(entity);
+    }
+
+    /** World.removeEntity (removePlayerEntityDangerously from 1.4): takes the entity out of the world at once. */
+    public static void removeEntityNow(World world, Entity entity)
+    {
+        world.removeEntity(entity);
+    }
+
+    /** EntityThrowable.thrower (private from 1.4, read with getThrower). */
+    public static Entity thrower(EntityThrowable entity)
+    {
+        return entity.thrower;
+    }
+
+    /** The name an item stack shows (the first line of its tooltip). */
+    public static String itemName(ItemStack stack, EntityPlayer player)
+    {
+        return (String)stack.getItemNameandInformation().get(0);
+    }
+
+    /** ColorizerFoliage.getFoilageBiomeColorizer (setFoliageBiomeColorizer from 1.4). */
+    public static void setFoliageColors(int[] colors)
+    {
+        ColorizerFoliage.getFoilageBiomeColorizer(colors);
+    }
+
+    /** EntityPlayerMP.serverForThisPlayer (playerNetServerHandler from 1.4). */
+    public static NetServerHandler netHandler(EntityPlayerMP player)
+    {
+        return player.serverForThisPlayer;
+    }
+
+    /** Whether sender may run an operator command (1.4 adds permission levels; these need level 2). */
+    public static boolean canUseCommand(ICommandSender sender, String command)
+    {
+        return sender.canCommandSenderUseCommand(command);
+    }
+
+    /** MinecraftServer.theWorldServer (worldServers from 1.4): one per dimension, null entries until loaded. */
+    public static WorldServer[] worldServers(MinecraftServer server)
+    {
+        return server.theWorldServer;
+    }
+
+    /** GuiNewChat.func_73767_b (addToSentMessages from 1.4): adds a line to the chat input's history. */
+    public static void addToSentMessages(GuiNewChat chat, String message)
+    {
+        chat.func_73767_b(message);
+    }
+
+    /** World.lightningFlash (lastLightningBolt from 1.4): ticks left of the sky's lightning flash. */
+    public static void setLightningFlash(World world, int ticks)
+    {
+        world.lightningFlash = ticks;
+    }
+
+    /** EntityPlayer.inventorySlots (inventoryContainer from 1.4): the player's own inventory container. */
+    public static Container inventoryContainer(EntityPlayer player)
+    {
+        return player.inventorySlots;
+    }
+
+    /** Where from would respawn in world: its bed, if the bed is still there; else null. */
+    public static ChunkCoordinates verifyRespawn(World world, EntityPlayer from)
+    {
+        return EntityPlayer.verifyRespawnCoordinates(world, from.getSpawnChunk());
+    }
+
+    /** Gives to the bed spawn point of from (and from 1.4, whether it is forced). */
+    public static void copyBedLocation(EntityPlayer to, EntityPlayer from)
+    {
+        to.setSpawnChunk(from.getSpawnChunk());
+    }
+
+    /** EntityPlayer.getSpawnChunk (getBedLocation from 1.4): the bed spawn point, or null. */
+    public static ChunkCoordinates bedLocation(EntityPlayer player)
+    {
+        return player.getSpawnChunk();
+    }
+
+    /** Profiler.func_76322_c: the name of the innermost section being profiled. */
+    public static String lastSectionName(Profiler profiler)
+    {
+        return profiler.func_76322_c();
+    }
+
+    /** ModelBiped.setRotationAngles (1.4 adds the entity). */
+    public static void setRotationAngles(ModelBiped model, float a, float b, float c, float d, float e, float scale, Entity entity)
+    {
+        model.setRotationAngles(a, b, c, d, e, scale);
+    }
+
+    /** Whether thread is the integrated server's main thread (ThreadServerApplication; ThreadMinecraftServer from 1.4). */
+    public static boolean isServerThread(Thread thread)
+    {
+        return thread instanceof ThreadServerApplication;
+    }
+
+    /** Puts entity, just moved into world, at or into a nether portal there (Teleporter; one per world from 1.4). */
+    public static void placeInPortal(WorldServer world, Entity entity)
+    {
+        (new Teleporter()).placeInPortal(world, entity);
+    }
+
+    /** PlayerControllerMP.func_78748_a (setPlayerCapabilities from 1.4): flying and the like, from the game type. */
+    public static void setPlayerCapabilities(PlayerControllerMP controller, EntityPlayer player)
+    {
+        controller.func_78748_a(player);
+    }
+
+    /** ItemStack.func_77941_a (onBlockDestroyed from 1.4): wears the tool that broke a block. */
+    public static void onBlockDestroyed(ItemStack stack, World world, int blockId, int x, int y, int z, EntityPlayer player)
+    {
+        stack.func_77941_a(world, blockId, x, y, z, player);
+    }
+
+    /** Container.updateCraftingResults (detectAndSendChanges from 1.4): sends what changed to the watchers. */
+    public static void detectAndSendChanges(Container container)
+    {
+        container.updateCraftingResults();
+    }
+
+    /** Tile entities Tile Suppressor must never freeze: machinery that redstone or the player relies on. */
+    public static boolean mustKeepTicking(TileEntity tileEntity)
+    {
+        return false;
+    }
+
+    /** Tile entities with nothing to open, so Tile Suppressor lets blocks be placed against them when frozen. */
+    public static boolean hasNothingToOpen(TileEntity tileEntity)
+    {
+        return false;
+    }
+
+    /** Container screens Inventory Tweaks treats like the inventory screen (sort key, shortcuts, settings button). */
+    public static boolean isPlainInventoryScreen(GuiScreen screen)
+    {
+        return false;
+    }
+
+    /** How far away vanilla draws a tile entity, squared: 64 blocks (from 1.4 a beacon's beam goes 256). */
+    public static double renderDistanceSq(TileEntity tileEntity)
+    {
+        return 4096.0D;
+    }
+
+    /** IntegratedPlayerList.tagsForLastWrittenPlayer: the host player's saved data, which the integrated server keeps. */
+    public static Field hostPlayerDataField()
+    {
+        return KirUtil.findField(IntegratedPlayerList.class, "tagsForLastWrittenPlayer");
+    }
+
+    /** PlayerControllerMP.prevBlockDamageMP. */
+    public static Field prevBlockDamageField()
+    {
+        return KirUtil.findField(PlayerControllerMP.class, "prevBlockDamageMP");
+    }
+
+    /** GuiScreen.controlList: the screen's buttons. */
+    public static List buttons(GuiScreen screen)
+    {
+        return screen.controlList;
+    }
+
+    /** Binds an OpenGL texture by id. */
+    public static void bindTexture(Minecraft mc, int texture)
+    {
+        mc.renderEngine.bindTexture(texture);
+    }
+
+    /** Points the cape vanilla draws on player (its playerCloakUrl) at a texture from addPlayerTexture, at vanillaCape, or at none (null). */
+    public static void setShownCape(EntityPlayer player, Object cape)
+    {
+        player.playerCloakUrl = (String)cape;
+    }
+
+    /** The cape vanilla would draw on player (its URL), for setShownCape. */
+    public static Object vanillaCape(EntityPlayer player)
+    {
+        return player.cloakUrl;
+    }
+
+    /** new ChunkCache. */
+    public static ChunkCache newChunkCache(World world, int x0, int y0, int z0, int x1, int y1, int z1)
+    {
+        return new ChunkCache(world, x0, y0, z0, x1, y1, z1);
+    }
+
+    /** An AxisAlignedBB from the calling thread's pool. */
+    public static AxisAlignedBB aabb(double x0, double y0, double z0, double x1, double y1, double z1)
+    {
+        return AxisAlignedBB.getAABBPool().addOrModifyAABBInPool(x0, y0, z0, x1, y1, z1);
+    }
+
+    /*
+     * OptiFine's video settings (KirOptifine): the game's options enum, and GameSettings' calls on one of its options,
+     * typed Object so shared code never names the enum (EnumOptions; GameSettings.Options from 1.7). OptiFine keeps the game's names for these.
+     */
+    public static Class optionsClass()
+    {
+        return EnumOptions.class;
+    }
+
+    public static boolean isFloatOption(Object option)
+    {
+        return ((EnumOptions)option).getEnumFloat();
+    }
+
+    /** The option's text, as its button shows it ("Fog: Fancy"). */
+    public static String optionText(GameSettings settings, Object option)
+    {
+        return settings.getKeyBinding((EnumOptions)option);
+    }
+
+    /** The option's next value, as a click on its button gives. */
+    public static void cycleOption(GameSettings settings, Object option)
+    {
+        settings.setOptionValue((EnumOptions)option, 1);
+    }
+
+    /** A slider option's value, 0 to 1. */
+    public static float optionFloat(GameSettings settings, Object option)
+    {
+        return settings.getOptionFloatValue((EnumOptions)option);
+    }
+
+    /** Sets a slider option's value, 0 to 1, as its slider does. */
+    public static void setOptionFloat(GameSettings settings, Object option, float value)
+    {
+        settings.setOptionFloatValue((EnumOptions)option, value);
+    }
+
+    /** Whether smooth lighting is on (a boolean until 1.5). */
+    public static boolean smoothLighting(GameSettings settings)
+    {
+        return settings.ambientOcclusion;
+    }
+
+    /** Removes the block at x, y, z, notifying its neighbours and the renderer. */
+    public static boolean setBlockToAir(World world, int x, int y, int z)
+    {
+        return world.setBlockWithNotify(x, y, z, 0);
+    }
+
+    /** Block.stoneOvenIdle and Block.stoneOvenActive: the furnace, unlit and lit. */
+    public static Block furnaceIdle()
+    {
+        return Block.stoneOvenIdle;
+    }
+
+    public static Block furnaceBurning()
+    {
+        return Block.stoneOvenActive;
+    }
+
+    /**
+     * The logger the integrated server logs its start to: KirLocalGame's filter parks vanilla's server thread at
+     * that line. Until 1.5, MinecraftServer.logger.
+     */
+    public static Logger serverLogger()
+    {
+        return MinecraftServer.logger;
+    }
+
+    /** Whether an adventure mode player may break the block at x, y, z: never in 1.3.2, with the right tool from 1.4. */
+    public static boolean adventureMayBreak(EntityPlayer player, int x, int y, int z)
+    {
+        return false;
+    }
+
+    /**
+     * Binds the block texture atlas and returns the texture coordinates (u0, v0, u1, v1) of block's texture for
+     * a side and metadata: a terrain.png tile before 1.5.
+     */
+    public static float[] blockIconUV(Minecraft mc, Block block, int side, int meta)
+    {
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, mc.renderEngine.getTexture("/terrain.png"));
+        return tileUV(block.getBlockTextureFromSideAndMetadata(side, meta));
+    }
+
+    /** Like blockIconUV, for an item's icon (a gui/items.png tile before 1.5). */
+    public static float[] itemIconUV(Minecraft mc, Item item, int damage)
+    {
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, mc.renderEngine.getTexture("/gui/items.png"));
+        return tileUV(item.getIconFromDamage(damage));
+    }
+
+    private static float[] tileUV(int tile)
+    {
+        float var1 = (float)(tile % 16) / 16.0F;
+        float var2 = (float)(tile / 16) / 16.0F;
+        return new float[] {var1, var2, var1 + 0.0625F, var2 + 0.0625F};
+    }
+
+    /** The game's folder, .minecraft (Minecraft.getMinecraftDir; mc.mcDataDir from 1.6). */
+    public static File gameDir()
+    {
+        return Minecraft.getMinecraftDir();
+    }
+
+    /** Whether the game runs on macOS (Minecraft.getOs; Util.getOSType from 1.6). */
+    public static boolean isMac()
+    {
+        return Minecraft.getOs() == EnumOS.MACOS;
+    }
+
+    /** Whether the game runs on Windows. */
+    public static boolean isWindows()
+    {
+        return Minecraft.getOs() == EnumOS.WINDOWS;
+    }
+
+    /** Whether singleplayer is paused by a menu (Minecraft.isGamePaused; private from 1.6). */
+    public static boolean isGamePaused(Minecraft mc)
+    {
+        return mc.isGamePaused;
+    }
+
+    /** The launcher's session (private from 1.6). */
+    public static Session session(Minecraft mc)
+    {
+        return mc.session;
+    }
+
+    /** The session id the launcher gave the game (the access token), or null. */
+    public static String sessionId(Minecraft mc)
+    {
+        return mc.session != null ? mc.session.sessionId : null;
+    }
+
+    /** Says message to player in chat (a ChatMessageComponent from 1.6, an IChatComponent from 1.7). */
+    public static void sendChat(EntityPlayer player, String message)
+    {
+        player.sendChatToPlayer(message);
+    }
+
+    /** A translated message with its arguments filled in, as the game's commands say them. */
+    public static String translate(String key, Object ... args)
+    {
+        return StringTranslate.getInstance().translateKeyFormat(key, args);
+    }
+
+    /** The name an item stack is given in chat (Item.func_77653_i; getItemStackDisplayName from 1.6). */
+    public static String itemDisplayName(ItemStack stack)
+    {
+        return Item.itemsList[stack.itemID].func_77653_i(stack);
+    }
+
+    /** An entity's health: a whole number of half hearts until 1.6, a float on EntityLivingBase from 1.6. */
+    public static float health(EntityLiving entity)
+    {
+        return (float)entity.getHealth();
+    }
+
+    public static void setHealth(EntityLiving entity, float health)
+    {
+        entity.setEntityHealth((int)health);
+    }
+
+    /** Points the view at entity (Minecraft.renderViewEntity: an EntityLiving, an EntityLivingBase from 1.6). */
+    public static void setViewEntity(Minecraft mc, Entity entity)
+    {
+        mc.renderViewEntity = (EntityLiving)entity;
+    }
+
+    /**
+     * A vanilla texture's path in this version, from its path before 1.6 ("/gui/gui.png"; Kirmod's own are
+     * "/kirmod/..."): the same before 1.6. From 1.6 textures are resource pack resources ("textures/gui/widgets.png").
+     */
+    public static String texturePath(String path)
+    {
+        return path;
+    }
+
+    /** Whether the game's textures can be read and bound yet (the render engine and texture packs are made). */
+    public static boolean texturesReady(Minecraft mc)
+    {
+        return mc.renderEngine != null && mc.texturePackList != null;
+    }
+
+    /** The GL texture of a texture of the selected pack (or the game) by its path before 1.6, loaded if needed. */
+    public static int textureId(Minecraft mc, String path)
+    {
+        return mc.renderEngine.getTexture(path);
+    }
+
+    /** Binds a texture of the selected pack (or the game) by its path before 1.6. */
+    public static void bindTexture(Minecraft mc, String path)
+    {
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, mc.renderEngine.getTexture(path));
+    }
+
+    /** A file of the selected texture pack (the game's if the pack hasn't got it, as packs do) by its path before 1.6; null if none has it. */
+    public static InputStream packResource(Minecraft mc, String path)
+    {
+        try
+        {
+            return mc.texturePackList.getSelectedTexturePack().getResourceAsStream(path);
+        }
+        catch (Exception var3)
+        {
+            return null;
+        }
+    }
+
+    /** Whether the selected pack (or the game) has that file. */
+    public static boolean hasPackResource(Minecraft mc, String path)
+    {
+        InputStream var2 = packResource(mc, path);
+
+        if (var2 == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            var2.close();
+        }
+        catch (IOException var4)
+        {
+            ;
+        }
+
+        return true;
+    }
+
+    /** The selected texture pack, to notice a change (compare with equals). */
+    public static Object selectedPack(Minecraft mc)
+    {
+        return mc.texturePackList.getSelectedTexturePack();
+    }
+
+    /** A new GL texture holding image. */
+    public static int newTexture(Minecraft mc, BufferedImage image)
+    {
+        return mc.renderEngine.allocateAndSetupTexture(image);
+    }
+
+    public static void deleteTexture(Minecraft mc, int texture)
+    {
+        mc.renderEngine.deleteTexture(texture);
+    }
+
+    /** Overwrites EntityRenderer's lightmap (its field lightmapTexture: the GL texture until 1.6) with 16 x 16 colors. */
+    public static void uploadLightmap(Minecraft mc, Field lightmapTexture, int[] colors)
+    {
+        try
+        {
+            mc.renderEngine.createTextureFromBytes(colors, 16, 16, lightmapTexture.getInt(mc.entityRenderer));
+        }
+        catch (IllegalAccessException var4)
+        {
+            ;
+        }
+    }
+
+    /** RenderItem.renderItemIntoGUI (it takes the TextureManager from 1.6). */
+    public static void renderItemIntoGUI(RenderItem renderer, Minecraft mc, ItemStack stack, int x, int y)
+    {
+        renderer.renderItemIntoGUI(mc.fontRenderer, mc.renderEngine, stack, x, y);
+    }
+
+    /** RenderItem.renderItemOverlayIntoGUI: the stack size and damage bar. */
+    public static void renderItemOverlayIntoGUI(RenderItem renderer, Minecraft mc, ItemStack stack, int x, int y)
+    {
+        renderer.renderItemOverlayIntoGUI(mc.fontRenderer, mc.renderEngine, stack, x, y);
+    }
+
+    /** Prints message in the chat, for the player only (a chat component from 1.7). */
+    public static void printChat(Minecraft mc, String message)
+    {
+        mc.ingameGUI.getChatGUI().printChatMessage(message);
+    }
+
+    /* Skins and capes (KirSkins, KirCapes): until 1.6 the game draws them from its downloaded images, by URL. */
+
+    private static final Field DOWNLOADED_IMAGES = KirUtil.findField(RenderEngine.class, "urlToImageDataMap");
+
+    /** Whether skins and capes can be swapped: the game's downloaded images can be reached. */
+    public static boolean canSwapPlayerTextures(Minecraft mc)
+    {
+        return DOWNLOADED_IMAGES != null && mc.renderEngine != null;
+    }
+
+    /** Adds image to the game's skins and capes under key, as if it were downloaded; returns what setPlayerSkin and setShownCape take. */
+    public static Object addPlayerTexture(Minecraft mc, String key, BufferedImage image) throws Exception
+    {
+        ((Map)DOWNLOADED_IMAGES.get(mc.renderEngine)).put(key, newImageData(image));
+        return key;
+    }
+
+    /** Whether the game still has it: the world releases a player's images when it unloads them. */
+    public static boolean hasPlayerTexture(Minecraft mc, Object texture)
+    {
+        try
+        {
+            return ((Map)DOWNLOADED_IMAGES.get(mc.renderEngine)).containsKey(texture);
+        }
+        catch (Exception var3)
+        {
+            return true;
+        }
+    }
+
+    public static void removePlayerTexture(Minecraft mc, Object texture) throws Exception
+    {
+        ThreadDownloadImageData var2 = (ThreadDownloadImageData)((Map)DOWNLOADED_IMAGES.get(mc.renderEngine)).remove(texture);
+
+        if (var2 != null && var2.textureName >= 0)
+        {
+            mc.renderEngine.deleteTexture(var2.textureName);
+        }
+    }
+
+    /**
+     * An image-map entry that is already loaded. ThreadDownloadImageData's constructor starts a download thread,
+     * so the object is allocated without running it and its fields are set by hand.
+     */
+    private static ThreadDownloadImageData newImageData(BufferedImage image) throws Exception
+    {
+        Class var1 = Class.forName("sun.misc.Unsafe");
+        Field var2 = var1.getDeclaredField("theUnsafe");
+        var2.setAccessible(true);
+        Method var3 = var1.getMethod("allocateInstance", new Class[] {Class.class});
+        ThreadDownloadImageData var4 = (ThreadDownloadImageData)var3.invoke(var2.get((Object)null), new Object[] {ThreadDownloadImageData.class});
+        var4.image = image;
+        var4.referenceCount = 1;
+        var4.textureName = -1;
+        var4.textureSetupComplete = false;
+        return var4;
+    }
+
+    /** The skin the game draws player with (its skinUrl), to hand back to setPlayerSkin. */
+    public static Object playerSkin(EntityPlayer player)
+    {
+        return player.skinUrl;
+    }
+
+    /** Points player's skin at a texture from addPlayerTexture, or back at what playerSkin gave. */
+    public static void setPlayerSkin(EntityPlayer player, Object skin)
+    {
+        player.skinUrl = (String)skin;
+    }
+
+    /** Whether the player looks at a block (MovingObjectPosition.typeOfHit: EnumMovingObjectType.TILE; MovingObjectType.BLOCK from 1.7). */
+    public static boolean isBlockHit(MovingObjectPosition target)
+    {
+        return target != null && target.typeOfHit == EnumMovingObjectType.TILE;
+    }
+
+    /** Plays a sound for the player only, not placed in the world (a click, InvTweaks' sounds): SoundManager.playSoundFX. */
+    public static void playUiSound(Minecraft mc, String name, float volume, float pitch)
+    {
+        if (mc.sndManager != null)
+        {
+            mc.sndManager.playSoundFX(name, volume, pitch);
+        }
+    }
+
+    /** Plays a sound at a place in the world for the player only (SoundManager.playSound). */
+    public static void playSoundAt(Minecraft mc, String name, float x, float y, float z, float volume, float pitch)
+    {
+        if (mc.sndManager != null)
+        {
+            mc.sndManager.playSound(name, x, y, z, volume, pitch);
+        }
+    }
+
+    /** Where Options gets its Kirmod... button (150 x 20): a free place of the version's Options screen. */
+    public static int[] optionsButtonPosition(int width, int height)
+    {
+        return new int[] {width / 2 - 152, height / 6 + 144 - 6};
+    }
+
+    /* GUI widgets: GuiButton's fields have searge names in 1.7's MCP. */
+
+    public static int buttonX(GuiButton button)
+    {
+        return button.xPosition;
+    }
+
+    public static int buttonY(GuiButton button)
+    {
+        return button.yPosition;
+    }
+
+    public static int buttonWidth(GuiButton button)
+    {
+        return button.width;
+    }
+
+    public static int buttonHeight(GuiButton button)
+    {
+        return button.height;
+    }
+
+    /** Whether the button is drawn (GuiButton.drawButton). */
+    public static boolean buttonVisible(GuiButton button)
+    {
+        return button.drawButton;
+    }
+
+    /* Keys: KeyBinding's fields are private from 1.7. */
+
+    public static int keyCode(KeyBinding key)
+    {
+        return key.keyCode;
+    }
+
+    public static void setKeyCode(KeyBinding key, int code)
+    {
+        key.keyCode = code;
+    }
+
+    /** Whether the key is held down now (KeyBinding.pressed). */
+    public static boolean keyHeld(KeyBinding key)
+    {
+        return key.pressed;
+    }
+
+    /** The key's name as Options > Controls and options.txt have it (KeyBinding.keyDescription). */
+    public static String keyName(KeyBinding key)
+    {
+        return key.keyDescription;
+    }
+
+    /** A new key binding (from 1.7 every key belongs to a category of Options > Controls: "Kirmod"). */
+    public static KeyBinding newKeyBinding(String name, int code)
+    {
+        return new KeyBinding(name, code);
+    }
+
+    /* Items and blocks by id: from 1.7 they are objects in registries, still with ids. */
+
+    /** The item id of a stack (ItemStack.itemID). */
+    public static int itemId(ItemStack stack)
+    {
+        return stack.itemID;
+    }
+
+    /** How many item ids there are (Item.itemsList's length; blocks are the first 4096 from 1.7 too). */
+    public static final int ITEM_IDS = Item.itemsList.length;
+
+    /** The item with that id, or null (Item.itemsList; Item.getItemById from 1.7). */
+    public static Item item(int id)
+    {
+        return id >= 0 && id < Item.itemsList.length ? Item.itemsList[id] : null;
+    }
+
+    /** The block with that id, or null for air and unused ids (Block.blocksList; Block.getBlockById from 1.7). */
+    public static Block block(int id)
+    {
+        return id >= 0 && id < Block.blocksList.length ? Block.blocksList[id] : null;
+    }
+
+    /** Block.blockID (Block.getIdFromBlock from 1.7). */
+    public static int blockId(Block block)
+    {
+        return block.blockID;
+    }
+
+    /** The id of the block at x, y, z, 0 for air (IBlockAccess.getBlockId; getBlock from 1.7). */
+    public static int blockIdAt(IBlockAccess world, int x, int y, int z)
+    {
+        return world.getBlockId(x, y, z);
+    }
+
+    /** The tile entity at x, y, z, or null (getBlockTileEntity; getTileEntity from 1.7). */
+    public static TileEntity tileEntityAt(IBlockAccess world, int x, int y, int z)
+    {
+        return world.getBlockTileEntity(x, y, z);
+    }
+
+    /* Entities and worlds. */
+
+    /** The player's name (EntityPlayer.username; getCommandSenderName from 1.7). */
+    public static String username(EntityPlayer player)
+    {
+        return player.username;
+    }
+
+    public static int entityId(Entity entity)
+    {
+        return entity.entityId;
+    }
+
+    public static void setEntityId(Entity entity, int id)
+    {
+        entity.entityId = id;
+    }
+
+    /** Whether the world is the client's copy (World.isRemote; isClient in 1.7's MCP). */
+    public static boolean isRemote(World world)
+    {
+        return world.isRemote;
+    }
+
+    /** The world's ticking tile entities (World.loadedTileEntityList). */
+    public static List loadedTileEntities(World world)
+    {
+        return world.loadedTileEntityList;
+    }
+
+    /** The GUI scale of the window as it is (from 1.7 ScaledResolution takes the Minecraft). */
+    public static ScaledResolution scaledResolution(Minecraft mc)
+    {
+        return new ScaledResolution(mc.gameSettings, mc.displayWidth, mc.displayHeight);
+    }
+
+    /** The GUI scale for a window of width x height. */
+    public static ScaledResolution scaledResolution(Minecraft mc, int width, int height)
+    {
+        return new ScaledResolution(mc.gameSettings, width, height);
+    }
+
+    /** The chat screen's text field (GuiChat.inputField). */
+    public static GuiTextField chatInput(GuiChat chat)
+    {
+        return chat.inputField;
+    }
+
+    public static void setMaxLength(GuiTextField field, int length)
+    {
+        field.setMaxStringLength(length);
+    }
+
+    public static void setDrawsBackground(GuiTextField field, boolean draws)
+    {
+        field.setEnableBackgroundDrawing(draws);
+    }
+
+    /** GuiScreen.drawBackground: the dirt background of menus, tinted. */
+    public static void drawDirtBackground(GuiScreen screen, int tint)
+    {
+        screen.drawBackground(tint);
+    }
+
+    /** A container screen's container (GuiContainer.inventorySlots). */
+    public static Container containerOf(GuiContainer gui)
+    {
+        return gui.inventorySlots;
+    }
+
+    /** Where a container screen's panel is (GuiContainer.guiLeft, guiTop, xSize). */
+    public static int guiLeft(GuiContainer gui)
+    {
+        return gui.guiLeft;
+    }
+
+    public static int guiTop(GuiContainer gui)
+    {
+        return gui.guiTop;
+    }
+
+    public static int guiWidth(GuiContainer gui)
+    {
+        return gui.xSize;
+    }
+
+    /** Whether the container is the creative inventory's (ContainerCreative; nested in GuiContainerCreative from 1.7). */
+    public static boolean isCreativeContainer(Container container)
+    {
+        return container instanceof ContainerCreative;
+    }
+
+    /** Whether the slot is one of the creative inventory's, which wraps the real slot (SlotCreativeInventory). */
+    public static boolean isCreativeSlot(Slot slot)
+    {
+        return slot instanceof SlotCreativeInventory;
+    }
+
+    /** Drops the stack from the player as if thrown (EntityPlayer.dropPlayerItem). */
+    public static void dropItem(EntityPlayer player, ItemStack stack)
+    {
+        player.dropPlayerItem(stack);
+    }
+
+    /* Rendering, screenshots, the server. */
+
+    /** Saves a screenshot of the frame under dir/screenshots/name; returns the game's message about it. */
+    public static String saveScreenshot(Minecraft mc, File dir, String name)
+    {
+        return ScreenShotHelper.func_74292_a(dir, name, mc.displayWidth, mc.displayHeight);
+    }
+
+    private static final Field ITEM_RENDERER = KirUtil.findField(EntityRenderer.class, "itemRenderer");
+
+    /** Swaps the renderer of the held item (EntityRenderer.itemRenderer; final from 1.7). */
+    public static void setItemRenderer(Minecraft mc, ItemRenderer renderer)
+    {
+        try
+        {
+            ITEM_RENDERER.set(mc.entityRenderer, renderer);
+        }
+        catch (Exception var3)
+        {
+            KirUtil.log("Could not swap the item renderer", var3);
+        }
+    }
+
+    /** Draws an entity at x, y, z with the given yaw (RenderManager.renderEntityWithPosYaw). */
+    public static void renderEntity(Entity entity, double x, double y, double z, float yaw, float partialTicks)
+    {
+        RenderManager.instance.renderEntityWithPosYaw(entity, x, y, z, yaw, partialTicks);
+    }
+
+    /** Whether a world of the server must not save now (WorldServer.canNotSave). */
+    public static boolean canNotSave(WorldServer world)
+    {
+        return world.canNotSave;
+    }
+
+    public static void setCanNotSave(WorldServer world, boolean value)
+    {
+        world.canNotSave = value;
+    }
+
+    public static boolean isServerStopped(MinecraftServer server)
+    {
+        return server.isServerStopped();
+    }
+
+    /** The player of that name on the server, or null. */
+    public static EntityPlayerMP playerByName(MinecraftServer server, String name)
+    {
+        return server.getConfigurationManager().getPlayerForUsername(name);
+    }
+
+    private static final Field ITEM_IN_WORLD_MANAGER = KirUtil.findField(EntityPlayerMP.class, "theItemInWorldManager");
+
+    /** Swaps the server player's block clicking (EntityPlayerMP.theItemInWorldManager; final from 1.7). */
+    public static void setItemInWorldManager(EntityPlayerMP player, ItemInWorldManager manager) throws IllegalAccessException
+    {
+        ITEM_IN_WORLD_MANAGER.set(player, manager);
+    }
+
+    /** ItemBlock.canPlaceItemBlockOnSide: whether the held block could be placed against side of x, y, z. */
+    public static boolean canPlaceItemBlockOnSide(ItemBlock item, World world, int x, int y, int z, int side, EntityPlayer player, ItemStack stack)
+    {
+        return item.canPlaceItemBlockOnSide(world, x, y, z, side, player, stack);
+    }
+
+    /** Sends the server a block placement (Packet15Place; C08PacketPlayerBlockPlacement from 1.7). */
+    public static void sendPlaceBlock(EntityClientPlayerMP player, int x, int y, int z, int side, ItemStack stack, float hitX, float hitY, float hitZ)
+    {
+        player.sendQueue.addToSendQueue(new Packet15Place(x, y, z, side, stack, hitX, hitY, hitZ));
+    }
+
+    /** Sends a server player the contents of one slot of a window (Packet103SetSlot; S2FPacketSetSlot from 1.7). */
+    public static void sendSlot(EntityPlayerMP player, int window, int slot, ItemStack stack)
+    {
+        netHandler(player).sendPacketToPlayer(new Packet103SetSlot(window, slot, stack));
+    }
+
+    /** A new stack of the item with that id (from 1.7 ItemStack takes the Item). */
+    public static ItemStack stack(int id, int count, int damage)
+    {
+        return new ItemStack(id, count, damage);
+    }
+
+    /* Biomes. */
+
+    /** Every biome by id (BiomeGenBase.biomeList; getBiomeGenArray from 1.7). */
+    public static BiomeGenBase[] biomes()
+    {
+        return BiomeGenBase.biomeList;
+    }
+
+    /** A biome's own grass color, before Kirmod's Global Grass Color (from 1.7 it takes a place). */
+    public static int biomeGrassColor(BiomeGenBase biome)
+    {
+        return biome.getBiomeGrassColor();
+    }
+
+    public static int biomeFoliageColor(BiomeGenBase biome)
+    {
+        return biome.getBiomeFoliageColor();
+    }
+
+    /** A chunk manager with the one biome everywhere (WorldChunkManagerHell). */
+    public static WorldChunkManager singleBiome(BiomeGenBase biome)
+    {
+        return new WorldChunkManagerHell(biome, biome.temperature, biome.rainfall);
+    }
+
+    /** Lights a chunk's sky light again (Chunk.updateSkylight). */
+    public static void updateSkylight(Chunk chunk)
+    {
+        chunk.updateSkylight();
+    }
+
+    /** The render distance in blocks (GameSettings.renderDistance: 0 Far 256 ... 3 Tiny 32; chunks from 1.7). */
+    public static int renderDistanceBlocks(GameSettings settings)
+    {
+        return 256 >> (settings.renderDistance & 3);
+    }
+
+    /** A tile entity's place (TileEntity.xCoord, yCoord, zCoord). */
+    public static int tileX(TileEntity tileEntity)
+    {
+        return tileEntity.xCoord;
+    }
+
+    public static int tileY(TileEntity tileEntity)
+    {
+        return tileEntity.yCoord;
+    }
+
+    public static int tileZ(TileEntity tileEntity)
+    {
+        return tileEntity.zCoord;
+    }
+
+    /** Empties the AxisAlignedBB pool of the calling thread (1.7 has none). */
+    public static void cleanAABBPool()
+    {
+        AxisAlignedBB.getAABBPool().cleanPool();
+    }
+
+    /* Swapping a block or item for a subclass (KirUtil.replaceBlock, replaceItem): Block.blocksList and Item.itemsList until 1.7. */
+
+    private static int savedSlot = -1;
+    private static boolean savedOpaque;
+    private static int savedOpacity;
+    private static boolean savedCanBlockGrass;
+
+    /** Frees a block id for a replacement to be constructed in (its constructor refuses an occupied slot); returns id. */
+    public static int freeBlockSlot(int id)
+    {
+        // Block's constructor overwrites these tables for its id; putBlock puts them back.
+        savedSlot = id;
+        savedOpaque = Block.opaqueCubeLookup[id];
+        savedOpacity = Block.lightOpacity[id];
+        savedCanBlockGrass = Block.canBlockGrass[id];
+        Block.blocksList[id] = null;
+        return id;
+    }
+
+    /** Makes replacement the block of original's id (or puts original back). */
+    public static void putBlock(Block original, Block replacement)
+    {
+        int var2 = original.blockID;
+        Block.blocksList[var2] = replacement;
+
+        if (savedSlot == var2)
+        {
+            Block.opaqueCubeLookup[var2] = savedOpaque;
+            Block.lightOpacity[var2] = savedOpacity;
+            Block.canBlockGrass[var2] = savedCanBlockGrass;
+            savedSlot = -1;
+        }
+    }
+
+    /** The class whose static fields name the blocks (Block.stone...; Blocks from 1.7). */
+    public static Class blockFieldsClass()
+    {
+        return Block.class;
+    }
+
+    /** Frees an item id (less 256) for a replacement, without vanilla's "CONFLICT @" warning; returns id. */
+    public static int freeItemSlot(int id)
+    {
+        Item.itemsList[256 + id] = null;
+        return id;
+    }
+
+    public static void putItem(Item original, Item replacement)
+    {
+        Item.itemsList[itemID(original)] = replacement;
+    }
+
+    public static Class itemFieldsClass()
+    {
+        return Item.class;
+    }
+
+    /** Block.lightValue: the light the block gives off, 0 to 15. */
+    public static int lightValue(Block block)
+    {
+        return Block.lightValue[block.blockID];
+    }
+
+    /** Block.canBlockGrass: whether grass under the block stays grass. */
+    public static boolean canBlockGrass(Block block)
+    {
+        return Block.canBlockGrass[block.blockID];
+    }
+
+    /** Whether a tile entity is drawn by a renderer of its own (TileEntityRenderer; TileEntityRendererDispatcher from 1.7). */
+    public static boolean hasSpecialRenderer(TileEntity tileEntity)
+    {
+        return TileEntityRenderer.instance.hasSpecialRenderer(tileEntity);
+    }
+
+    /** The world the tile entity renderers draw this frame, or null. */
+    public static World tileRenderWorld()
+    {
+        return TileEntityRenderer.instance.worldObj;
+    }
+
+    /** How far a tile entity is from the camera of the tile entity renderers, squared. */
+    public static double tileRenderDistanceSq(TileEntity tileEntity)
+    {
+        return tileEntity.getDistanceFrom(TileEntityRenderer.instance.playerX, TileEntityRenderer.instance.playerY, TileEntityRenderer.instance.playerZ);
+    }
+
+    /** Draws a tile entity with its renderer, where it is (the lightmap is set by the caller). */
+    public static void renderTileEntityAt(TileEntity tileEntity, float partialTicks)
+    {
+        TileEntityRenderer.instance.renderTileEntityAt(tileEntity, (double)tileX(tileEntity) - TileEntityRenderer.staticPlayerX, (double)tileY(tileEntity) - TileEntityRenderer.staticPlayerY, (double)tileZ(tileEntity) - TileEntityRenderer.staticPlayerZ, partialTicks);
+    }
+
+    /** WorldRenderer.updateRenderer: rebuilds the chunk (from 1.7 it takes the viewer, for sorting water). */
+    public static void updateRenderer(WorldRenderer renderer, Entity viewer)
+    {
+        renderer.updateRenderer();
+    }
+
+    private static final Field TAKING_SCREENSHOT = KirUtil.findField(Minecraft.class, "isTakingScreenshot");
+
+    /**
+     * Keeps vanilla from taking its own F2 screenshot while on (Kirmod's isometric or panorama key is F2): until 1.7
+     * Minecraft.isTakingScreenshot, set while F2 is down, makes vanilla think it is still held from its last one.
+     */
+    public static void holdVanillaScreenshot(Minecraft mc, boolean on)
+    {
+        if (on && TAKING_SCREENSHOT != null && Keyboard.isKeyDown(Keyboard.KEY_F2))
+        {
+            try
+            {
+                TAKING_SCREENSHOT.setBoolean(mc, true);
+            }
+            catch (IllegalAccessException var3)
+            {
+                ;
+            }
+        }
+    }
+
+    /** World's list of tile entities it removes at the end of the tick (World.entityRemoval). */
+    public static Field tileEntitiesToRemoveField()
+    {
+        return KirUtil.findField(World.class, "entityRemoval");
+    }
+
+    /** The screen Options returns to (GuiOptions.parentScreen). */
+    public static Field optionsParentField()
+    {
+        return KirUtil.findField(GuiOptions.class, "parentScreen");
+    }
+}

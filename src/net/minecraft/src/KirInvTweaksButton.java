@@ -32,27 +32,27 @@ public class KirInvTweaksButton extends GuiButton
 
     public void drawButton(Minecraft mc, int mouseX, int mouseY)
     {
-        if (!this.drawButton)
+        if (!KirCompat.buttonVisible(this))
         {
             return;
         }
 
-        boolean over = mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
+        int x = KirCompat.buttonX(this);
+        int y = KirCompat.buttonY(this);
+        int w = KirCompat.buttonWidth(this);
+        int h = KirCompat.buttonHeight(this);
+        boolean over = mouseX >= x && mouseY >= y && mouseX < x + w && mouseY < y + h;
         int hover = this.getHoverState(over);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        int x = this.xPosition;
-        int y = this.yPosition;
-        int w = this.width;
-        int h = this.height;
 
         if (hasCustomTexture(mc))
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, mc.renderEngine.getTexture("/gui/button10px.png"));
+            KirCompat.bindTexture(mc, "/gui/button10px.png");
             this.drawTexturedModalRect(x, y, (hover - 1) * 10, 0, w, h);
         }
         else
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, mc.renderEngine.getTexture("/gui/gui.png"));
+            KirCompat.bindTexture(mc, "/gui/gui.png");
             this.drawTexturedModalRect(x, y, 1, 46 + hover * 20 + 1, w / 2, h / 2);
             this.drawTexturedModalRect(x, y + h / 2, 1, 46 + hover * 20 + 20 - h / 2 - 1, w / 2, h / 2);
             this.drawTexturedModalRect(x + w / 2, y, 200 - w / 2 - 1, 46 + hover * 20 + 1, w / 2, h / 2);
@@ -120,7 +120,7 @@ public class KirInvTweaksButton extends GuiButton
     {
         try
         {
-            return mc.texturePackList.getSelectedTexturePack().getResourceAsStream("/gui/button10px.png") != null;
+            return KirCompat.hasPackResource(mc, "/gui/button10px.png");
         }
         catch (Throwable e)
         {

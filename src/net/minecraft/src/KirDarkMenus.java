@@ -128,7 +128,7 @@ public class KirDarkMenus
         }
     }
 
-    /** Right after the textures were reloaded (RenderEngine.refreshTextures), before anything is drawn. */
+    /** Right after the textures were reloaded (a pack change, F3 + T), before anything is drawn. */
     static void reapply(Minecraft mc)
     {
         applied = null;
@@ -146,16 +146,16 @@ public class KirDarkMenus
      */
     private static void apply(Minecraft mc, boolean refresh, boolean refreshLogo, boolean refreshContainers)
     {
-        if (failed || mc.renderEngine == null || mc.texturePackList == null)
+        if (failed || !KirCompat.texturesReady(mc))
         {
             return;
         }
 
         try
         {
-            Object var4 = mc.texturePackList.getSelectedTexturePack();
+            Object var4 = KirCompat.selectedPack(mc);
 
-            if (var4 != pack)
+            if (!var4.equals(pack))
             {
                 // A new pack has uploaded its own textures, undarkened.
                 pack = var4;
@@ -181,20 +181,20 @@ public class KirDarkMenus
 
             try
             {
-                BUTTONS.write(mc.renderEngine, var6, var9);
-                LANGUAGE.write(mc.renderEngine, var6, var9);
-                BACKGROUND.write(mc.renderEngine, var6, var9);
+                BUTTONS.write(mc, var6, var9);
+                LANGUAGE.write(mc, var6, var9);
+                BACKGROUND.write(mc, var6, var9);
 
                 if (var8 || refreshLogo)
                 {
-                    LOGO.write(mc.renderEngine, var6, var9);
+                    LOGO.write(mc, var6, var9);
                 }
 
                 if (var8 || refreshContainers)
                 {
                     for (int var11 = 0; var11 < CONTAINERS.length; ++var11)
                     {
-                        CONTAINERS[var11].writeSafely(mc.renderEngine, var6, var9);
+                        CONTAINERS[var11].writeSafely(mc, var6, var9);
                     }
                 }
             }
@@ -205,7 +205,7 @@ public class KirDarkMenus
 
             applied = var7;
             darkKeep = var9;
-            darkTextures = var6 ? darkTextureIds(mc.renderEngine) : new int[0];
+            darkTextures = var6 ? darkTextureIds(mc) : new int[0];
         }
         catch (Throwable var12)
         {
@@ -216,17 +216,17 @@ public class KirDarkMenus
     }
 
     /** The GL textures holding darkened pixels: gui.png and every container texture that could be written. */
-    private static int[] darkTextureIds(RenderEngine engine)
+    private static int[] darkTextureIds(Minecraft mc)
     {
         int[] var1 = new int[1 + CONTAINERS.length];
         int var2 = 0;
-        var1[var2++] = engine.getTexture(GUI);
+        var1[var2++] = KirCompat.textureId(mc, GUI);
 
         for (int var3 = 0; var3 < CONTAINERS.length; ++var3)
         {
             if (!CONTAINERS[var3].broken)
             {
-                var1[var2++] = engine.getTexture(CONTAINERS[var3].texture);
+                var1[var2++] = KirCompat.textureId(mc, CONTAINERS[var3].texture);
             }
         }
 
@@ -304,7 +304,7 @@ public class KirDarkMenus
         }
 
         /** write, for a texture a pack may not have: a failure leaves this one patch out instead of the theme. */
-        void writeSafely(RenderEngine engine, boolean dark, float keep)
+        void writeSafely(Minecraft mc, boolean dark, float keep)
         {
             if (this.broken)
             {
@@ -313,7 +313,7 @@ public class KirDarkMenus
 
             try
             {
-                this.write(engine, dark, keep);
+                this.write(mc, dark, keep);
             }
             catch (Throwable var5)
             {
@@ -322,15 +322,15 @@ public class KirDarkMenus
             }
         }
 
-        void write(RenderEngine engine, boolean dark, float keep) throws Exception
+        void write(Minecraft mc, boolean dark, float keep) throws Exception
         {
             if (this.packImage == null)
             {
-                this.packImage = ModLoader.loadImage(engine, this.texture);
+                this.packImage = KirUtil.loadImage(this.texture);
                 this.bufferKey = null;
             }
 
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, engine.getTexture(this.texture));
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, KirCompat.textureId(mc, this.texture));
             int var4 = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
             int var5 = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
             float var6 = var4 / 256.0F;
@@ -347,7 +347,7 @@ public class KirDarkMenus
                 {
                     if (this.darkSource == null)
                     {
-                        this.darkSource = ModLoader.loadImage(engine, this.darkImage);
+                        this.darkSource = KirUtil.loadImage(this.darkImage);
                     }
 
                     var10 = this.darkSource;

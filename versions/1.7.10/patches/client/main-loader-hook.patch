@@ -1,0 +1,14 @@
+Starts Kirmod's mod loader (layers/kirloader: ModLoader, BaseMod) before the game runs. There is no ModLoader
+for Minecraft 1.7.10, so Kirmod brings a small one of its own; this one line is all it changes in vanilla.
+Main is the launcher's entry point, which neither Forge nor OptiFine changes. Shipped with the mod.
+
+--- a/net/minecraft/client/main/Main.java
++++ b/net/minecraft/client/main/Main.java
+@@ -158,6 +158,7 @@
+         }
+ 
+         Thread.currentThread().setName("Client thread");
++        net.minecraft.src.ModLoader.bootstrap(var39);
+         var39.run();
+     }
+ 

@@ -9,7 +9,7 @@ public class KirModuleFoliageColor extends KirModuleBiomeColor
 {
     public KirModuleFoliageColor()
     {
-        super(KirUtil.findField(ColorizerFoliage.class, "foliageBuffer", "a"), "foliageColors", "foliageColor", "Global Foliage Color", "Foliage", "foliagecolor", "foliage", "leaves");
+        super(KirUtil.findField(ColorizerFoliage.class, "foliageBuffer"), "foliageColors", "foliageColor", "Global Foliage Color", "Foliage", "foliagecolor", "foliage", "leaves");
     }
 
     public String getCategory()
@@ -29,17 +29,17 @@ public class KirModuleFoliageColor extends KirModuleBiomeColor
 
     protected int getBiomeColor(BiomeGenBase biome)
     {
-        return biome.getBiomeFoliageColor();
+        return KirCompat.biomeFoliageColor(biome);
     }
 
     protected void setColorBuffer(int[] buffer)
     {
-        ColorizerFoliage.getFoilageBiomeColorizer(buffer);
+        KirCompat.setFoliageColors(buffer);
     }
 
     /** The fancy oak leaves. */
-    protected int getPreviewTexture()
+    protected Block getPreviewBlock()
     {
-        return 52;
+        return KirCompat.block(18);
     }
 }

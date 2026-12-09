@@ -16,8 +16,8 @@ import net.minecraft.client.Minecraft;
 public abstract class KirModule
 {
     /**
-     * The General tab (1.37): no modules of its own, it holds the Performance, Visuals, Textures and OptiFine
-     * Patches groups (the first two and the last used to be tabs of their own).
+     * The General tab (1.37): no modules of its own, it holds the Performance, Visuals and Textures groups (the
+     * first two used to be tabs of their own, and OptiFine Patches was here until the OptiFine tab, 1.40).
      */
     public static final String CATEGORY_GENERAL = "General";
 
@@ -48,7 +48,16 @@ public abstract class KirModule
      */
     public static final String CATEGORY_TEXTURES = "Textures";
 
-    /** Category of fixes and additions for OptiFine's features; shown under Kirmod > General > OptiFine Patches. */
+    /**
+     * The OptiFine tab (1.40): OptiFine's video settings (KirOptifine; every build comes with OptiFine), under the
+     * OptiFine Patches dropdown.
+     */
+    public static final String CATEGORY_OPTIFINE_TAB = "OptiFine";
+
+    /**
+     * Category of Kirmod's fixes and additions for OptiFine's features (Multi-Core Chunks, OptiFine Render Fix);
+     * shown under Kirmod > OptiFine, as a dropdown (see isDropdownCategory). Under General until 1.40.
+     */
     public static final String CATEGORY_OPTIFINE = "OptiFine Patches";
 
     /** Category of settings for Kirmod's own settings screen; the Interface tab. */
@@ -210,12 +219,26 @@ public abstract class KirModule
             return CATEGORY_VISUALS;
         }
 
-        if (CATEGORY_PERFORMANCE.equals(category) || CATEGORY_VISUALS.equals(category) || CATEGORY_TEXTURES.equals(category) || CATEGORY_OPTIFINE.equals(category))
+        if (CATEGORY_OPTIFINE.equals(category))
+        {
+            return CATEGORY_OPTIFINE_TAB;
+        }
+
+        if (CATEGORY_PERFORMANCE.equals(category) || CATEGORY_VISUALS.equals(category) || CATEGORY_TEXTURES.equals(category))
         {
             return CATEGORY_GENERAL;
         }
 
         return CATEGORY_ITEMS.equals(category) || CATEGORY_WORLD.equals(category) ? CATEGORY_GAMEPLAY : null;
+    }
+
+    /**
+     * Whether a category's group is a dropdown in the settings screen: a header with an arrow that shows or hides
+     * its rows, closed until opened (remembered in Kirmod.cfg). OptiFine Patches, in the OptiFine tab (1.40).
+     */
+    public static boolean isDropdownCategory(String category)
+    {
+        return CATEGORY_OPTIFINE.equals(category);
     }
 
     /**
@@ -357,7 +380,7 @@ public abstract class KirModule
 
             if (var3 != null && var3.ingameGUI != null && var3.theWorld != null)
             {
-                var3.ingameGUI.getChatGUI().printChatMessage("\u00a7c" + this.title + ": " + var2);
+                KirCompat.printChat(var3, "\u00a7c" + this.title + ": " + var2);
             }
 
             return;

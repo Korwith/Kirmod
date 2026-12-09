@@ -1,0 +1,81 @@
+# Items and blocks added in Minecraft 1.4, 1.5 and 1.6, for Inventory Tweaks' default tree (resources/kirmod/invtweaks/DefaultTree.dat).
+# Each line: a category of the tree, then the element ci/layout.py adds as its last child.
+fence           <cobblestoneWall id="139" damage="0" />
+fence           <mossyCobblestoneWall id="139" damage="1" />
+mechanism       <woodenButton id="143" />
+mechanism       <commandBlock id="137" />
+utility         <anvil id="145" />
+utility         <beacon id="138" />
+utility         <enchantedBook id="403" />
+decoration      <itemFrame id="389" />
+decoration      <flowerPot id="390" />
+decoration      <skull id="397" />
+decoration      <fireworkRocket id="401" />
+decoration      <fireworkCharge id="402" />
+instrument      <emptyMap id="395" />
+vehicle         <carrotOnAStick id="398" />
+huntingResources <netherStar id="399" />
+edibleFood      <carrot id="391" />
+edibleFood      <potato id="392" />
+edibleFood      <bakedPotato id="393" />
+edibleFood      <goldenCarrot id="396" />
+edibleFood      <pumpkinPie id="400" />
+poisonedFood    <poisonousPotato id="394" />
+# 1.5
+chests          <trappedChest id="146" />
+pressurePlates  <pressurePlateGold id="147" />
+pressurePlates  <pressurePlateIron id="148" />
+rails           <activatorRails id="157" />
+mechanism       <redstoneComparator id="404" />
+mechanism       <daylightSensor id="151" />
+mechanism       <redstoneBlock id="152" />
+mechanism       <hopper id="154" />
+mechanism       <dropper id="158" />
+netherBlock     <netherQuartzOre id="153" />
+constructionBlock <quartzBlock id="155" />
+stairs          <quartzStairs id="156" />
+miningResources <netherQuartz id="406" />
+miningResources <netherBrickItem id="405" />
+minecarts       <tntMinecart id="407" />
+minecarts       <hopperMinecart id="408" />
+# 1.6
+manufacturedBlock <hayBale id="170" />
+manufacturedBlock <coalBlock id="173" />
+manufacturedBlock <hardenedClay id="172" />
+manufacturedBlock <whiteStainedClay id="159" damage="0" />
+manufacturedBlock <orangeStainedClay id="159" damage="1" />
+manufacturedBlock <magentaStainedClay id="159" damage="2" />
+manufacturedBlock <lightBlueStainedClay id="159" damage="3" />
+manufacturedBlock <yellowStainedClay id="159" damage="4" />
+manufacturedBlock <limeStainedClay id="159" damage="5" />
+manufacturedBlock <pinkStainedClay id="159" damage="6" />
+manufacturedBlock <grayStainedClay id="159" damage="7" />
+manufacturedBlock <lightGrayStainedClay id="159" damage="8" />
+manufacturedBlock <cyanStainedClay id="159" damage="9" />
+manufacturedBlock <purpleStainedClay id="159" damage="10" />
+manufacturedBlock <blueStainedClay id="159" damage="11" />
+manufacturedBlock <brownStainedClay id="159" damage="12" />
+manufacturedBlock <greenStainedClay id="159" damage="13" />
+manufacturedBlock <redStainedClay id="159" damage="14" />
+manufacturedBlock <blackStainedClay id="159" damage="15" />
+wool            <whiteCarpet id="171" damage="0" />
+wool            <orangeCarpet id="171" damage="1" />
+wool            <magentaCarpet id="171" damage="2" />
+wool            <lightBlueCarpet id="171" damage="3" />
+wool            <yellowCarpet id="171" damage="4" />
+wool            <limeCarpet id="171" damage="5" />
+wool            <pinkCarpet id="171" damage="6" />
+wool            <grayCarpet id="171" damage="7" />
+wool            <lightGrayCarpet id="171" damage="8" />
+wool            <cyanCarpet id="171" damage="9" />
+wool            <purpleCarpet id="171" damage="10" />
+wool            <blueCarpet id="171" damage="11" />
+wool            <brownCarpet id="171" damage="12" />
+wool            <greenCarpet id="171" damage="13" />
+wool            <redCarpet id="171" damage="14" />
+wool            <blackCarpet id="171" damage="15" />
+vehicle         <leash id="420" />
+vehicle         <ironHorseArmor id="417" />
+vehicle         <goldHorseArmor id="418" />
+vehicle         <diamondHorseArmor id="419" />
+utility         <nameTag id="421" />

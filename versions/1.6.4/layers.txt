@@ -1,0 +1,5 @@
+# Shared folders laid over src/ before this version's own (see ci/layout.py).
+# Kirmod's own ModLoader: there is no Risugami's ModLoader for this version.
+layers/kirloader
+# Kirmod's Texture Packs screen from 1.5, and the bundled 1.4 packs served in the new layout (KirLegacyPack).
+layers/texture-packs
