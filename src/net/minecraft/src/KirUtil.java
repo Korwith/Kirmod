@@ -462,4 +462,69 @@ public class KirUtil
 
         return true;
     }
+
+    /* ---------------------------------------------------------------- Plugins built for Kirmod before 1.40 */
+
+    /*
+     * The reflection helpers as plugins compiled against Kirmod up to 1.39 (main) call them: a list of candidate
+     * names (the MCP name, then the obfuscated one) instead of one MCP name looked up in KirNames. Kirmod Extras 1.4
+     * and Kirmod SEUS 1.2 still call these, and the JVM finds a method by its exact signature, so without them those
+     * plugins stop the game at startup (NoSuchMethodError). Declared with String[] rather than String...: the same
+     * signature for the JVM, but Kirmod's own calls with one name can't be mistaken for them. New code: findField,
+     * findMethod, replaceBlock and replaceItem above.
+     */
+
+    /** Up to 1.39: the first of names that owner declares, or null (logged). */
+    public static Field findField(Class owner, String[] names)
+    {
+        for (int var2 = 0; var2 < names.length; ++var2)
+        {
+            try
+            {
+                Field var3 = owner.getDeclaredField(names[var2]);
+                var3.setAccessible(true);
+                return var3;
+            }
+            catch (NoSuchFieldException var4)
+            {
+                ;
+            }
+        }
+
+        log("Field " + owner.getName() + "." + (names.length > 0 ? names[0] : "?") + " not found", (Throwable)null);
+        return null;
+    }
+
+    /** Up to 1.39: the first of names that owner declares as a method without parameters, or null (logged). */
+    public static Method findMethod(Class owner, String[] names)
+    {
+        for (int var2 = 0; var2 < names.length; ++var2)
+        {
+            try
+            {
+                Method var3 = owner.getDeclaredMethod(names[var2], new Class[0]);
+                var3.setAccessible(true);
+                return var3;
+            }
+            catch (NoSuchMethodException var4)
+            {
+                ;
+            }
+        }
+
+        log("Method " + owner.getName() + "." + (names.length > 0 ? names[0] : "?") + " not found", (Throwable)null);
+        return null;
+    }
+
+    /** Up to 1.39, with the Block field's names: replaceBlock(original, replacement), which finds the field itself. */
+    public static boolean replaceBlock(Block original, Block replacement, String mcpName, String obfName) throws IllegalAccessException
+    {
+        return replaceBlock(original, replacement);
+    }
+
+    /** Up to 1.39, with the Item field's names: replaceItem(original, replacement), which finds the field itself. */
+    public static boolean replaceItem(Item original, Item replacement, String mcpName, String obfName) throws IllegalAccessException
+    {
+        return replaceItem(original, replacement);
+    }
 }
