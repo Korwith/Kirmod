@@ -37,7 +37,8 @@ python3 ../MCPCommit/backend/build_mod.py all --config omnimcp.json --out dist
 
 ## Inventory Tweaks and Click Tweaks (1.39)
 
-Two inventory tabs are built into Kirmod's settings since 1.39:
+Both are built into Kirmod's settings since 1.39, as two groups of the **Convenience** tab (two tabs of their own
+before):
 
 - **Inventory Tweaks** (`KirInvTweaks*`, `KirModuleInvTweaks`): a port of Inventory Tweaks 1.43b by Jimeo Wan
   (MIT licence, notice in `resources/kirmod/invtweaks/LICENSE.txt`). Sorting by rules with the sort key (the original's
