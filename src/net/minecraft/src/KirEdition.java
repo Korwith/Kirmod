@@ -8,7 +8,7 @@ package net.minecraft.src;
  * Kirmod Lite has every feature of Kirmod except the Texture Packs, Skin Packs and Capes screens (and the
  * header buttons and commands that open them). The Legacy block textures (chests, storage blocks, rubies,
  * sticky pistons) and HD texture pack support stay. Vanilla's texture pack screen is left in place, so the
- * player can still use their own packs from .minecraft/texturepacks/.
+ * player can still use their own packs from .minecraft/texturepacks/ (resourcepacks/ from 1.6).
  *
  * LITE is a compile-time constant, so javac drops the code it guards.
  */
@@ -20,10 +20,11 @@ public final class KirEdition
     public static final String MC_VERSION = KirNames.MC_VERSION;
 
     /**
-     * Whether this build has Kirmod's Texture Packs screen and bundled packs: not Lite, and not from Minecraft
-     * 1.5, whose texture packs are folders of single images the bundled packs (made as terrain.png) aren't.
+     * Whether this build has Kirmod's Texture Packs screen and bundled packs: every version but Lite. The bundled
+     * packs are 1.4 packs (terrain.png atlases); from Minecraft 1.5, whose packs are single images (and resource
+     * packs from 1.6), KirLegacyPack serves them in the version's own layout.
      */
-    public static final boolean TEXTURE_PACKS = !LITE && KirCompat.TEXTURE_PACK_SCREEN;
+    public static final boolean TEXTURE_PACKS = !LITE;
 
     private KirEdition()
     {

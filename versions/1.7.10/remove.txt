@@ -1,6 +1,4 @@
 # Paths of the build Minecraft 1.7.10 leaves out (see ci/layout.py).
-# The bundled texture packs are terrain.png atlases, which 1.6 and 1.7 resource packs are not (KirEdition.TEXTURE_PACKS).
-resources/kirmod/texturepacks
 # Integrated Server Off isn't ported to 1.7 yet: its shared classes are left out, and versions/1.7.10/src has
 # a KirLocalGame that says it is unavailable.
 src/net/minecraft/src/KirLocalController.java

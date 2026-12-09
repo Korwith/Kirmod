@@ -27,7 +27,6 @@ public final class KirCompat
     public static final int CLICK_PICKUP = 0;
     public static final int CLICK_SHIFT = 1;
 
-    /** Whether Kirmod's Texture Packs screen and bundled packs exist for this version (KirEdition.TEXTURE_PACKS). */
     /**
      * Whether vanilla drags stacks over slots itself (click modes 5 and 6, which come with 1.5): Kirmod's Drag Click is then
      * unavailable, so the two don't both act on a drag.
@@ -37,7 +36,6 @@ public final class KirCompat
     /** Whether vanilla's HUD shows the held item's name when you switch to it (from 1.4). */
     public static final boolean VANILLA_HELD_ITEM_NAME = false;
 
-    public static final boolean TEXTURE_PACK_SCREEN = true;
 
     private KirCompat()
     {
