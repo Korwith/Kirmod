@@ -20,7 +20,7 @@ jobs:
     outputs:
       list: ${{ steps.list.outputs.list }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Only a warning: the pinned build is still bundled until versions/<minecraft>/optifine.json is updated.
       - name: Check OptiArchive for newer standard OptiFine builds
@@ -43,7 +43,7 @@ jobs:
         edition: [full, lite]
     name: ${{ matrix.minecraft }} ${{ matrix.edition }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Fails if a reflected name doesn't exist in this version (KirNames), instead of switching a feature off in game.
       # Also fetches the version's OptiFine (versions/<minecraft>/optifine.json) into the zip's resources.
@@ -61,7 +61,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # MCPCommit uploads each zip as an artifact named after it: mod_Kirmod[-Lite]-VERSION-mcMINECRAFT.zip.
       - uses: actions/download-artifact@v7
