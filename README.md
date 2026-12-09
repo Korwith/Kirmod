@@ -10,6 +10,10 @@ Performance enhancement and improvement mod for Minecraft 1.3.2, 1.4.7, 1.5.2 (M
   `versions/<minecraft>/<minecraft>.jar` and delete `META-INF`). Kirmod's plugins (`mod_*` zips) then go in
   `.minecraft/mods/` as before.
 
+Every zip also carries OptiFine for its version (see OptiFine), which runs only from the game jar. On 1.3.2–1.5.2,
+to use it, install the zip into the game jar along with ModLoader (and delete `META-INF`) instead of in `mods/`; from
+`mods/` Kirmod works as before, without OptiFine. Remove any separate OptiFine you installed: the bundled one replaces it.
+
 ## Building
 
 Every push is built by GitHub Actions with [MCPCommit](https://github.com/Korwith/MCPCommit) (`Korwith/MCPCommit@main`,
@@ -23,7 +27,8 @@ Installing). Pushing a tag like `v1.40` also publishes all of them as a GitHub r
 python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --config build/1.4.7/omnimcp.json --out dist
 ```
 
-(Python 3.8+, JDK 8. `python3 ci/layout.py --list` lists the versions.)
+(Python 3.8+, JDK 8. `python3 ci/layout.py --list` lists the versions.) The layout downloads the version's OptiFine
+into `build/cache/optifine/` once (see OptiFine); `--no-optifine` builds without it, offline.
 
 ### How the sources are laid out
 
@@ -31,12 +36,15 @@ python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --co
 |---|---|
 | `src/` | The code every version shares: nearly all of Kirmod. |
 | `layers/atlas-textures/` | Code more than one version shares: the block texture modules of the versions before 1.5 (terrain.png tiles drawn by `TextureFX` animations). Listed in `versions/1.3.2/layers.txt` and `versions/1.4.7/layers.txt`. |
+| `layers/texture-packs/` | The Texture Packs screen of 1.5.2 and later (`GuiKirmodTexturePacks`, `KirPackFiles`) and `KirLegacyPack`, which serves the bundled 1.4 packs in those versions' layout (see Texture packs from 1.5). Listed in the `layers.txt` of 1.5.2, 1.6.4 and 1.7.10; each has its own `KirTexturePacks`. |
 | `versions/<minecraft>/src/` | That version's own files: `KirCompat`, small `Kir*Base` classes, and its copies of the classes that differ too much to share (the Integrated Server Off classes, `KirPlayerManager`, the texture pack screen; for 1.5.2 the Icon-based block texture modules and `KirIconOverride`). |
 | `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in `versions/1.6.4/layers.txt` and `versions/1.7.10/layers.txt`; each of them has its own `BaseMod` and `ModLoaderCompat`. |
 | `versions/<minecraft>/omnimcp.json` | MCP pack, ModLoader (`ModLoader-<minecraft>.zip` next to it for 1.4.7 and 1.5.2), patches. |
+| `versions/<minecraft>/optifine.json` | The OptiFine build bundled in that version's zip: its file in [OptiArchive](https://github.com/Korwith/OptiArchive), the archive commit it is read from, and its sha256 (`ci/optifine.py --update` picks them). |
 | `versions/<minecraft>/mappings.tsv.gz` | The version's MCP names and their obfuscated names, from `ci/extract_mappings.py`. |
 | `versions/<minecraft>/invtweaks-tree.txt` | Items added in that version, added to Inventory Tweaks' default tree. |
-| `versions/<minecraft>/textures.txt`, `remove.txt` | 1.5.2 and later: images exported as block icons (`textures/blocks/kirmod_*.png`; under `assets/minecraft/` from 1.6, with a `root` line), and paths left out (the bundled texture packs). |
+| `versions/<minecraft>/textures.txt`, `remove.txt` | 1.5.2 and later: images exported as block icons (`textures/blocks/kirmod_*.png`; under `assets/minecraft/` from 1.6, with a `root` line), and paths left out. |
+| `versions/<minecraft>/resources/kirmod/texturepacks/legacy.txt` | 1.5.2 and later: where that version finds each image of a 1.4 texture pack, from `ci/make_legacy_pack_map.py`. |
 
 The layout copies `src/`, then each layer, then the version's folder over it (a file replaces the one of the same
 path), and generates `KirNames.java`. Kirmod's sources are written as if every vanilla class were in
@@ -66,7 +74,7 @@ path), and generates `KirNames.java`. Kirmod's sources are written as if every v
   the obfuscated name into `KirNames`; a name the version doesn't have fails the layout (and so CI) instead
   of quietly switching the feature off in game. `KirUtil.replaceBlock`/`replaceItem` need no name at all.
 - `KirEdition.MC_VERSION` is the version being built; `KirEdition.TEXTURE_PACKS` says whether it has Kirmod's
-  Texture Packs screen (not Lite, not from 1.5).
+  Texture Packs screen and bundled packs (every version but Lite).
 - `ci/layout.py --lenient-names` only warns about reflected names a version lacks, for porting to a new version.
 
 ### The Minecraft versions
@@ -82,9 +90,10 @@ path), and generates `KirNames.java`. Kirmod's sources are written as if every v
 - **1.5.2**: MCP 7.51 and ModLoader 1.5.2. Everything for 1.4.7, plus: the Legacy chest, storage block and
   sticky piston textures as icons of their own, the Textures group, Ruby Ore and the Ruby item and block drawn
   into vanilla's icons (`KirIconOverride`), trapped chests, hoppers, comparators and daylight sensors that Tile
-  Suppressor never freezes, Integrated Server Off parking the server through 1.5's server log, and no Texture
-  Packs screen or Drag Click (1.5 does HD texture packs and stack dragging itself). Kirmod's button in Options sits
-  beside Touchscreen Mode (1.5's Texture Packs button took the old place).
+  Suppressor never freezes, Integrated Server Off parking the server through 1.5's server log, the Texture Packs
+  screen and bundled packs in 1.5's layout (see Texture packs from 1.5; 1.5 draws HD packs and their animations
+  itself), and no Drag Click (1.5 drags stacks itself). Kirmod's button in Options sits beside Touchscreen Mode
+  (1.5's Texture Packs button took the old place, and opens Kirmod's screen).
 - **1.6.4**: MCP 8.11 and Kirmod's own ModLoader (`layers/kirloader`): `net.minecraft.client.main.Main` gets one line
   that starts it (`patches/client/main-loader-hook.patch`), so this build ships that class and is installed as a jar
   mod. It loads `mod_*` mods from the game jar and `.minecraft/mods/` and calls `load`, `modsLoaded`, the tick hooks,
@@ -94,7 +103,8 @@ path), and generates `KirNames.java`. Kirmod's sources are written as if every v
   by a pack under `assets/minecraft/kirmod/`), the block atlas made again once Kirmod's blocks are in (1.6 registers
   icons only when an atlas is made), the Textures group and Rubies drawn into the stitched atlas, chest models,
   skins and capes from the TextureManager, float health, chat components, the new items in Inventory Tweaks' tree,
-  and the Options button beside Touchscreen Mode (Resource Packs has the old place and id).
+  the bundled texture packs as resource packs (Kirmod's screen takes the place of the resource pack screen), and the
+  Options button beside Touchscreen Mode (Resource Packs has the old place and id).
 - **1.7.10**: MCP 9.08 and Kirmod's own ModLoader, as 1.6.4. Blocks and items are registry objects (Kirmod's
   replacements are put in the registries and their items), the atlas has mipmap levels, sound is SoundHandler's
   (vanilla's `MusicTicker` is held while Kirmod plays the music; the game's own Nether and End music join Kirmod's
@@ -102,12 +112,38 @@ path), and generates `KirNames.java`. Kirmod's sources are written as if every v
   sends up to 32 chunks a few at a time (1.7 stops at 20, all at once), Beta Lighting's chunk builder keeps 1.7's
   sorting of water faces, and the Options button sits beside Super Secret Settings. **Integrated Server Off is not
   ported to 1.7.10 yet** (its networking moved to Netty): the setting shows as unavailable and worlds run on the
-  integrated server.
+  integrated server. Vanilla's resource pack screen stays (1.7 stacks packs); Kirmod's Texture Packs screen opens
+  from Kirmod's settings and `/texturepack`, and puts one pack in use.
 
 All of them make `Tessellator`'s constructor protected so `KirTessellator` compiles (`patches/client/`);
-`Tessellator` is excluded, so the release never ships it. Up to 1.5.2 no base class is shipped at all (it would
-break Forge); 1.6.4 and 1.7.10 ship only `Main`, with the one line that starts Kirmod's ModLoader. `resources/` goes
-into the zip as it is. The version comes from `mod_Kirmod.KIRMOD_VERSION`.
+`Tessellator` is excluded, so the release never ships it. Up to 1.5.2 Kirmod's own build ships no base class at all
+(it would break Forge); 1.6.4 and 1.7.10 ship only `Main`, with the one line that starts Kirmod's ModLoader. `resources/`
+goes into the zip as it is, and with it the bundled OptiFine's classes (base classes too, as OptiFine always had: they
+take effect only from the game jar, see OptiFine). The version comes from `mod_Kirmod.KIRMOD_VERSION`.
+
+### Texture packs from 1.5
+
+The bundled texture packs (`resources/kirmod/texturepacks/`, listed in `index.txt`) are 1.3/1.4 texture packs: every
+block is a tile of the pack's `terrain.png` and every item a tile of `gui/items.png`. 1.5 reads one image per block and
+item (`textures/blocks/stone.png`), and 1.6 reads resource packs, with every image under `assets/minecraft/textures/`
+and a new name. Rather than shipping each pack three times, `KirLegacyPack` (`layers/texture-packs/`) answers the
+game's requests from the old pack while it runs: the version's `legacy.txt` says which tile of `terrain.png` or
+`items.png`, or which old image, each new image is; a tile is cut out at the pack's resolution (HD packs included).
+GUI sheets the new version added to (widgets, icons, the inventory) are the pack's image over the game's, so the new
+parts show; images the old packs never had (newer blocks and items, and the animated water, lava, fire, portal,
+compass and clock) are the game's own. Each version's `KirTexturePacks` wraps it in that version's pack class: a
+`TexturePackImplementation` in 1.5 (selected like 1.4's built-in packs, through the `skin` option), a resource pack
+from 1.6, put in `Minecraft.defaultResourcePacks` over the game's own while it is in use (saved as `kirmod/PACK` in
+the `skin` option in 1.6, in `resourcePacks` in 1.7). Kirmod's Texture Packs screen (`GuiKirmodTexturePacks`) is shared
+by these versions and lists the bundled packs and the game's own (`texturepacks/` in 1.5, `resourcepacks/` from 1.6).
+
+`legacy.txt` is made by matching images by their pixels, vanilla 1.4.7's tiles and files against each version's:
+
+```bash
+python3 ci/make_legacy_pack_map.py <folder with the 1.4.7, 1.5.2, 1.6.4 and 1.7.10 client jars unzipped by version>
+```
+
+(Pillow needed; the tables are committed, so CI doesn't run it.)
 
 ### CommandLib
 
@@ -125,6 +161,42 @@ capes, so it is much smaller. The block textures (chests, storage blocks, rubies
 support stay, and vanilla's texture pack screen works as usual. `ci/layout.py --lite` lays it out: `KirEdition.LITE`
 set to `true`, `resources/` without `kirmod/texturepacks`, `skins` and `capes`, and an `omnimcp.json` that leaves the
 three screens' classes out of the zip.
+
+## OptiFine (1.40)
+
+Every build carries OptiFine for its Minecraft version, and Kirmod's settings have an **OptiFine** tab.
+
+**Which OptiFine.** The newest *standard* HD build each version has in
+[Korwith/OptiArchive](https://github.com/Korwith/OptiArchive): never Ultra (`HD_U`), whose multi-core chunk loading
+fights Kirmod's Multi-Core Chunks, nor Light (`L`), which lacks most of the video settings.
+
+| Minecraft | OptiFine |
+|---|---|
+| 1.3.2 | OptiFine_1.3.2_HD_B4 |
+| 1.4.7 | OptiFine_1.4.6_HD_D5 (1.4.7 kept 1.4.6's obfuscation, so 1.4.6's builds are 1.4.7's) |
+| 1.5.2 | OptiFine_1.5.2_HD_D5 |
+| 1.6.4 | OptiFine_1.6.4_HD_D1 |
+| 1.7.10 | OptiFine_1.7.10_HD_D1 |
+
+`versions/<minecraft>/optifine.json` pins each one (file, OptiArchive commit, sha256). On every push, `ci/layout.py`
+fetches it from OptiArchive, checks its sha256 and unpacks it into the build's resources: its classes and its
+resources (the default Connected Textures and Natural Textures files), not its `META-INF` or, from 1.6, its installer
+and launchwrapper tweaker (`optifine/`), which only a standalone OptiFine jar uses. The layout fails if OptiFine has a
+class named like one of Kirmod's. CI's first job also runs `ci/optifine.py --check`, which warns when OptiArchive has
+a newer standard build than the pinned one; `python3 ci/optifine.py --update [minecraft...]` pins it.
+
+**The OptiFine tab** (`KirOptifine`) lists what OptiFine adds to Video Settings, as rows like Kirmod's own: first the
+**OptiFine Patches** dropdown (Kirmod's Multi-Core Chunks and OptiFine Render Fix; closed until opened, then as it was
+left), then a group per page of OptiFine's: the options it adds to Video Settings itself, then Details, Quality,
+Animations, Performance and Other. Each row is OptiFine's own option: its text and value, its slider or the click that
+moves it to its next value (forwards only, as on OptiFine's screens), and OptiFine's own tooltip. They are read and
+set through `GameSettings` as OptiFine's screens do and saved to `optionsof.txt` by the game, so a change shows in
+both places; Reset to Defaults and Kirmod.cfg leave them alone. The search box finds them too.
+
+No OptiFine name is in Kirmod's code: each page is OptiFine's screen class (`GuiDetailSettingsOF`...), whose options
+are the static array of options it lays out, and OptiFine's options are the ones it appends to the game's options
+enum, from `FOG_FANCY` on, in every version (`KirCompat.optionsClass()` and the calls next to it, per version). From
+`mods/` on 1.3.2–1.5.2 the game's classes win and OptiFine doesn't run; the tab then says so and how to install it.
 
 ## Inventory Tweaks and Click Tweaks (1.39)
 

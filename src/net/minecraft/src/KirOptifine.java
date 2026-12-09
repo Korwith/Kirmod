@@ -1,0 +1,505 @@
+package net.minecraft.src;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+
+/**
+ * OptiFine's video settings in Kirmod's OptiFine tab (Kirmod 1.40). Every build bundles the version's OptiFine
+ * (ci/optifine.py), and this lists what it adds to Video Settings: the options it puts on Video Settings itself, then
+ * one group per page it adds there (Details, Quality, Animations, Performance, Other), each row OptiFine's own
+ * option, read and set through GameSettings as OptiFine's screens do and saved to optionsof.txt by the game.
+ *
+ * Nothing here names OptiFine's code: each page is its screen class (GuiDetailSettingsOF..., in the default package
+ * like the game's), and the options on it are the static array of options it lays out (OptiFine's Video Settings
+ * keeps one too). OptiFine's options are the ones after vanilla's in the options enum (EnumOptions, GameSettings.Options
+ * from 1.7): it appends them, starting with FOG_FANCY in every version, so a vanilla option OptiFine moved to its
+ * Video Settings (Graphics, Render Distance...) stays in vanilla's place and isn't listed twice. Its sub-pages are
+ * all OptiFine's, so they are listed whole (1.7's Quality page has vanilla's Mipmap Levels, say).
+ *
+ * The enum is only OptiFine's when OptiFine is in the game jar: from mods/ (ModLoader versions) the game's own
+ * classes win, and isInstalled() is false; the tab then says how to install it.
+ */
+public final class KirOptifine
+{
+    /** OptiFine's first option in every version; the ones before it are vanilla's. */
+    private static final String FIRST_OPTION = "FOG_FANCY";
+
+    /** OptiFine's pages: the screen with the options (null: Video Settings itself), and the group's title. */
+    private static final String[][] PAGES =
+    {
+        {null, "Video Settings"},
+        {"GuiDetailSettingsOF", "Details"},
+        {"GuiQualitySettingsOF", "Quality"},
+        {"GuiAnimationSettingsOF", "Animations"},
+        {"GuiPerformanceSettingsOF", "Performance"},
+        {"GuiOtherSettingsOF", "Other"}
+    };
+
+    /** The pages, once read (see getPages); null before. */
+    private static List pages;
+    private static Boolean installed;
+
+    /** Whether a slider was moved since the options were last saved. */
+    private static boolean dirty;
+
+    private KirOptifine() {}
+
+    /** One of OptiFine's pages: its title, the category its rows are in, and a row per option. */
+    public static final class Page
+    {
+        public final String title;
+        public final String category;
+        public final List options = new ArrayList();
+
+        Page(String title)
+        {
+            this.title = title;
+            this.category = "OptiFine " + title;
+        }
+    }
+
+    /** Whether OptiFine is running: the game's options enum has OptiFine's options. */
+    public static boolean isInstalled()
+    {
+        if (installed == null)
+        {
+            installed = Boolean.valueOf(firstOptionOrdinal() >= 0);
+        }
+
+        return installed.booleanValue();
+    }
+
+    /** The ordinal of OptiFine's first option, or -1 without OptiFine. */
+    private static int firstOptionOrdinal()
+    {
+        try
+        {
+            Object[] var0 = KirCompat.optionsClass().getEnumConstants();
+
+            for (int var1 = 0; var1 < var0.length; ++var1)
+            {
+                if (FIRST_OPTION.equals(((Enum)var0[var1]).name()))
+                {
+                    return var1;
+                }
+            }
+        }
+        catch (Throwable var2)
+        {
+            KirUtil.log("Could not read the game's options", var2);
+        }
+
+        return -1;
+    }
+
+    /** OptiFine's pages with at least one option, in its order; empty without OptiFine. Read once, when first asked. */
+    public static List getPages()
+    {
+        if (pages != null)
+        {
+            return pages;
+        }
+
+        ArrayList var0 = new ArrayList();
+        pages = Collections.unmodifiableList(var0);
+
+        if (!isInstalled())
+        {
+            return pages;
+        }
+
+        int var1 = firstOptionOrdinal();
+        Set var2 = new HashSet();
+
+        for (int var3 = 0; var3 < PAGES.length; ++var3)
+        {
+            Class var4 = findScreen(PAGES[var3][0]);
+            Object[] var5 = var4 == null ? null : readOptions(var4);
+
+            if (var5 == null)
+            {
+                KirUtil.log("OptiFine's " + PAGES[var3][1] + " page not found; its options are left out of the OptiFine tab", (Throwable)null);
+                continue;
+            }
+
+            Page var6 = new Page(PAGES[var3][1]);
+
+            for (int var7 = 0; var7 < var5.length; ++var7)
+            {
+                Object var8 = var5[var7];
+
+                // Video Settings itself also lays out vanilla's options: only OptiFine's are new there.
+                if (var8 != null && (PAGES[var3][0] != null || ((Enum)var8).ordinal() >= var1) && var2.add(var8))
+                {
+                    var6.options.add(new Option(var8, var6, var4));
+                }
+            }
+
+            if (!var6.options.isEmpty())
+            {
+                var0.add(var6);
+            }
+        }
+
+        return pages;
+    }
+
+    /** A page's screen class: OptiFine's own (default package, like the game's classes), or Video Settings. */
+    private static Class findScreen(String name)
+    {
+        if (name == null)
+        {
+            return GuiVideoSettings.class;
+        }
+
+        try
+        {
+            return Class.forName(name, true, GameSettings.class.getClassLoader());
+        }
+        catch (Throwable var2)
+        {
+            return null;
+        }
+    }
+
+    /** The options a screen lays out: its static array of options (OptiFine's screens keep one each). */
+    private static Object[] readOptions(Class screen)
+    {
+        Class var1 = KirCompat.optionsClass();
+        Field[] var2 = screen.getDeclaredFields();
+
+        for (int var3 = 0; var3 < var2.length; ++var3)
+        {
+            Field var4 = var2[var3];
+
+            if (Modifier.isStatic(var4.getModifiers()) && var4.getType().isArray() && var4.getType().getComponentType() == var1)
+            {
+                try
+                {
+                    var4.setAccessible(true);
+                    return (Object[])var4.get((Object)null);
+                }
+                catch (Throwable var6)
+                {
+                    KirUtil.log("Could not read the options of " + screen.getName(), var6);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Whether Kirmod was loaded from the game jar (where OptiFine's classes replace the game's), not from mods/. */
+    static boolean inGameJar()
+    {
+        try
+        {
+            return KirOptifine.class.getProtectionDomain().getCodeSource().getLocation().equals(GameSettings.class.getProtectionDomain().getCodeSource().getLocation());
+        }
+        catch (Throwable var1)
+        {
+            return false;
+        }
+    }
+
+    /** Saves the game's options (OptiFine's go into optionsof.txt) if a slider moved since the last save. */
+    public static void saveIfChanged(Minecraft mc)
+    {
+        if (dirty)
+        {
+            save(mc);
+        }
+    }
+
+    static void save(Minecraft mc)
+    {
+        dirty = false;
+
+        try
+        {
+            mc.gameSettings.saveOptions();
+        }
+        catch (Throwable var2)
+        {
+            KirUtil.log("Could not save the options", var2);
+        }
+    }
+
+    /** Every OptiFine option whose title or page matches a search (normalized, as KirUtil.normalize). */
+    public static List search(Page page, String query)
+    {
+        ArrayList var2 = new ArrayList();
+        boolean var3 = KirUtil.normalize("OptiFine " + page.title).indexOf(query) >= 0;
+
+        for (int var4 = 0; var4 < page.options.size(); ++var4)
+        {
+            Option var5 = (Option)page.options.get(var4);
+
+            if (var3 || var5.matchesSearch(query))
+            {
+                var2.add(var5);
+            }
+        }
+
+        return var2;
+    }
+
+    /**
+     * Shown in the OptiFine tab when OptiFine isn't running, in place of its pages: says why and how to install it.
+     * Its one value can't change.
+     */
+    public static final KirModule NOT_INSTALLED = new KirModule("optifine.notInstalled", "OptiFine", "OptiFine", 0, (String)null)
+    {
+        public String[] getValueNames()
+        {
+            return new String[] {"Not running"};
+        }
+
+        public String getCategory()
+        {
+            return "OptiFine Video Settings";
+        }
+
+        public boolean isAvailable()
+        {
+            return false;
+        }
+
+        public String[] getTooltip()
+        {
+            return new String[] {"Kirmod comes with OptiFine " + KirEdition.MC_VERSION + " (the newest standard HD build), but the game isn't running it, so its video settings can't be listed here.", inGameJar() ? "Kirmod is in the game jar, but OptiFine's classes there were replaced (by another jar mod installed after Kirmod?): install Kirmod's zip into the game jar again, and delete META-INF." : "OptiFine changes the game's own classes, so it only runs from the game jar: install Kirmod's zip there (with ModLoader, and delete META-INF) instead of in mods/.", note("Kirmod's OptiFine Patches above work either way.")};
+        }
+    };
+
+    /** One of OptiFine's options as a row of the settings screen: OptiFine's text, value and tooltip, set as OptiFine does. */
+    static final class Option extends KirModule
+    {
+        /** A slider's 101 steps (0 to 100%); the value shown is OptiFine's. */
+        private static final String[] SLIDER_STEPS = new String[101];
+
+        static
+        {
+            for (int var0 = 0; var0 < SLIDER_STEPS.length; ++var0)
+            {
+                SLIDER_STEPS[var0] = "";
+            }
+        }
+
+        final Object option;
+        private final Page page;
+        private final Class screen;
+        private final boolean slider;
+        private String[] tooltip;
+        private boolean tooltipRead;
+
+        Option(Object option, Page page, Class screen)
+        {
+            super("optifine." + ((Enum)option).name(), titleOf(option), titleOf(option), 0, (String)null);
+            this.option = option;
+            this.page = page;
+            this.screen = screen;
+            this.slider = KirCompat.isFloatOption(option);
+        }
+
+        private static Minecraft mc()
+        {
+            return ModLoader.getMinecraftInstance();
+        }
+
+        /** OptiFine's text for an option, "Fog: Fancy" (translated where the game translates it). */
+        private static String textOf(Object option)
+        {
+            try
+            {
+                String var1 = KirCompat.optionText(mc().gameSettings, option);
+                return var1 != null ? var1 : ((Enum)option).name();
+            }
+            catch (Throwable var2)
+            {
+                return ((Enum)option).name();
+            }
+        }
+
+        private static String titleOf(Object option)
+        {
+            String var1 = textOf(option);
+            int var2 = var1.indexOf(": ");
+            return var2 > 0 ? var1.substring(0, var2) : var1;
+        }
+
+        boolean matchesSearch(String query)
+        {
+            return KirUtil.normalize(this.getTitle()).indexOf(query) >= 0 || KirUtil.normalize(((Enum)this.option).name()).indexOf(query) >= 0;
+        }
+
+        public String getCategory()
+        {
+            return this.page.category;
+        }
+
+        public String[] getValueNames()
+        {
+            return this.slider ? SLIDER_STEPS : new String[] {this.getValueName()};
+        }
+
+        public boolean isSlider()
+        {
+            return this.slider;
+        }
+
+        public int getValue()
+        {
+            if (!this.slider)
+            {
+                return 0;
+            }
+
+            float var1 = KirCompat.optionFloat(mc().gameSettings, this.option);
+            return Math.max(0, Math.min(100, Math.round(var1 * 100.0F)));
+        }
+
+        public int getDefaultValue()
+        {
+            return this.getValue();
+        }
+
+        public String getValueName()
+        {
+            String var1 = textOf(this.option);
+            int var2 = var1.indexOf(": ");
+            return var2 >= 0 ? var1.substring(var2 + 2) : "";
+        }
+
+        public String getDisplayString()
+        {
+            return "OptiFine " + textOf(this.option);
+        }
+
+        public String getButtonString()
+        {
+            return textOf(this.option);
+        }
+
+        /** A slider step, applied without saving (the screen saves when the slider is let go); a cycling option can't be set to a value. */
+        boolean applyValue(int value)
+        {
+            if (!this.slider || value < 0 || value > 100 || value == this.getValue())
+            {
+                return false;
+            }
+
+            KirCompat.setOptionFloat(mc().gameSettings, this.option, (float)value / 100.0F);
+            dirty = true;
+            return true;
+        }
+
+        public void setValue(int value)
+        {
+            if (this.applyValue(value))
+            {
+                save(mc());
+            }
+        }
+
+        /**
+         * A click: the next value, as OptiFine's own button does (OptiFine only goes forwards, so a right-click does too).
+         * Off a slider's track, 10% up or down.
+         */
+        public void cycleValue(int direction)
+        {
+            if (this.slider)
+            {
+                this.setValue(Math.max(0, Math.min(100, this.getValue() + direction * 10)));
+                return;
+            }
+
+            KirCompat.cycleOption(mc().gameSettings, this.option);
+            save(mc());
+        }
+
+        /** OptiFine's options have no default of their own to go back to: Reset to Defaults leaves them. */
+        public void resetValue() {}
+
+        public String[] getTooltip()
+        {
+            if (!this.tooltipRead)
+            {
+                this.tooltipRead = true;
+                this.tooltip = this.readTooltip();
+            }
+
+            return this.tooltip;
+        }
+
+        /** OptiFine's own tooltip for the option (its screens have getTooltipLines(button name)), then where it is. */
+        private String[] readTooltip()
+        {
+            ArrayList var1 = new ArrayList();
+
+            try
+            {
+                Method var2 = this.screen.getDeclaredMethod("getTooltipLines", new Class[] {String.class});
+                var2.setAccessible(true);
+                Constructor var3 = this.screen.getDeclaredConstructor(new Class[] {GuiScreen.class, GameSettings.class});
+                var3.setAccessible(true);
+                String[] var4 = (String[])var2.invoke(var3.newInstance(new Object[] {null, mc().gameSettings}), new Object[] {this.getTitle()});
+
+                if (var4 != null)
+                {
+                    // OptiFine's lines: the option's name (the screen shows the title already), then its text cut to
+                    // OptiFine's tooltip width, and its values as "Fast - what it does". The text is joined again so
+                    // the screen can wrap it to its own width; values get Kirmod's look.
+                    boolean var7 = false;
+
+                    for (int var5 = 0; var5 < var4.length; ++var5)
+                    {
+                        String var8 = var4[var5] == null ? "" : var4[var5].trim();
+
+                        if (var8.length() == 0 || var5 == 0 && var8.equalsIgnoreCase(this.getTitle()))
+                        {
+                            var7 = false;
+                            continue;
+                        }
+
+                        int var9 = var8.indexOf(" - ");
+
+                        if (var9 > 0 && var9 <= 24)
+                        {
+                            var1.add(describeValue(var8.substring(0, var9), var8.substring(var9 + 3)));
+                            var7 = false;
+                        }
+                        else if (var7 && !var1.isEmpty())
+                        {
+                            var1.set(var1.size() - 1, (String)var1.get(var1.size() - 1) + " " + var8);
+                        }
+                        else
+                        {
+                            var1.add(var8);
+                            var7 = true;
+                        }
+
+                        if (var8.endsWith(".") || var8.endsWith(":") || var8.endsWith("!"))
+                        {
+                            var7 = false;
+                        }
+                    }
+                }
+            }
+            catch (Throwable var6)
+            {
+                // Animations has no tooltips, and other versions may name it otherwise: the location line is enough.
+            }
+
+            var1.add(note("Also in Options > Video Settings" + ("Video Settings".equals(this.page.title) ? "" : " > " + this.page.title + "...") + " (OptiFine's own screen); a change in either shows in both."));
+            return (String[])var1.toArray(new String[var1.size()]);
+        }
+    }
+}

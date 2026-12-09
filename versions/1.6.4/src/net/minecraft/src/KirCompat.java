@@ -307,6 +307,44 @@ public final class KirCompat
         return AxisAlignedBB.getAABBPool().getAABB(x0, y0, z0, x1, y1, z1);
     }
 
+    /*
+     * OptiFine's video settings (KirOptifine): the game's options enum, and GameSettings' calls on one of its options,
+     * typed Object so shared code never names the enum (EnumOptions; GameSettings.Options from 1.7). OptiFine keeps the game's names for these.
+     */
+    public static Class optionsClass()
+    {
+        return EnumOptions.class;
+    }
+
+    public static boolean isFloatOption(Object option)
+    {
+        return ((EnumOptions)option).getEnumFloat();
+    }
+
+    /** The option's text, as its button shows it ("Fog: Fancy"). */
+    public static String optionText(GameSettings settings, Object option)
+    {
+        return settings.getKeyBinding((EnumOptions)option);
+    }
+
+    /** The option's next value, as a click on its button gives. */
+    public static void cycleOption(GameSettings settings, Object option)
+    {
+        settings.setOptionValue((EnumOptions)option, 1);
+    }
+
+    /** A slider option's value, 0 to 1. */
+    public static float optionFloat(GameSettings settings, Object option)
+    {
+        return settings.getOptionFloatValue((EnumOptions)option);
+    }
+
+    /** Sets a slider option's value, 0 to 1, as its slider does. */
+    public static void setOptionFloat(GameSettings settings, Object option, float value)
+    {
+        settings.setOptionFloatValue((EnumOptions)option, value);
+    }
+
     /** Whether smooth lighting is on (0 off, 1 minimum, 2 maximum from 1.5). */
     public static boolean smoothLighting(GameSettings settings)
     {

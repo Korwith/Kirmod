@@ -1,7 +1,8 @@
 name: Build Kirmod
 
 # Builds the obfuscated mod zip for every Minecraft version in versions/ (see ci/layout.py), regular and Lite,
-# with MCPCommit. Each version's MCP pack and ModLoader are in its omnimcp.json.
+# with MCPCommit. Each version's MCP pack and ModLoader are in its omnimcp.json, and the OptiFine every zip carries
+# (fetched from Korwith/OptiArchive by ci/layout.py, checked by sha256) in its optifine.json.
 
 on:
   push:
@@ -21,6 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Only a warning: the pinned build is still bundled until versions/<minecraft>/optifine.json is updated.
+      - name: Check OptiArchive for newer standard OptiFine builds
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 ci/optifine.py --check
+
       - id: list
         name: List the Minecraft versions
         run: echo "list=$(python3 ci/layout.py --list | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
@@ -38,6 +46,7 @@ jobs:
       - uses: actions/checkout@v4
 
       # Fails if a reflected name doesn't exist in this version (KirNames), instead of switching a feature off in game.
+      # Also fetches the version's OptiFine (versions/<minecraft>/optifine.json) into the zip's resources.
       - name: Lay out Kirmod for ${{ matrix.minecraft }} (${{ matrix.edition }})
         run: python3 ci/layout.py "${{ matrix.minecraft }}" --out build/kirmod ${{ matrix.edition == 'lite' && '--lite' || '' }}
 

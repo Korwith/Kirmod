@@ -18,6 +18,8 @@ Kirmod's sources are shared by every version. The build folder gets:
 - resources/: resources/ with the layers' and the version's resources/ laid over it the same way, minus
   remove.txt's paths, plus versions/<version>/textures.txt's images under new names (1.5's block textures),
   the items of versions/<version>/invtweaks-tree.txt added to Inventory Tweaks' default tree.
+- resources/ also gets the version's OptiFine (versions/<version>/optifine.json, see ci/optifine.py): fetched from
+  OptiArchive, checked by sha256 and unpacked, so the zip MCPCommit makes carries it. --no-optifine leaves it out.
 - omnimcp.json: versions/<version>/omnimcp.json, with its paths pointed at the above.
 
 With --lite, KirEdition.LITE is true, and the Texture Packs, Skin Packs and Capes screens and their
@@ -30,6 +32,9 @@ import os
 import re
 import shutil
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import optifine  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERSIONS = os.path.join(ROOT, 'versions')
@@ -327,6 +332,7 @@ def main():
     ap.add_argument('--lite', action='store_true', help='lay out Kirmod Lite')
     ap.add_argument('--out', help='build folder (default build/<version>[-lite])')
     ap.add_argument('--list', action='store_true', help='print the versions and exit')
+    ap.add_argument('--no-optifine', action='store_true', help='leave the version\'s OptiFine out (offline builds)')
     ap.add_argument('--lenient-names', action='store_true',
                     help='only warn about reflected names the version lacks (while porting to a new version)')
     args = ap.parse_args()
@@ -372,6 +378,12 @@ def main():
     nf, nm = make_names(args.version, os.path.join(out, 'src'), args.lenient_names)
     add_tree_items(args.version, out)
     export_textures(args.version, out)
+    of_files = 0
+    if not args.no_optifine:
+        own = set()
+        for _, _, files in os.walk(os.path.join(out, 'src')):
+            own.update(os.path.splitext(f)[0] for f in files if f.endswith('.java'))
+        of_cfg, of_files = optifine.unpack(args.version, os.path.join(out, 'resources'), own)
 
     def rel(path):
         """A path of versions/<version>/omnimcp.json, relative to the build's config."""
@@ -388,8 +400,9 @@ def main():
     with open(os.path.join(out, 'omnimcp.json'), 'w', encoding='utf-8') as fh:
         json.dump(cfg, fh, indent=2)
         fh.write('\n')
-    print('Kirmod%s for %s laid out in %s (%d reflected fields, %d methods)'
-          % (' Lite' if args.lite else '', args.version, os.path.relpath(out, ROOT), nf, nm))
+    print('Kirmod%s for %s laid out in %s (%d reflected fields, %d methods%s)'
+          % (' Lite' if args.lite else '', args.version, os.path.relpath(out, ROOT), nf, nm,
+             ', %s: %d files' % (os.path.basename(of_cfg['file']), of_files) if of_files else ', no OptiFine'))
 
 
 if __name__ == '__main__':

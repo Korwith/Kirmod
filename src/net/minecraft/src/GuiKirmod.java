@@ -41,6 +41,9 @@ import org.lwjgl.opengl.GL12;
  *
  * Since 1.37 a module can have a preview dropdown under its row (KirModule.getPreviewHeight): the row
  * gets an arrow on its left that opens and closes it (Global Grass and Foliage Color show a tile per biome).
+ * Since 1.40 a whole group can be a dropdown too (KirModule.isDropdownCategory): its header has the arrow, and
+ * its rows show once it is opened. The OptiFine tab has one, OptiFine Patches, over OptiFine's own video
+ * settings (KirOptifine), a group per OptiFine page.
  *
  * Typing in the search box lists the modules of every category whose name matches, grouped by category.
  * Settings are applied straight away and saved (sliders once they are let go). Resting the mouse on a
@@ -132,6 +135,9 @@ public class GuiKirmod extends KirScreenBase
     private static final String MENU_SCROLL_KEY = "menu.scroll";
     private static final String MENU_SIDE_SCROLL_KEY = "menu.sideScroll";
     private static final String MENU_HOTKEYS = "*hotkeys";
+
+    /** Kirmod.cfg key of whether a dropdown group is open ("open"), followed by its category (1.40). */
+    private static final String MENU_DROPDOWN_KEY = "menu.dropdown.";
 
     /** Keys of the modules whose preview dropdown is open; kept while the game runs (1.37). */
     private static final Set openPreviews = new HashSet();
@@ -867,6 +873,29 @@ public class GuiKirmod extends KirScreenBase
             String var6 = (String)var5.next();
             this.addGroup(plugin, var6, var6);
         }
+
+        if (plugin == KirPlugin.KIRMOD && KirModule.CATEGORY_OPTIFINE_TAB.equals(category))
+        {
+            this.addOptifinePages();
+        }
+    }
+
+    /** OptiFine's video settings, a group per page of OptiFine's (KirOptifine), or why they can't be listed. */
+    private void addOptifinePages()
+    {
+        List var1 = KirOptifine.getPages();
+
+        if (var1.isEmpty())
+        {
+            this.addRows(Collections.singletonList(KirOptifine.NOT_INSTALLED), KirOptifine.NOT_INSTALLED.getCategory(), "OptiFine Video Settings");
+            return;
+        }
+
+        for (int var2 = 0; var2 < var1.size(); ++var2)
+        {
+            KirOptifine.Page var3 = (KirOptifine.Page)var1.get(var2);
+            this.addRows(var3.options, var3.category, var3.title);
+        }
     }
 
     private void addSearchResults(KirPlugin plugin, String category, String query, String path)
@@ -892,6 +921,17 @@ public class GuiKirmod extends KirScreenBase
         {
             this.addSearchResults(plugin, (String)var8.next(), query, var4);
         }
+
+        if (plugin == KirPlugin.KIRMOD && KirModule.CATEGORY_OPTIFINE_TAB.equals(category))
+        {
+            List var9 = KirOptifine.getPages();
+
+            for (int var10 = 0; var10 < var9.size(); ++var10)
+            {
+                KirOptifine.Page var11 = (KirOptifine.Page)var9.get(var10);
+                this.addRows(KirOptifine.search(var11, query), var11.category, var4 + " > " + var11.title);
+            }
+        }
     }
 
     private void addRows(List modules, String category, String label)
@@ -906,9 +946,19 @@ public class GuiKirmod extends KirScreenBase
             this.entries.add(new Entry(null, null, GROUP_GAP));
         }
 
-        if (label != null)
+        // A dropdown group (1.40): its header, and its rows only while it is open. Search results always show.
+        boolean var6 = KirModule.isDropdownCategory(category) && this.searchText.trim().length() == 0;
+
+        if (label != null || var6)
         {
-            this.entries.add(new Entry(null, label, GROUP_LABEL_H));
+            Entry var7 = new Entry(null, label != null ? label : category, GROUP_LABEL_H);
+            var7.dropdown = var6 ? category : null;
+            this.entries.add(var7);
+        }
+
+        if (var6 && !isDropdownOpen(category))
+        {
+            return;
         }
 
         Iterator var4 = modules.iterator();
@@ -923,6 +973,20 @@ public class GuiKirmod extends KirScreenBase
                 this.entries.add(Entry.preview(var5, var5.getPreviewHeight(this.getPreviewWidth())));
             }
         }
+    }
+
+    /** Whether a dropdown group is open; closed until first opened, then as it was left (Kirmod.cfg). */
+    private static boolean isDropdownOpen(String category)
+    {
+        return "open".equals(mod_Kirmod.getSetting(MENU_DROPDOWN_KEY + category, "closed"));
+    }
+
+    /** Opens or closes a dropdown group, keeping the list where it is. */
+    private void toggleDropdown(String category)
+    {
+        mod_Kirmod.setSetting(MENU_DROPDOWN_KEY + category, isDropdownOpen(category) ? "closed" : "open");
+        this.rebuildEntries();
+        this.scrollBy(0.0F);
     }
 
     /** Whether a module's row has a preview dropdown. */
@@ -1297,6 +1361,13 @@ public class GuiKirmod extends KirScreenBase
             return;
         }
 
+        if (var14 != null && var14.dropdown != null && par3 == 0)
+        {
+            this.playClick();
+            this.toggleDropdown(var14.dropdown);
+            return;
+        }
+
         if (var14 != null && var14.resetKeys && par3 == 0)
         {
             this.playClick();
@@ -1424,6 +1495,7 @@ public class GuiKirmod extends KirScreenBase
             {
                 this.draggedSlider = null;
                 mod_Kirmod.saveConfig();
+                KirOptifine.saveIfChanged(this.mc);
             }
 
             this.draggingScrollbar = false;
@@ -1525,6 +1597,7 @@ public class GuiKirmod extends KirScreenBase
         }
 
         mod_Kirmod.saveConfig();
+        KirOptifine.saveIfChanged(this.mc);
     }
 
     private void playClick()
@@ -1921,6 +1994,10 @@ public class GuiKirmod extends KirScreenBase
                 {
                     this.drawTitleBar(var7, var10, var5, var3);
                 }
+                else if (var7.dropdown != null)
+                {
+                    this.drawDropdownHeader(var7, var10, var5, var3, var7 == var18);
+                }
                 else if (var7.label != null)
                 {
                     this.drawGroupHeader(var7.label, var10, var5, var3);
@@ -1971,6 +2048,33 @@ public class GuiKirmod extends KirScreenBase
         drawRect(var4 + 1, var5 + 1, var4 + 4, var5 + 2, COLOR_ACCENT);
         drawRect(var4 + 2, var5 + 2, var4 + 3, var5 + 3, COLOR_ACCENT);
         this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(label, right - var4 - 14), var4 + 9, y + (GROUP_LABEL_BAR_H - 8) / 2, COLOR_ACCENT & 0xFFFFFF);
+    }
+
+    /**
+     * A dropdown group's header (1.40): the group header's bar, lighter under the mouse, with an arrow in place of
+     * the diamond (right while closed, down while open) and, while closed, how many settings it holds.
+     */
+    private void drawDropdownHeader(Entry entry, int left, int y, int right, boolean hovered)
+    {
+        drawRect(left, y, right, y + GROUP_LABEL_BAR_H, hovered ? COLOR_PANEL_HOVER : COLOR_HEADER);
+        int var6 = left + 6;
+        int var7 = y + GROUP_LABEL_BAR_H / 2;
+        boolean var8 = isDropdownOpen(entry.dropdown);
+
+        for (int var9 = 0; var9 < 3; ++var9)
+        {
+            if (var8)
+            {
+                drawRect(var6 + var9, var7 - 1 + var9, var6 + 5 - var9, var7 + var9, COLOR_ACCENT);
+            }
+            else
+            {
+                drawRect(var6 + 1 + var9, var7 - 3 + var9, var6 + 2 + var9, var7 + 2 - var9, COLOR_ACCENT);
+            }
+        }
+
+        String var10 = var8 ? "" : "  \u00a77(" + mod_Kirmod.getEnabledModules(entry.dropdown).size() + ")";
+        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(entry.label, right - var6 - 30) + var10, var6 + 9, y + (GROUP_LABEL_BAR_H - 8) / 2, COLOR_ACCENT & 0xFFFFFF);
     }
 
     private void drawRow(KirModule module, int left, int y, int right, boolean hovered)
@@ -2177,7 +2281,8 @@ public class GuiKirmod extends KirScreenBase
         {
             KirModule var2 = ((Entry)var1.next()).module;
 
-            if (var2 != null && !isCheckbox(var2))
+            // OptiFine's options only go forwards, as on OptiFine's own screens (and NOT_INSTALLED has one value).
+            if (var2 != null && !isCheckbox(var2) && !(var2 instanceof KirOptifine.Option) && var2 != KirOptifine.NOT_INSTALLED)
             {
                 return true;
             }
@@ -2497,7 +2602,7 @@ public class GuiKirmod extends KirScreenBase
     /** What a built-in category is for, or null for one another mod added. */
     private static String getCategoryDescription(String category)
     {
-        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, block textures, and the OptiFine patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null))))))))))));
+        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings (Kirmod comes with OptiFine " + KirEdition.MC_VERSION + "), a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null))))))))))));
     }
 
     /** One line of the sidebar: a plugin's heading (category null) or one of its tabs. */
@@ -2541,6 +2646,9 @@ public class GuiKirmod extends KirScreenBase
 
         /** The module whose preview dropdown this is (under its row), or null. */
         KirModule previewOf;
+
+        /** For a dropdown group's header (1.40): the group's category, whose rows it shows and hides; else null. */
+        String dropdown;
 
         /** The bar at the top of a page: label in bold, after titlePlugin's icon (if not null). */
         boolean title;
