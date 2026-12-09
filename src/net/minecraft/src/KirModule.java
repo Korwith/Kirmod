@@ -73,8 +73,14 @@ public abstract class KirModule
     public static final String CATEGORY_BACKUPS = "Backups";
 
     /**
+     * The Convenience tab: no modules of its own, it holds the Inventory Tweaks
+     * (KirModuleInvTweaks.CATEGORY) and Click Tweaks groups, which used to be tabs of their own.
+     */
+    public static final String CATEGORY_CONVENIENCE = "Convenience";
+
+    /**
      * Category of Click Tweaks (1.39, the Kirmod Inventory plugin before): Mass Shift-Click, Shift-Drop All
-     * and Drag Click. Its own tab, beside Inventory Tweaks' (KirModuleInvTweaks.CATEGORY).
+     * and Drag Click. Shown under Kirmod > Convenience > Click Tweaks, after Inventory Tweaks.
      */
     public static final String CATEGORY_CLICK_TWEAKS = "Click Tweaks";
 
@@ -222,6 +228,11 @@ public abstract class KirModule
         if (CATEGORY_OPTIFINE.equals(category))
         {
             return CATEGORY_OPTIFINE_TAB;
+        }
+
+        if (KirModuleInvTweaks.CATEGORY.equals(category) || CATEGORY_CLICK_TWEAKS.equals(category))
+        {
+            return CATEGORY_CONVENIENCE;
         }
 
         if (CATEGORY_PERFORMANCE.equals(category) || CATEGORY_VISUALS.equals(category) || CATEGORY_TEXTURES.equals(category))
