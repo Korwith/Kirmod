@@ -43,7 +43,8 @@ import org.lwjgl.opengl.GL12;
  * gets an arrow on its left that opens and closes it (Global Grass and Foliage Color show a tile per biome).
  * Since 1.40 a whole group can be a dropdown too (KirModule.isDropdownCategory): its header has the arrow, and
  * its rows show once it is opened. The OptiFine tab has one, OptiFine Patches, over OptiFine's own video
- * settings (KirOptifine), a group per OptiFine page.
+ * settings (KirOptifine), a group per OptiFine page. OptiFine is optional: without it the tab is grayed out and
+ * can't be opened (its tooltip says how to install OptiFine), and OptiFine Patches is under General.
  *
  * Typing in the search box lists the modules of every category whose name matches, grouped by category.
  * Settings are applied straight away and saved (sliders once they are let go). Resting the mouse on a
@@ -124,6 +125,8 @@ public class GuiKirmod extends KirScreenBase
     private static final int COLOR_ACCENT = 0xFF94E4D3;
     private static final int COLOR_HEADER = 0xB0000000;
     private static final int COLOR_TAB_TEXT = 0xA8B4B1;
+    /** A grayed-out tab: the OptiFine tab without OptiFine. */
+    private static final int COLOR_TAB_DISABLED = 0x5C6362;
     private static final int COLOR_TEXT = 0xFFFFFF;
     private static final int COLOR_TEXT_DIM = 0xA0A0A0;
 
@@ -307,7 +310,9 @@ public class GuiKirmod extends KirScreenBase
 
         this.tabs = buildSidebar();
 
-        if (this.selectedCategory == null || this.findTab(this.selectedPlugin, this.selectedCategory) == null)
+        SideItem var0Tab = this.selectedCategory == null ? null : this.findTab(this.selectedPlugin, this.selectedCategory);
+
+        if (var0Tab == null || var0Tab.isDisabled())
         {
             SideItem var0 = this.firstTab((KirPlugin)null);
             this.selectedPlugin = var0 == null ? KirPlugin.KIRMOD : var0.plugin;
@@ -553,6 +558,16 @@ public class GuiKirmod extends KirScreenBase
             if (!var3.isEmpty())
             {
                 var0.add(new SideItem(var2, (String)null));
+
+                // Without OptiFine nothing is in the OptiFine tab (OptiFine Patches is under General then), but the
+                // tab stays, grayed out, where it would be: after the tab of the module registered before the patches.
+                if (var2 == KirPlugin.KIRMOD && !KirOptifine.isInstalled() && !var3.contains(KirModule.CATEGORY_OPTIFINE_TAB))
+                {
+                    var3 = new ArrayList(var3);
+                    int var5 = var3.indexOf(getTopCategory(mod_Kirmod.PANORAMA.getCategory()));
+                    var3.add(var5 < 0 ? var3.size() : var5 + 1, KirModule.CATEGORY_OPTIFINE_TAB);
+                }
+
                 Iterator var4 = var3.iterator();
 
                 while (var4.hasNext())
@@ -563,6 +578,19 @@ public class GuiKirmod extends KirScreenBase
         }
 
         return var0;
+    }
+
+    /** The top-level category (the tab) a category of Kirmod's is in. */
+    private static String getTopCategory(String category)
+    {
+        String var1 = category;
+
+        while (KirPlugin.KIRMOD.getParentCategory(var1) != null)
+        {
+            var1 = KirPlugin.KIRMOD.getParentCategory(var1);
+        }
+
+        return var1;
     }
 
     /** The tab of a plugin's category, or null. */
@@ -592,7 +620,7 @@ public class GuiKirmod extends KirScreenBase
         {
             SideItem var3 = (SideItem)var2.next();
 
-            if (var3.category != null && (plugin == null || var3.plugin == plugin))
+            if (var3.category != null && !var3.isDisabled() && (plugin == null || var3.plugin == plugin))
             {
                 return var3;
             }
@@ -1375,6 +1403,12 @@ public class GuiKirmod extends KirScreenBase
             return;
         }
 
+        if (var4 != null && var4.isDisabled())
+        {
+            // Grayed out (the OptiFine tab without OptiFine): its tooltip says why.
+            return;
+        }
+
         if (var4 != null && par3 == 0)
         {
             // A heading opens its plugin's first tab, like Sodium.
@@ -1794,6 +1828,14 @@ public class GuiKirmod extends KirScreenBase
             }
 
             int var10 = var7 + (TAB_H - 8) / 2;
+
+            if (var6.isDisabled())
+            {
+                // Grayed out: never selected, no hover highlight.
+                this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var6.category, this.sidebarRight - this.left - 16), this.left + 8, var10, COLOR_TAB_DISABLED);
+                continue;
+            }
+
             boolean var8 = !var4 && !this.hotkeysSelected && var6.plugin == this.selectedPlugin && var6.category.equals(this.selectedCategory);
             if (var8 || var6 == var3)
             {
@@ -2542,6 +2584,14 @@ public class GuiKirmod extends KirScreenBase
         {
             KirPlugin var13 = ((SideItem)hovered).plugin;
             String var5 = ((SideItem)hovered).category;
+
+            if (((SideItem)hovered).isDisabled())
+            {
+                var2.add("§7" + var5 + " §c(unavailable)");
+                Collections.addAll(var2, KirOptifine.getMissingLines());
+                return var2;
+            }
+
             var2.add("§e" + var5);
             String var6 = var13 == KirPlugin.KIRMOD ? getCategoryDescription(var5) : var13.getCategoryDescription(var5);
 
@@ -2608,7 +2658,7 @@ public class GuiKirmod extends KirScreenBase
     /** What a built-in category is for, or null for one another mod added. */
     private static String getCategoryDescription(String category)
     {
-        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings (Kirmod comes with OptiFine " + KirEdition.MC_VERSION + "), a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : (KirModule.CATEGORY_CONVENIENCE.equals(category) ? "Inventory Tweaks and Click Tweaks: sorting, shortcuts and click tricks for chests and the inventory." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null)))))))))))));
+        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings, a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : (KirModule.CATEGORY_CONVENIENCE.equals(category) ? "Inventory Tweaks and Click Tweaks: sorting, shortcuts and click tricks for chests and the inventory." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null)))))))))))));
     }
 
     /** One line of the sidebar: a plugin's heading (category null) or one of its tabs. */
@@ -2629,6 +2679,12 @@ public class GuiKirmod extends KirScreenBase
         int getHeight()
         {
             return this.category != null ? TAB_H : HEADING_H;
+        }
+
+        /** Whether the tab is grayed out and can't be opened: the OptiFine tab when OptiFine isn't installed. */
+        boolean isDisabled()
+        {
+            return this.plugin == KirPlugin.KIRMOD && KirModule.CATEGORY_OPTIFINE_TAB.equals(this.category) && !KirOptifine.isInstalled();
         }
 
         /** The sidebar width this item needs: a tab's name, or a heading's icon, name and version. */

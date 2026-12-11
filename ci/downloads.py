@@ -137,8 +137,9 @@ def kirmod_page(versions, versions_dir):
             button(KIRMOD_REPO, arts.get(('lite', mc)), 'Lite', BLUE), optifine_cell(versions_dir, mc)))
     out += ['', '- **Kirmod**: the full mod, with bundled texture packs, skin packs and capes.',
             '- **Kirmod Lite**: the same mod without them.',
-            '- **OptiFine**: already inside both zips; this is the same build as a standalone file, '
-            'from [OptiArchive](https://github.com/%s).' % optifine.REPO, '']
+            '- **OptiFine**: optional, and not inside Kirmod\'s zips. This is the build made for that version of '
+            'Kirmod, from [OptiArchive](https://github.com/%s); install it into the game jar to turn on Kirmod\'s '
+            'OptiFine tab (grayed out without it).' % optifine.REPO, '']
     out += details_table([(mc_label(mc), [('Kirmod', details(KIRMOD_REPO, arts.get(('full', mc)))),
                                           ('Kirmod Lite', details(KIRMOD_REPO, arts.get(('lite', mc))))])
                           for mc in versions])
@@ -160,8 +161,9 @@ def extras_page(versions, versions_dir, repo):
             button(KIRMOD_REPO, kir.get(('lite', mc)), 'Lite', BLUE), optifine_cell(versions_dir, mc)))
     out += ['', '- **Kirmod Extras**: the plugin; goes in `.minecraft/mods/`.',
             '- **Kirmod / Kirmod Lite**: Extras needs one of them, for the same Minecraft version.',
-            '- **OptiFine**: already inside Kirmod\'s zip; this is the same build as a standalone file, '
-            'from [OptiArchive](https://github.com/%s).' % optifine.REPO, '']
+            '- **OptiFine**: optional, and not inside Kirmod\'s zips. This is the build made for that version of '
+            'Kirmod, from [OptiArchive](https://github.com/%s); install it into the game jar to turn on Kirmod\'s '
+            'OptiFine tab (grayed out without it).' % optifine.REPO, '']
     out += details_table([(mc_label(mc), [('Kirmod Extras', details(repo, arts.get(('full', mc))))])
                           for mc in versions])
     return '\n'.join(out) + '\n'

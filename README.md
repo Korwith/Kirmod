@@ -13,9 +13,10 @@ Performance enhancement and improvement mod for Minecraft Beta 1.7.3, 1.0, 1.1, 
   `versions/<minecraft>/<minecraft>.jar` and delete `META-INF`). Kirmod's plugins (`mod_*` zips) then go in
   `.minecraft/mods/` as before.
 
-Every zip also carries OptiFine for its version (see OptiFine), which runs only from the game jar. On Beta 1.7.3–1.5.2,
-to use it, install the zip into the game jar along with ModLoader (and delete `META-INF`) instead of in `mods/`; from
-`mods/` Kirmod works as before, without OptiFine. Remove any separate OptiFine you installed: the bundled one replaces it.
+OptiFine is optional and not inside Kirmod's zips (see OptiFine). Kirmod works without it; to get its video settings
+in Kirmod's OptiFine tab, install the OptiFine build that [DOWNLOADS.md](DOWNLOADS.md) links for your version into the
+game jar (OptiFine only runs from there; with ModLoader on Beta 1.7.3–1.5.2, and delete `META-INF`). Without it the
+OptiFine tab is grayed out.
 
 ## Building
 
@@ -30,8 +31,7 @@ Installing). Pushing a tag like `v1.40` also publishes all of them as a GitHub r
 python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --config build/1.4.7/omnimcp.json --out dist
 ```
 
-(Python 3.8+, JDK 8. `python3 ci/layout.py --list` lists the versions.) The layout downloads the version's OptiFine
-into `build/cache/optifine/` once (see OptiFine); `--no-optifine` builds without it, offline.
+(Python 3.8+, JDK 8. `python3 ci/layout.py --list` lists the versions.) The build never contains OptiFine.
 
 ### How the sources are laid out
 
@@ -45,7 +45,7 @@ into `build/cache/optifine/` once (see OptiFine); `--no-optifine` builds without
 | `layers/pre-1.2/` | What Beta 1.7.3, 1.0 and 1.1 share on top of that: text trimming and wrapping (`KirFont`), the old chat screen (`KirCommandChat`), `WorldRenderer`'s and `RenderGlobal`'s older names. |
 | `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in `versions/1.6.4/layers.txt` and `versions/1.7.10/layers.txt`; each of them has its own `BaseMod` and `ModLoaderCompat`. |
 | `versions/<minecraft>/omnimcp.json` | MCP pack, ModLoader (`ModLoader-<minecraft>.zip` next to it for 1.4.7 and 1.5.2), patches. |
-| `versions/<minecraft>/optifine.json` | The OptiFine build bundled in that version's zip: its file in [OptiArchive](https://github.com/Korwith/OptiArchive), the archive commit it is read from, and its sha256 (`ci/optifine.py --update` picks them). |
+| `versions/<minecraft>/optifine.json` | The OptiFine build made for that version, linked from DOWNLOADS.md (never bundled): its file in [OptiArchive](https://github.com/Korwith/OptiArchive), the archive commit it is read from, and its sha256 (`ci/optifine.py --update` picks them). |
 | `versions/<minecraft>/mappings.tsv.gz` | The version's MCP names and their obfuscated names, from `ci/extract_mappings.py`. |
 | `versions/<minecraft>/invtweaks-tree.txt` | Items added in that version, added to Inventory Tweaks' default tree. |
 | `versions/<minecraft>/renames.txt` | Before 1.3: vanilla classes the shared sources name otherwise (`Vec3 Vec3D`; `GuiTextField KirTextField`), renamed in every laid-out source. |
@@ -141,8 +141,7 @@ path), and generates `KirNames.java`. Kirmod's sources are written as if every v
 All of them make `Tessellator`'s constructor protected so `KirTessellator` compiles (`patches/client/`);
 `Tessellator` is excluded, so the release never ships it. Up to 1.5.2 Kirmod's own build ships no base class at all
 (it would break Forge); 1.6.4 and 1.7.10 ship only `Main`, with the one line that starts Kirmod's ModLoader. `resources/`
-goes into the zip as it is, and with it the bundled OptiFine's classes (base classes too, as OptiFine always had: they
-take effect only from the game jar, see OptiFine). The version comes from `mod_Kirmod.KIRMOD_VERSION`.
+goes into the zip as it is; no OptiFine class is in it (see OptiFine). The version comes from `mod_Kirmod.KIRMOD_VERSION`.
 
 ### Texture packs from 1.5
 
@@ -187,7 +186,10 @@ three screens' classes out of the zip.
 
 ## OptiFine (1.40)
 
-Every build carries OptiFine for its Minecraft version, and Kirmod's settings have an **OptiFine** tab.
+OptiFine is an **optional dependency**: no build carries it (Modrinth rejects mods that bundle OptiFine), and Kirmod
+runs fine without it. Kirmod's settings have an **OptiFine** tab, which lists OptiFine's video settings when the player
+has installed OptiFine, and is grayed out (not clickable; its tooltip says how to install OptiFine) when not. Without
+OptiFine, Kirmod's OptiFine Patches (Multi-Core Chunks, OptiFine Render Fix) are under General instead.
 
 **Which OptiFine.** The newest *standard* HD build each version has in
 [Korwith/OptiArchive](https://github.com/Korwith/OptiArchive): never Ultra (`HD_U`), whose multi-core chunk loading
@@ -206,12 +208,10 @@ of the years before 1.3, nor Light (`L`), which lacks most of the video settings
 | 1.6.4 | OptiFine_1.6.4_HD_D1 |
 | 1.7.10 | OptiFine_1.7.10_HD_D1 |
 
-`versions/<minecraft>/optifine.json` pins each one (file, OptiArchive commit, sha256). On every push, `ci/layout.py`
-fetches it from OptiArchive, checks its sha256 and unpacks it into the build's resources: its classes and its
-resources (the default Connected Textures and Natural Textures files), not its `META-INF` or, from 1.6, its installer
-and launchwrapper tweaker (`optifine/`), which only a standalone OptiFine jar uses. The layout fails if OptiFine has a
-class named like one of Kirmod's. CI's first job also runs `ci/optifine.py --check`, which warns when OptiArchive has
-a newer standard build than the pinned one; `python3 ci/optifine.py --update [minecraft...]` pins it.
+`versions/<minecraft>/optifine.json` pins each one (file, OptiArchive commit, sha256), and `ci/downloads.py` links it
+next to Kirmod's downloads in [DOWNLOADS.md](DOWNLOADS.md). CI's first job also runs `ci/optifine.py --check`, which
+warns when OptiArchive has a newer standard build than the pinned one; `python3 ci/optifine.py --update [minecraft...]`
+pins it.
 
 **The OptiFine tab** (`KirOptifine`) lists what OptiFine adds to Video Settings, as rows like Kirmod's own: first the
 **OptiFine Patches** dropdown (Kirmod's Multi-Core Chunks and OptiFine Render Fix; closed until opened, then as it was
@@ -224,8 +224,9 @@ both places; Reset to Defaults and Kirmod.cfg leave them alone. The search box f
 
 No OptiFine name is in Kirmod's code: each page is OptiFine's screen class (`GuiDetailSettingsOF`...), whose options
 are the static array of options it lays out, and OptiFine's options are the ones it appends to the game's options
-enum, from `FOG_FANCY` on, in every version (`KirCompat.optionsClass()` and the calls next to it, per version). From
-`mods/` on Beta 1.7.3–1.5.2 the game's classes win and OptiFine doesn't run; the tab then says so and how to install it.
+enum, from `FOG_FANCY` on, in every version (`KirCompat.optionsClass()` and the calls next to it, per version). Without
+OptiFine running (not installed, or installed in `mods/` on Beta 1.7.3–1.5.2, where the game's classes win), the tab is
+grayed out.
 
 ## Inventory Tweaks and Click Tweaks (1.39)
 

@@ -49,14 +49,16 @@ public abstract class KirModule
     public static final String CATEGORY_TEXTURES = "Textures";
 
     /**
-     * The OptiFine tab (1.40): OptiFine's video settings (KirOptifine; every build comes with OptiFine), under the
-     * OptiFine Patches dropdown.
+     * The OptiFine tab (1.40): OptiFine's video settings (KirOptifine), under the OptiFine Patches dropdown. OptiFine
+     * is an optional dependency, not in Kirmod's zip: without it the tab is grayed out (GuiKirmod) and the patches
+     * are under General instead (getParentCategory).
      */
     public static final String CATEGORY_OPTIFINE_TAB = "OptiFine";
 
     /**
      * Category of Kirmod's fixes and additions for OptiFine's features (Multi-Core Chunks, OptiFine Render Fix);
-     * shown under Kirmod > OptiFine, as a dropdown (see isDropdownCategory). Under General until 1.40.
+     * shown under Kirmod > OptiFine, as a dropdown (see isDropdownCategory); under General when OptiFine isn't
+     * installed (most of them help without it too), as before 1.40.
      */
     public static final String CATEGORY_OPTIFINE = "OptiFine Patches";
 
@@ -227,7 +229,7 @@ public abstract class KirModule
 
         if (CATEGORY_OPTIFINE.equals(category))
         {
-            return CATEGORY_OPTIFINE_TAB;
+            return KirOptifine.isInstalled() ? CATEGORY_OPTIFINE_TAB : CATEGORY_GENERAL;
         }
 
         if (KirModuleInvTweaks.CATEGORY.equals(category) || CATEGORY_CLICK_TWEAKS.equals(category))

@@ -12,8 +12,9 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 
 /**
- * OptiFine's video settings in Kirmod's OptiFine tab (Kirmod 1.40). Every build bundles the version's OptiFine
- * (ci/optifine.py), and this lists what it adds to Video Settings: the options it puts on Video Settings itself, then
+ * OptiFine's video settings in Kirmod's OptiFine tab (Kirmod 1.40). OptiFine is an optional dependency, never in
+ * Kirmod's zip (DOWNLOADS.md links the build for each version, pinned by ci/optifine.py); when the player installed it,
+ * this lists what it adds to Video Settings: the options it puts on Video Settings itself, then
  * one group per page it adds there (Details, World, Quality, Animations, Performance, Other: each version has some of
  * them), each row OptiFine's own option, read and set through GameSettings as OptiFine's screens do and saved by the
  * game (to optionsof.txt from OptiFine 1.2.5; before, into options.txt with vanilla's).
@@ -26,7 +27,8 @@ import net.minecraft.client.Minecraft;
  * all OptiFine's, so they are listed whole (1.7's Quality page has vanilla's Mipmap Levels, say).
  *
  * The enum is only OptiFine's when OptiFine is in the game jar: from mods/ (ModLoader versions) the game's own
- * classes win, and isInstalled() is false; the tab then says how to install it.
+ * classes win, and isInstalled() is false. Without OptiFine the tab is grayed out and can't be opened; its tooltip
+ * (getMissingLines) says how to install it.
  */
 public final class KirOptifine
 {
@@ -207,19 +209,6 @@ public final class KirOptifine
         return null;
     }
 
-    /** Whether Kirmod was loaded from the game jar (where OptiFine's classes replace the game's), not from mods/. */
-    static boolean inGameJar()
-    {
-        try
-        {
-            return KirOptifine.class.getProtectionDomain().getCodeSource().getLocation().equals(GameSettings.class.getProtectionDomain().getCodeSource().getLocation());
-        }
-        catch (Throwable var1)
-        {
-            return false;
-        }
-    }
-
     /** Saves the game's options (OptiFine's go into optionsof.txt, or options.txt before 1.2.5) if a slider moved since the last save. */
     public static void saveIfChanged(Minecraft mc)
     {
@@ -262,15 +251,21 @@ public final class KirOptifine
         return var2;
     }
 
+    /** Why the OptiFine tab is grayed out, and how to turn it on: the tab's tooltip without OptiFine. */
+    public static String[] getMissingLines()
+    {
+        return new String[] {"\u00a7cOptiFine isn't installed.", "OptiFine isn't part of Kirmod: it's an optional extra. Install OptiFine " + KirEdition.MC_VERSION + " (the standard HD build, not Ultra; Kirmod's download page links the one for this version) into the game jar to list its video settings here.", KirModule.note("Kirmod's OptiFine Patches are under General until then; most help without OptiFine.")};
+    }
+
     /**
-     * Shown in the OptiFine tab when OptiFine isn't running, in place of its pages: says why and how to install it.
-     * Its one value can't change.
+     * Shown in the OptiFine tab if OptiFine runs but none of its pages could be read (an OptiFine build unlike the
+     * ones Kirmod knows). Its one value can't change.
      */
     public static final KirModule NOT_INSTALLED = new KirModule("optifine.notInstalled", "OptiFine", "OptiFine", 0, (String)null)
     {
         public String[] getValueNames()
         {
-            return new String[] {"Not running"};
+            return new String[] {"Not found"};
         }
 
         public String getCategory()
@@ -285,7 +280,7 @@ public final class KirOptifine
 
         public String[] getTooltip()
         {
-            return new String[] {"Kirmod comes with OptiFine " + KirEdition.MC_VERSION + " (the newest standard HD build), but the game isn't running it, so its video settings can't be listed here.", inGameJar() ? "Kirmod is in the game jar, but OptiFine's classes there were replaced (by another jar mod installed after Kirmod?): install Kirmod's zip into the game jar again, and delete META-INF." : "OptiFine changes the game's own classes, so it only runs from the game jar: install Kirmod's zip there (with ModLoader, and delete META-INF) instead of in mods/.", note("Kirmod's OptiFine Patches above work either way.")};
+            return new String[] {"OptiFine is running, but Kirmod couldn't find its video settings pages: use Options > Video Settings instead.", note("For this version, Kirmod is made for the standard HD build its download page links.")};
         }
     };
 

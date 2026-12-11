@@ -18,7 +18,7 @@ The newest build of `main` for each Minecraft version. Updated 2026-12-11 09:05 
 
 - **Kirmod**: the full mod, with bundled texture packs, skin packs and capes.
 - **Kirmod Lite**: the same mod without them.
-- **OptiFine**: already inside both zips; this is the same build as a standalone file, from [OptiArchive](https://github.com/Korwith/OptiArchive).
+- **OptiFine**: optional, and not inside Kirmod's zips. This is the build made for that version of Kirmod, from [OptiArchive](https://github.com/Korwith/OptiArchive); install it into the game jar to turn on Kirmod's OptiFine tab (grayed out without it).
 
 ## Build details
 

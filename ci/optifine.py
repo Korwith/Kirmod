@@ -1,4 +1,4 @@
-"""The OptiFine build bundled in each Minecraft version's Kirmod zip, from Korwith/OptiArchive.
+"""The OptiFine build that goes with each Minecraft version's Kirmod, from Korwith/OptiArchive.
 
     python3 ci/optifine.py --list             -> each version's pinned build
     python3 ci/optifine.py --check            -> also says where OptiArchive has a newer standard build
@@ -6,9 +6,9 @@
     python3 ci/optifine.py --fetch VERSION    -> downloads and checks it into build/cache/optifine/
 
 versions/<minecraft>/optifine.json pins one build: the archive's file, the OptiArchive commit it is read from, and
-its sha256, so every build of a commit bundles the same bytes. ci/layout.py fetches it (cached in build/cache/)
-and unpacks it into the build's resources, which MCPCommit puts into the zip after Kirmod's own classes: every
-build, on every push, carries the version's OptiFine.
+its sha256, so the link always gives the same bytes. Kirmod's zip does NOT carry OptiFine (Modrinth rejects
+mods that bundle it): OptiFine is an optional dependency the player installs, and ci/downloads.py links each
+version's pinned build next to Kirmod's downloads in DOWNLOADS.md. Without it, Kirmod's OptiFine tab is grayed out.
 
 The build picked is the newest *standard* one: OptiFine_<mc>_HD_<letter><number>. Ultra (HD_U) is left out
 because its multi-core chunk loading fights Kirmod's Multi-Core Chunks, Light (L) because it lacks most of the
@@ -45,10 +45,6 @@ def version_key(version):
     """Sorts Minecraft versions: b1.7.3 before 1.0, then releases by number."""
     beta = version.startswith('b')
     return (0 if beta else 1, [int(x) for x in re.findall(r'\d+', version)])
-
-# Entries of the OptiFine archive that never go into Kirmod's zip: the jar's manifest, and (1.6 on) its
-# installer and launchwrapper tweaker, which only matter to a standalone OptiFine jar.
-SKIP = ('META-INF/', 'optifine/')
 
 
 def fail(msg):
@@ -126,41 +122,6 @@ def fetch(version):
         os.remove(dest)
         fail('%s has sha256 %s, expected %s (versions/%s/optifine.json)' % (url, got, cfg['sha256'], version))
     return cfg, dest
-
-
-def entries(archive):
-    """The names in an OptiFine archive that go into Kirmod's zip: its classes and resources."""
-    with zipfile.ZipFile(archive) as zf:
-        return [i.filename for i in zf.infolist()
-                if not i.filename.endswith('/') and not i.filename.upper().startswith(SKIP[0])
-                and not i.filename.startswith(SKIP[1])]
-
-
-def unpack(version, out_dir, own_classes):
-    """
-    Unpacks the version's OptiFine into out_dir (the build's resources). own_classes are the simple names of
-    Kirmod's classes: OptiFine must not have one (MCPCommit would silently keep Kirmod's), nor any file already
-    in out_dir. Returns (config, number of files), or (None, 0) for a version without OptiFine.
-    """
-    cfg, archive = fetch(version)
-    if cfg is None:
-        return None, 0
-    names = entries(archive)
-    clash = sorted(n for n in names if n.endswith('.class') and os.path.splitext(os.path.basename(n))[0] in own_classes)
-    if clash:
-        fail('%s has classes of the same name as Kirmod\'s: %s' % (cfg['file'], ', '.join(clash)))
-    with zipfile.ZipFile(archive) as zf:
-        for name in names:
-            parts = name.split('/')
-            if any(p in ('', '.', '..') for p in parts) or name.startswith('/'):
-                fail('%s: unsafe path %r' % (cfg['file'], name))
-            dest = os.path.join(out_dir, *parts)
-            if os.path.exists(dest):
-                fail('%s: %s is already in the build\'s resources' % (cfg['file'], name))
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            with open(dest, 'wb') as fh:
-                fh.write(zf.read(name))
-    return cfg, len(names)
 
 
 # ---------------------------------------------------------------------------------------------- the archive
