@@ -995,7 +995,28 @@ public class mod_Kirmod extends KirBaseMod
         {
             super.initGui();
             int[] var1 = KirCompat.optionsButtonPosition(this.width, this.height);
-            KirCompat.buttons(this).add(new GuiButton(BUTTON_ID, var1[0], var1[1], 150, 20, "Kirmod..."));
+            List var2 = KirCompat.buttons(this);
+
+            // Before 1.3 the screen is one centred column with no free slot: a full-width vanilla button in the
+            // Kirmod button's place is narrowed into the other half of its row, mirroring the Kirmod button.
+            int var9 = this.width / 2 * 2 - var1[0] - 150;
+
+            for (int var3 = 0; var3 < var2.size(); ++var3)
+            {
+                GuiButton var4 = (GuiButton)var2.get(var3);
+                int var5 = KirCompat.buttonX(var4);
+                int var6 = KirCompat.buttonY(var4);
+                int var7 = KirCompat.buttonWidth(var4);
+
+                if (var7 > 150 && var5 < var1[0] + 150 && var5 + var7 > var1[0] && var6 < var1[1] + 20 && var6 + KirCompat.buttonHeight(var4) > var1[1])
+                {
+                    GuiButton var8 = new GuiButton(var4.id, var9, var6, 150, 20, var4.displayString);
+                    var8.enabled = var4.enabled;
+                    var2.set(var3, var8);
+                }
+            }
+
+            var2.add(new GuiButton(BUTTON_ID, var1[0], var1[1], 150, 20, "Kirmod..."));
         }
 
         protected void actionPerformed(GuiButton par1GuiButton)

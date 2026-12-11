@@ -389,8 +389,9 @@ public class GuiKirmodMusic extends GuiScreen
                 KirMusic.readDurations(var6.tracks);
             }
         }
-        else if (var4.type == Row.OPTION)
+        else if (var4.type == Row.OPTION && ((KirModule)var4.target).isAvailable())
         {
+            // An option this version can't have is greyed out and ignores clicks (its tooltip says why).
             this.playClick();
             KirModule var7 = (KirModule)var4.target;
             int var8 = var7.getValueNames().length;
@@ -893,7 +894,7 @@ public class GuiKirmodMusic extends GuiScreen
 
     private void drawOption(KirModule module, int x, int y, int w, boolean hovered)
     {
-        boolean var6 = this.isMissing(module);
+        boolean var6 = this.isMissing(module) || !module.isAvailable();
         drawRect(x, y, x + w, y + OPTION_H, hovered ? 0x60FFFFFF : 0x40000000);
 
         if (hovered)

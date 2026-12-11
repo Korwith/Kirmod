@@ -24,12 +24,16 @@ import org.lwjgl.opengl.GL11;
  * frame while a screen is open (KirFrameHook; the logo when the main menu opens) and 20 times a second from
  * KirTexturePacks' tick: that covers textures reloaded behind Kirmod's back (F3+T, OptiFine's video settings).
  *
- * Since 1.37 the container screens are darkened the same way: chests (container.png), the furnace,
- * dispenser, crafting table, inventory, enchanting table, brewing stand, villager trading and the creative
- * inventory. Only their panels are darkened; the sprites drawn over them (the furnace's flame and arrow,
- * the brewing stand's bubbles, the trading arrows) keep their colors, like items do. Those textures are
- * written when a container screen opens (before its first frame) and once a second while one is open, not
- * every frame, as there are many of them and they are large in HD packs.
+ * Since 1.37 the container screens are darkened too: chests (container.png), the furnace, dispenser,
+ * crafting table, inventory, enchanting table, brewing stand, villager trading, the creative inventory and,
+ * where the version has them, the anvil, beacon, hopper and horse. Their panels are darkened by the whole
+ * Dark Theme Tint (not 5/8 of it like the buttons), so every container looks the same as the plugins'
+ * screens, which KirTheme coats by the whole tint; a plugin that coats a vanilla panel over that adds
+ * nothing (boundTextureKeep). Only the panels are darkened; the sprites drawn over them (the furnace's
+ * flame and arrow, the brewing stand's bubbles, the trading arrows) keep their colors, like items do. Those
+ * textures are written when a container screen opens (before its first frame) and once a second while one
+ * is open, not every frame, as there are many of them and they are large in HD packs. A texture the version
+ * doesn't have (the hopper before 1.5, say) is skipped.
  */
 public class KirDarkMenus
 {
@@ -58,7 +62,12 @@ public class KirDarkMenus
         new Patch("/gui/allitems.png", 0, 0, 0, 0, null),
         new Patch("/gui/creative_inv/list_items.png", 0, 0, 0, 0, null),
         new Patch("/gui/creative_inv/search.png", 0, 0, 0, 0, null),
-        new Patch("/gui/creative_inv/survival_inv.png", 0, 0, 0, 0, null)
+        new Patch("/gui/creative_inv/survival_inv.png", 0, 0, 0, 0, null),
+        // Containers of later versions (skipped where the version has no such texture).
+        new Patch("/gui/repair.png", 0, 0, 176, 166, null),
+        new Patch("/gui/beacon.png", 0, 0, 229, 219, null),
+        new Patch("/gui/hopper.png", 0, 0, 176, 133, null),
+        new Patch("/gui/horse.png", 0, 0, 176, 166, null)
     };
 
     private static final Patch[] PATCHES;
@@ -79,9 +88,9 @@ public class KirDarkMenus
     /** What the textures hold now: "dark/<tint alpha>", or null for the pack's own pixels. */
     private static String applied;
 
-    /** The GL textures darkened now (gui.png's button rows, the container panels), and how much they keep. */
+    /** The GL textures darkened now (gui.png's button rows, the container panels), and how much each keeps. */
     private static int[] darkTextures = new int[0];
-    private static float darkKeep = 1.0F;
+    private static float[] darkKeeps = new float[0];
 
     private static boolean failed;
 
@@ -176,7 +185,10 @@ public class KirDarkMenus
                 return;
             }
 
+            // Buttons, background and logo: 5/8 of the tint (Kirpack Dark's half brightness at the default 80%).
+            // Container panels: the whole tint, like the plugins' coated panels.
             float var9 = var6 ? 1.0F - 0.625F * KirTheme.coatAlpha() / 255.0F : 1.0F;
+            float var13 = var6 ? KirTheme.keep() : 1.0F;
             int var10 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
             try
@@ -194,7 +206,7 @@ public class KirDarkMenus
                 {
                     for (int var11 = 0; var11 < CONTAINERS.length; ++var11)
                     {
-                        CONTAINERS[var11].writeSafely(mc, var6, var9);
+                        CONTAINERS[var11].writeSafely(mc, var6, var13);
                     }
                 }
             }
@@ -204,35 +216,52 @@ public class KirDarkMenus
             }
 
             applied = var7;
-            darkKeep = var9;
-            darkTextures = var6 ? darkTextureIds(mc) : new int[0];
+            setDarkTextures(mc, var6, var9, var13);
         }
         catch (Throwable var12)
         {
             failed = true;
             darkTextures = new int[0];
+            darkKeeps = new float[0];
             KirUtil.log("Could not apply the Dark Theme to the menus", var12);
         }
     }
 
-    /** The GL textures holding darkened pixels: gui.png and every container texture that could be written. */
-    private static int[] darkTextureIds(Minecraft mc)
+    /**
+     * Notes the GL textures holding darkened pixels and how much each keeps: gui.png (buttonKeep) and every
+     * container texture that could be written (containerKeep). None while the theme is off.
+     */
+    private static void setDarkTextures(Minecraft mc, boolean dark, float buttonKeep, float containerKeep)
     {
-        int[] var1 = new int[1 + CONTAINERS.length];
-        int var2 = 0;
-        var1[var2++] = KirCompat.textureId(mc, GUI);
-
-        for (int var3 = 0; var3 < CONTAINERS.length; ++var3)
+        if (!dark)
         {
-            if (!CONTAINERS[var3].broken)
+            darkTextures = new int[0];
+            darkKeeps = new float[0];
+            return;
+        }
+
+        int[] var4 = new int[1 + CONTAINERS.length];
+        float[] var5 = new float[var4.length];
+        int var6 = 0;
+        var4[var6] = KirCompat.textureId(mc, GUI);
+        var5[var6++] = buttonKeep;
+
+        for (int var7 = 0; var7 < CONTAINERS.length; ++var7)
+        {
+            if (CONTAINERS[var7].written && !CONTAINERS[var7].broken)
             {
-                var1[var2++] = KirCompat.textureId(mc, CONTAINERS[var3].texture);
+                var4[var6] = KirCompat.textureId(mc, CONTAINERS[var7].texture);
+                var5[var6++] = containerKeep;
             }
         }
 
-        int[] var4 = new int[var2];
-        System.arraycopy(var1, 0, var4, 0, var2);
-        return var4;
+        int[] var8 = new int[var6];
+        float[] var9 = new float[var6];
+        System.arraycopy(var4, 0, var8, 0, var6);
+        System.arraycopy(var5, 0, var9, 0, var6);
+        // Keeps first: boundTextureKeep reads the ids and indexes the keeps.
+        darkKeeps = var9;
+        darkTextures = var8;
     }
 
     /**
@@ -243,8 +272,9 @@ public class KirDarkMenus
     static float boundTextureKeep()
     {
         int[] var0 = darkTextures;
+        float[] var3 = darkKeeps;
 
-        if (var0.length == 0)
+        if (var0.length == 0 || var3.length < var0.length)
         {
             return 1.0F;
         }
@@ -255,7 +285,7 @@ public class KirDarkMenus
         {
             if (var0[var2] == var1)
             {
-                return darkKeep;
+                return var3[var2];
             }
         }
 
@@ -279,6 +309,9 @@ public class KirDarkMenus
         /** The texture couldn't be read or written (a pack without it, say): left as it is from then on. */
         boolean broken;
 
+        /** Whether the texture has been written since the pack was read (so its GL texture holds our pixels). */
+        boolean written;
+
         private BufferedImage packImage;
         private BufferedImage darkSource;
 
@@ -299,6 +332,7 @@ public class KirDarkMenus
         void forget()
         {
             this.broken = false;
+            this.written = false;
             this.packImage = null;
             this.bufferKey = null;
         }
@@ -318,7 +352,12 @@ public class KirDarkMenus
             catch (Throwable var5)
             {
                 this.broken = true;
-                KirUtil.log("Could not apply the Dark Theme to " + this.texture, var5);
+
+                // A texture this version (or pack) doesn't have at all is just left out, without a log entry.
+                if (this.packImage != null || var5.getMessage() == null || !var5.getMessage().startsWith("Image not found"))
+                {
+                    KirUtil.log("Could not apply the Dark Theme to " + this.texture, var5);
+                }
             }
         }
 
@@ -369,6 +408,7 @@ public class KirDarkMenus
 
             this.buffer.rewind();
             GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, Math.round(this.u * var6), Math.round(this.v * var6), var7, var8, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, this.buffer);
+            this.written = true;
         }
     }
 

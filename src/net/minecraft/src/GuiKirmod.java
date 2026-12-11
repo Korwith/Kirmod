@@ -1454,9 +1454,10 @@ public class GuiKirmod extends KirScreenBase
             return;
         }
 
-        if (var7.getLockedMessage() != null)
+        if (!var7.isAvailable() || var7.getLockedMessage() != null)
         {
-            // The tooltip says why; the chat that would say so is hidden behind this screen.
+            // Greyed out (unavailable in this version, or locked): the tooltip says why, and the value stays as it
+            // is; the chat that would say so is hidden behind this screen.
             this.hovered = var7;
             this.hoverStart = 0L;
             return;

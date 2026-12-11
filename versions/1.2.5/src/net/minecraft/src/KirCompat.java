@@ -631,10 +631,14 @@ public final class KirCompat
         }
     }
 
-    /** Where Options gets its Kirmod... button (150 x 20): a free place of the version's Options screen. */
+    /**
+     * Where the options screen's Kirmod button goes: this version's options screen has no free slot (its buttons are
+     * one centred column), so it shares the Language row: GuiKirmodOptions narrows Language to the left half, the two lined
+     * up with the options' columns above.
+     */
     public static int[] optionsButtonPosition(int width, int height)
     {
-        return new int[] {width / 2 - 152, height / 6 + 144 - 6};
+        return new int[] {width / 2 + 5, height / 6 + 144 - 6};
     }
 
     /* GUI widgets: GuiButton's fields have searge names in 1.7's MCP. */
