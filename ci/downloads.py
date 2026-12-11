@@ -1,16 +1,6 @@
-"""Writes the downloads page: for every Minecraft version, the newest GitHub Actions artifact of each zip.
+"""Writes a downloads page (README.md of the `downloads` branch): each version's newest main-branch artifact.
 
-    python3 ci/downloads.py kirmod --out DOWNLOADS.md
-    python3 ci/downloads.py extras --repo Korwith/Kirmod-Extras --versions ../Kirmod-Extras/versions --out DOWNLOADS.md
-
-Artifacts are looked up per version, not per run: a run in which one version failed still leaves the others' newest
-zips, and the failed version keeps pointing at the last run that built it (until GitHub expires that artifact).
-Only builds of the main branch count. CI runs this after every build of main and pushes the page to the
-`downloads` branch (see .github/workflows/deploy.yml); set GITHUB_TOKEN to lift the API's rate limit locally.
-
-Artifact links open the run's artifact on github.com, which asks the visitor to sign in to GitHub. The OptiFine
-column links straight to the file in Korwith/OptiArchive that the version's zip already carries
-(versions/<minecraft>/optifine.json): a standalone copy, for anyone who wants OptiFine without Kirmod's zip.
+    python3 ci/downloads.py kirmod|extras [--repo OWNER/NAME] [--versions DIR] [--out FILE]
 """
 import argparse
 import datetime
@@ -115,117 +105,66 @@ def latest(arts):
     return max((a['version'] for a in arts.values()), key=optifine.version_key, default='?')
 
 
-HEADER = '''<div align="center">
+KIRMOD_PAGE = 'https://github.com/%s/tree/downloads' % KIRMOD_REPO
+EXTRAS_PAGE = 'https://github.com/%s/tree/downloads' % EXTRAS_REPO
 
-# %(title)s
 
-%(blurb)s
+def header(title, repo, badges, note):
+    now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+    return ['# ' + title, '', ' '.join(badges), '',
+            note + ' Updated %s. Downloads need a GitHub sign-in; tagged versions are on '
+            '[Releases](https://github.com/%s/releases).' % (now, repo), '']
 
-%(badges)s
 
-<sub>Generated %(now)s from the newest GitHub Actions build of `main` for each version.
-Artifact downloads need a GitHub sign-in. Tagged versions are on the [Releases](https://github.com/%(repo)s/releases) page.</sub>
-
-</div>
-
----
-'''
+def details_table(rows):
+    out = ['## Build details', '', 'Size, build date and commit of each linked build.', '',
+           '| Minecraft | ' + ' | '.join(n for n, _ in rows[0][1]) + ' |',
+           '|:--|' + ':--|' * len(rows[0][1])]
+    out += ['| %s | %s |' % (mc, ' | '.join(d for _, d in cells)) for mc, cells in rows]
+    return out
 
 
 def kirmod_page(versions, versions_dir):
-    want = {(e, v) for v in versions for e in ('full', 'lite')}
-    arts = newest_artifacts(KIRMOD_REPO, KIRMOD_NAME, want)
-    out = [HEADER % dict(
-        title='⛏️ Kirmod Downloads',
-        blurb='Performance enhancement and improvement mod for Minecraft Beta 1.7.3 to 1.7.10.',
-        badges=' '.join([
-            '![Kirmod](%s)' % badge('Kirmod', latest(arts), GREEN),
-            '![Versions](%s)' % badge('Minecraft', '%s – %s' % (mc_label(versions[0]), versions[-1]), BLUE),
-            '[![Extras](%s)](https://github.com/%s/blob/downloads/DOWNLOADS.md)' % (badge('Kirmod Extras', 'downloads', PURPLE), EXTRAS_REPO),
-        ]),
-        now=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'), repo=KIRMOD_REPO)]
-    out.append('''
-## 📦 Pick your version
-
-| Minecraft | Kirmod | Kirmod Lite | OptiFine (standalone) |
-|:--|:--|:--|:--|''')
+    arts = newest_artifacts(KIRMOD_REPO, KIRMOD_NAME, {(e, v) for v in versions for e in ('full', 'lite')})
+    out = header('Kirmod Downloads', KIRMOD_REPO, [
+        '![Kirmod](%s)' % badge('Kirmod', latest(arts), GREEN),
+        '[![Kirmod Extras](%s)](%s)' % (badge('Kirmod Extras', 'downloads', PURPLE), EXTRAS_PAGE)],
+        'The newest build of `main` for each Minecraft version.')
+    out += ['| Minecraft | Kirmod | Kirmod Lite | OptiFine |', '|:--|:--|:--|:--|']
     for mc in versions:
         out.append('| **%s** | %s | %s | %s |' % (
             mc_label(mc), button(KIRMOD_REPO, arts.get(('full', mc)), 'Download', GREEN),
             button(KIRMOD_REPO, arts.get(('lite', mc)), 'Lite', BLUE), optifine_cell(versions_dir, mc)))
-    out.append('''
-> **Regular or Lite?** Lite is the same mod without the bundled texture packs, skin packs and capes (and the
-> Texture Packs, Skin Packs and Capes screens), at a fraction of the size.
->
-> **OptiFine** is already inside both zips; you don't need the standalone file. It runs only from the game jar,
-> so on Beta 1.7.3–1.5.2 install Kirmod into `minecraft.jar` (with ModLoader) to use it, and remove any other
-> OptiFine you installed. The standalone link is the exact same build, from [OptiArchive](https://github.com/%s).
-
-## 🧭 Which install?
-
-```mermaid
-flowchart LR
-    A([Your Minecraft version]) --> B{Beta 1.7.3 – 1.5.2?}
-    B -- yes --> C[Install Risugami's ModLoader]
-    C --> D{Want OptiFine?}
-    D -- no --> E[Put the zip in .minecraft/mods/]
-    D -- yes --> F[Merge the zip into minecraft.jar<br/>and delete META-INF]
-    B -- "no (1.6.4, 1.7.10)" --> G[Add the zip as a jar mod<br/>MultiMC/Prism: Add to Minecraft.jar]
-```
-
-## 📊 Build details
-
-| Minecraft | Kirmod | Kirmod Lite |
-|:--|:--|:--|''' % optifine.REPO)
-    for mc in versions:
-        out.append('| %s | %s | %s |' % (mc_label(mc), details(KIRMOD_REPO, arts.get(('full', mc))),
-                                        details(KIRMOD_REPO, arts.get(('lite', mc)))))
-    out.append('\n<sub>Size · build date · commit. Each version links to its own newest build, so a version whose '
-               'last build failed keeps its previous one.</sub>\n')
-    return '\n'.join(out)
+    out += ['', '- **Kirmod**: the full mod, with bundled texture packs, skin packs and capes.',
+            '- **Kirmod Lite**: the same mod without them.',
+            '- **OptiFine**: already inside both zips; this is the same build as a standalone file, '
+            'from [OptiArchive](https://github.com/%s).' % optifine.REPO, '']
+    out += details_table([(mc_label(mc), [('Kirmod', details(KIRMOD_REPO, arts.get(('full', mc)))),
+                                          ('Kirmod Lite', details(KIRMOD_REPO, arts.get(('lite', mc))))])
+                          for mc in versions])
+    return '\n'.join(out) + '\n'
 
 
 def extras_page(versions, versions_dir, repo):
     arts = newest_artifacts(repo, EXTRAS_NAME, {('full', v) for v in versions})
     kir = newest_artifacts(KIRMOD_REPO, KIRMOD_NAME, {(e, v) for v in versions for e in ('full', 'lite')})
-    out = [HEADER % dict(
-        title='🧰 Kirmod Extras Downloads',
-        blurb='Gameplay extras for Kirmod: Item Magnet, Mining Delay, Fullbright, Freecam, the Recipe Book and more.',
-        badges=' '.join([
-            '![Extras](%s)' % badge('Kirmod Extras', latest(arts), PURPLE),
-            '![Versions](%s)' % badge('Minecraft', '%s – %s' % (mc_label(versions[0]), versions[-1]), BLUE),
-            '[![Kirmod](%s)](https://github.com/%s/blob/downloads/DOWNLOADS.md)' % (badge('Requires', 'Kirmod', GREEN), KIRMOD_REPO),
-        ]),
-        now=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'), repo=repo)]
-    out.append('''
-## 📦 Pick your version
-
-Kirmod Extras is a Kirmod plugin: install **one** Kirmod zip (regular or Lite) for the same Minecraft version, then
-put the Extras zip in `.minecraft/mods/`.
-
-| Minecraft | Kirmod Extras | Requires Kirmod | or Kirmod Lite | OptiFine (standalone) |
-|:--|:--|:--|:--|:--|''')
+    out = header('Kirmod Extras Downloads', repo, [
+        '![Kirmod Extras](%s)' % badge('Kirmod Extras', latest(arts), PURPLE),
+        '[![Kirmod](%s)](%s)' % (badge('Requires', 'Kirmod', GREEN), KIRMOD_PAGE)],
+        'The newest build of `main` for each Minecraft version.')
+    out += ['| Minecraft | Kirmod Extras | Kirmod | Kirmod Lite | OptiFine |', '|:--|:--|:--|:--|:--|']
     for mc in versions:
         out.append('| **%s** | %s | %s | %s | %s |' % (
             mc_label(mc), button(repo, arts.get(('full', mc)), 'Download', PURPLE),
             button(KIRMOD_REPO, kir.get(('full', mc)), 'Kirmod', GREEN),
             button(KIRMOD_REPO, kir.get(('lite', mc)), 'Lite', BLUE), optifine_cell(versions_dir, mc)))
-    out.append('''
-> **OptiFine** comes inside Kirmod's zip; Extras needs nothing more. The standalone link is the same build, from
-> [OptiArchive](https://github.com/%s).
->
-> **Upgrading from the Recipe Book plugin?** Extras 1.5 and later include it: take `mod_KirmodRecipeBook-*.zip`
-> out of `mods/`. Its settings are kept.
-
-## 📊 Build details
-
-| Minecraft | Kirmod Extras |
-|:--|:--|''' % optifine.REPO)
-    for mc in versions:
-        out.append('| %s | %s |' % (mc_label(mc), details(repo, arts.get(('full', mc)))))
-    out.append('\n<sub>Size · build date · commit. Each version links to its own newest build, so a version whose '
-               'last build failed keeps its previous one.</sub>\n')
-    return '\n'.join(out)
+    out += ['', '- **Kirmod Extras**: the plugin; goes in `.minecraft/mods/`.',
+            '- **Kirmod / Kirmod Lite**: Extras needs one of them, for the same Minecraft version.',
+            '- **OptiFine**: already inside Kirmod\'s zip; this is the same build as a standalone file, '
+            'from [OptiArchive](https://github.com/%s).' % optifine.REPO, '']
+    out += details_table([(mc_label(mc), [('Kirmod Extras', details(repo, arts.get(('full', mc))))])
+                          for mc in versions])
+    return '\n'.join(out) + '\n'
 
 
 def main():

@@ -54,8 +54,7 @@ jobs:
         with:
           config: build/kirmod/omnimcp.json
 
-  # Rewrites DOWNLOADS.md (ci/downloads.py: each version's newest artifact of main) and force-pushes it as the only
-  # file of the `downloads` branch, so main never gets bot commits. Runs even when some versions failed to build.
+  # Publishes the downloads table (ci/downloads.sh) as the README.md of the `downloads` branch.
   downloads:
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
@@ -68,7 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Write DOWNLOADS.md
+      - name: Write the downloads table
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: ci/downloads.sh kirmod "$RUNNER_TEMP/DOWNLOADS.md"
@@ -79,8 +78,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan downloads
           git rm -rfq --cached .
-          cp "$RUNNER_TEMP/DOWNLOADS.md" DOWNLOADS.md
-          git add DOWNLOADS.md
+          cp "$RUNNER_TEMP/DOWNLOADS.md" README.md
+          git add README.md
           git commit -qm "Downloads for ${GITHUB_SHA::7}"
           git push --force origin downloads
 

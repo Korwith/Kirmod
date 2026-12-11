@@ -2,7 +2,7 @@
 Performance enhancement and improvement mod for Minecraft Beta 1.7.3, 1.0, 1.1, 1.2.5, 1.3.2, 1.4.7, 1.5.2
 (ModLoader), 1.6.4 and 1.7.10.
 
-**[⬇️ Downloads](https://github.com/Korwith/Kirmod/blob/downloads/DOWNLOADS.md)**: the newest build of every version, regular and Lite (and [Kirmod Extras](https://github.com/Korwith/Kirmod-Extras/blob/downloads/DOWNLOADS.md)).
+**[Downloads](https://github.com/Korwith/Kirmod/tree/downloads)** · [Kirmod Extras downloads](https://github.com/Korwith/Kirmod-Extras/tree/downloads)
 
 ## Installing
 

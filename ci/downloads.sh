@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-# Rebuilds the downloads pages from the newest GitHub Actions artifacts of main, per Minecraft version:
-#
-#   ci/downloads.sh                    -> DOWNLOADS.md here, and DOWNLOADS.md in ../Kirmod-Extras (if checked out)
-#   ci/downloads.sh kirmod [OUT]       -> only Kirmod's page (default OUT: DOWNLOADS.md in this repo)
-#   ci/downloads.sh extras [OUT]       -> only Kirmod Extras' page (default OUT: DOWNLOADS.md in the Extras checkout)
-#
-# The tables are written by ci/downloads.py. The Extras checkout is $EXTRAS_DIR, or ../Kirmod-Extras. A token
-# ($GITHUB_TOKEN, $GH_TOKEN, or `gh auth token` when gh is installed) lifts the API's limit of 60 requests an hour.
+# Writes the downloads tables (see ci/downloads.py). EXTRAS_DIR defaults to ../Kirmod-Extras.
+#   ci/downloads.sh [kirmod|extras [OUT]]    (default: both, as DOWNLOADS.md in each repo)
 set -euo pipefail
 
 KIRMOD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -41,5 +35,5 @@ case "${1:-all}" in
         kirmod
         if [[ -d "$EXTRAS_DIR/versions" ]]; then extras; else echo "Skipping Kirmod Extras: no checkout at $EXTRAS_DIR"; fi
         ;;
-    *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+    *) sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac
