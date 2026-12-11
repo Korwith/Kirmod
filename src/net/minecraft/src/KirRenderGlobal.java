@@ -454,10 +454,10 @@ public class KirRenderGlobal extends KirRenderGlobalBase
             return;
         }
 
-        var7.theProfiler.startSection("tileentities");
+        KirCompat.profilerStart(var7, "tileentities");
         double var8 = maxDistance * maxDistance;
         // Standard item lighting is still on from the entities.
-        var5.entityRenderer.enableLightmap((double)partialTicks);
+        KirCompat.enableLightmap(var5, partialTicks);
         Iterator var10 = tileEntities.iterator();
 
         while (var10.hasNext())
@@ -469,15 +469,14 @@ public class KirRenderGlobal extends KirRenderGlobalBase
 
             if (KirCompat.tileRenderDistanceSq(var11) < (var13 > 4096.0D ? Math.max(var8, var13) : var8))
             {
-                int var12 = var7.getLightBrightnessForSkyBlocks(KirCompat.tileX(var11), KirCompat.tileY(var11), KirCompat.tileZ(var11), 0);
-                OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)(var12 % 65536), (float)(var12 / 65536));
+                KirCompat.lightTileEntity(var7, var11);
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                 KirCompat.renderTileEntityAt(var11, partialTicks);
             }
         }
 
-        var5.entityRenderer.disableLightmap((double)partialTicks);
-        var7.theProfiler.endSection();
+        KirCompat.disableLightmap(var5, partialTicks);
+        KirCompat.profilerEnd(var7);
     }
 
     private int getStartupCounter()

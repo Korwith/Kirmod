@@ -54,7 +54,7 @@ public class KirInventoryClicks
      */
     static Container getContainer(Minecraft mc, int windowId, EntityPlayer player)
     {
-        if (ownClick || !(mc.currentScreen instanceof GuiContainer) || mc.currentScreen instanceof GuiContainerCreative || player == null || player.inventory == null)
+        if (ownClick || !(mc.currentScreen instanceof GuiContainer) || KirCompat.isCreativeScreen(mc.currentScreen) || player == null || player.inventory == null)
         {
             return null;
         }
@@ -72,7 +72,7 @@ public class KirInventoryClicks
             originSlot = -1;
         }
 
-        if (player.inventory.getItemStack() == null && slot >= 0 && slot < container.inventorySlots.size() && container.getSlot(slot).getHasStack())
+        if (player.inventory.getItemStack() == null && slot >= 0 && slot < KirCompat.slots(container).size() && container.getSlot(slot).getHasStack())
         {
             originSlot = slot;
         }
@@ -81,7 +81,7 @@ public class KirInventoryClicks
     /** The side of the slot the held stack came from, or NONE if it isn't known. */
     static int getOriginSide(Container container, EntityPlayer player)
     {
-        return container == originContainer && originSlot >= 0 && originSlot < container.inventorySlots.size() ? getSide(container, player, container.getSlot(originSlot)) : NONE;
+        return container == originContainer && originSlot >= 0 && originSlot < KirCompat.slots(container).size() ? getSide(container, player, container.getSlot(originSlot)) : NONE;
     }
 
     /**
@@ -97,7 +97,7 @@ public class KirInventoryClicks
     {
         ItemStack var4 = player.inventory.getItemStack();
 
-        if (var4 == null || slotNumber < 0 || slotNumber >= container.inventorySlots.size())
+        if (var4 == null || slotNumber < 0 || slotNumber >= KirCompat.slots(container).size())
         {
             return false;
         }
@@ -121,7 +121,7 @@ public class KirInventoryClicks
         fillSide(mc, container, var6, var7, player);
 
         // 2. Every stack like it on the other side, while there is room.
-        for (int var8 = 0; var8 < container.inventorySlots.size() && player.inventory.getItemStack() == null; ++var8)
+        for (int var8 = 0; var8 < KirCompat.slots(container).size() && player.inventory.getItemStack() == null; ++var8)
         {
             Slot var9 = container.getSlot(var8);
             int var10 = getSide(container, player, var9);
@@ -155,7 +155,7 @@ public class KirInventoryClicks
     {
         for (int var5 = 0; var5 < 2 && player.inventory.getItemStack() != null; ++var5)
         {
-            for (int var6 = 0; var6 < container.inventorySlots.size() && player.inventory.getItemStack() != null; ++var6)
+            for (int var6 = 0; var6 < KirCompat.slots(container).size() && player.inventory.getItemStack() != null; ++var6)
             {
                 Slot var7 = container.getSlot(var6);
 
@@ -184,7 +184,7 @@ public class KirInventoryClicks
         ItemStack var5 = var3.copy();
         click(mc, container, -999, 0, player);
 
-        for (int var6 = 0; var6 < container.inventorySlots.size() && player.inventory.getItemStack() == null; ++var6)
+        for (int var6 = 0; var6 < KirCompat.slots(container).size() && player.inventory.getItemStack() == null; ++var6)
         {
             Slot var7 = container.getSlot(var6);
             int var8 = getSide(container, player, var7);
@@ -258,12 +258,12 @@ public class KirInventoryClicks
     {
         InventoryPlayer var3 = player.inventory;
 
-        if (slot.inventory instanceof InventoryCrafting)
+        if (KirCompat.slotInventory(slot) instanceof InventoryCrafting)
         {
             return GRID;
         }
 
-        if (slot.inventory != var3)
+        if (KirCompat.slotInventory(slot) != var3)
         {
             return isStorage(slot) ? CONTAINER : NONE;
         }
@@ -281,13 +281,13 @@ public class KirInventoryClicks
     /** Whether the container has slots of its own besides crafting grids (a chest, a furnace...). */
     private static boolean hasStorage(Container container, InventoryPlayer inventory)
     {
-        List var2 = container.inventorySlots;
+        List var2 = KirCompat.slots(container);
 
         for (int var3 = 0; var3 < var2.size(); ++var3)
         {
             Slot var4 = (Slot)var2.get(var3);
 
-            if (var4.inventory != inventory && isStorage(var4))
+            if (KirCompat.slotInventory(var4) != inventory && isStorage(var4))
             {
                 return true;
             }
@@ -298,7 +298,7 @@ public class KirInventoryClicks
 
     private static boolean isStorage(Slot slot)
     {
-        return !(slot.inventory instanceof InventoryCrafting) && !(slot.inventory instanceof InventoryCraftResult);
+        return !(KirCompat.slotInventory(slot) instanceof InventoryCrafting) && !(KirCompat.slotInventory(slot) instanceof InventoryCraftResult);
     }
 
     /** The slot's index in the player's inventory (0-8 hotbar, 9-35 main, 36-39 armor), or -1. */
@@ -306,7 +306,7 @@ public class KirInventoryClicks
     {
         for (int var2 = 0; var2 < 40; ++var2)
         {
-            if (slot.isSlotInInventory(inventory, var2))
+            if (KirCompat.isSlotInInventory(slot, inventory, var2))
             {
                 return var2;
             }

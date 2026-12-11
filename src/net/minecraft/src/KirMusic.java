@@ -986,7 +986,7 @@ public class KirMusic
 
     private static boolean option(KirModule module)
     {
-        return module != null && module.isEnabled() && module.getValue() == 1;
+        return module != null && module.isEnabled() && module.getMissingReason() == null && module.getValue() == 1;
     }
 
     public static boolean isShuffle()

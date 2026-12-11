@@ -264,7 +264,7 @@ public class KirHotkey
     public void setKeyCode(Minecraft mc, int code)
     {
         KirCompat.setKeyCode(this.key, code);
-        KeyBinding.resetKeyBindingArrayAndHash();
+        KirCompat.resetKeyBindings();
 
         if (mc != null && mc.gameSettings != null)
         {
@@ -283,7 +283,7 @@ public class KirHotkey
             KirCompat.setKeyCode(var2.key, var2.defaultCode);
         }
 
-        KeyBinding.resetKeyBindingArrayAndHash();
+        KirCompat.resetKeyBindings();
 
         if (mc != null && mc.gameSettings != null)
         {

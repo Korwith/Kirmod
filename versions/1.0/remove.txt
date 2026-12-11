@@ -1,0 +1,8 @@
+# Paths of the build Minecraft 1.0 leaves out (see ci/layout.py).
+# There is no integrated server before 1.3: singleplayer already runs on the client, so Integrated Server Off has
+# nothing to do (layers/pre-integrated-server has a KirLocalGame that says so).
+src/net/minecraft/src/KirLocalController.java
+src/net/minecraft/src/KirLocalCommands.java
+src/net/minecraft/src/KirLocalEnderPearl.java
+# Multi-Core Chunks is unavailable before 1.3 (KirCompat.SHARED_VEC3_POOL): its chunk copies aren't needed.
+src/net/minecraft/src/KirChunkCache.java

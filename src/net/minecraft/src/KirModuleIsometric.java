@@ -42,6 +42,6 @@ public class KirModuleIsometric extends KirModule
     public void update(Minecraft mc)
     {
         // Panorama Screenshots, when on, has F2 instead.
-        KirCamera.updateIsometric(mc, this.getValue() == 1 && !(mod_Kirmod.PANORAMA.isEnabled() && mod_Kirmod.PANORAMA.getValue() == 1));
+        KirCamera.updateIsometric(mc, this.getValue() == 1 && !(mod_Kirmod.PANORAMA.isEnabled() && mod_Kirmod.PANORAMA.isAvailable() && mod_Kirmod.PANORAMA.getValue() == 1));
     }
 }

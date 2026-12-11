@@ -29,7 +29,7 @@ import org.lwjgl.opengl.GL12;
  *
  * In a world the preview is the player, turning slowly (drag it to turn it yourself); in the main menu
  * it is the skin on a bare player model. Both, and the tiles, show the skin's outer layer: the hat, and
- * for 64x64 skins the jacket, sleeves and trouser legs (see KirSkins.Model64).
+ * for 64x64 skins the jacket, sleeves and trouser legs (see KirSkinModel).
  */
 public class GuiKirmodSkins extends GuiScreen
 {
@@ -101,7 +101,7 @@ public class GuiKirmodSkins extends GuiScreen
     private volatile boolean browsing;
 
     private static ModelBiped skinModel;
-    private static KirSkins.Model64 squareSkinModel;
+    private static KirSkinModel squareSkinModel;
 
     private static class Header
     {
@@ -253,7 +253,7 @@ public class GuiKirmodSkins extends GuiScreen
     /** Adds a header (with an optional hint line under it) and its tiles at content y; returns the y below. */
     private int addSection(String title, String pack, String hint, int hintColor, List skins, int y)
     {
-        List var7 = hint == null ? null : this.mc.fontRenderer.listFormattedStringToWidth(hint, this.listRight - this.listLeft - SCROLLBAR_W - 16);
+        List var7 = hint == null ? null : KirCompat.wrapToWidth(this.mc.fontRenderer, hint, this.listRight - this.listLeft - SCROLLBAR_W - 16);
         this.headers.add(new Header(title, pack, var7, hintColor, y));
         int var8 = y + 14 + (var7 == null ? 0 : var7.size() * 10 + 2);
         return skins.isEmpty() ? var8 : this.layoutTiles(skins, var8 + 2);
@@ -270,7 +270,7 @@ public class GuiKirmodSkins extends GuiScreen
         {
             KirSkins.Skin var7 = (KirSkins.Skin)skins.get(var6);
             String var8 = var7 == null ? "Default Skin" : var7.getDisplayName();
-            List var9 = new ArrayList(this.mc.fontRenderer.listFormattedStringToWidth(var8, TILE_W - 4));
+            List var9 = new ArrayList(KirCompat.wrapToWidth(this.mc.fontRenderer, var8, TILE_W - 4));
             boolean var10 = var9.size() > 2;
 
             if (var10)
@@ -282,7 +282,7 @@ public class GuiKirmodSkins extends GuiScreen
                     var11.append(var12 > 1 ? " " : "").append(var9.get(var12));
                 }
 
-                String var13 = this.mc.fontRenderer.trimStringToWidth(var11.toString(), TILE_W - 4 - this.mc.fontRenderer.getStringWidth(".."));
+                String var13 = KirCompat.trimToWidth(this.mc.fontRenderer, var11.toString(), TILE_W - 4 - this.mc.fontRenderer.getStringWidth(".."));
                 var9 = new ArrayList(var9.subList(0, 1));
                 var9.add(var13 + "..");
             }
@@ -1007,22 +1007,21 @@ public class GuiKirmodSkins extends GuiScreen
     private String trimToPreview(String text)
     {
         int var2 = this.previewRight - this.previewLeft - 8;
-        String var3 = this.mc.fontRenderer.trimStringToWidth(text, var2);
-        return var3.equals(text) ? text : this.mc.fontRenderer.trimStringToWidth(text, var2 - this.mc.fontRenderer.getStringWidth("..")) + "..";
+        String var3 = KirCompat.trimToWidth(this.mc.fontRenderer, text, var2);
+        return var3.equals(text) ? text : KirCompat.trimToWidth(this.mc.fontRenderer, text, var2 - this.mc.fontRenderer.getStringWidth("..")) + "..";
     }
 
     /** The player turned to previewYaw, drawn like the inventory screen does; feet at (x, y). */
     private void drawPlayer(int x, int y, int scale)
     {
-        EntityClientPlayerMP var4 = this.mc.thePlayer;
+        EntityPlayerSP var4 = this.mc.thePlayer;
         float var5 = var4.renderYawOffset;
         float var6 = var4.prevRenderYawOffset;
         float var7 = var4.rotationYaw;
         float var8 = var4.prevRotationYaw;
         float var9 = var4.rotationPitch;
         float var10 = var4.prevRotationPitch;
-        float var11 = var4.rotationYawHead;
-        float var12 = var4.prevRotationYawHead;
+        float[] var11 = KirCompat.headYaw(var4);
         GL11.glEnable(GL11.GL_COLOR_MATERIAL);
         GL11.glPushMatrix();
         GL11.glTranslatef((float)x, (float)y, 50.0F);
@@ -1034,7 +1033,7 @@ public class GuiKirmodSkins extends GuiScreen
         GL11.glRotatef(-10.0F, 1.0F, 0.0F, 0.0F);
         var4.renderYawOffset = var4.prevRenderYawOffset = this.previewYaw;
         var4.rotationYaw = var4.prevRotationYaw = this.previewYaw;
-        var4.rotationYawHead = var4.prevRotationYawHead = this.previewYaw;
+        KirCompat.setHeadYaw(var4, new float[] {this.previewYaw, this.previewYaw});
         var4.rotationPitch = var4.prevRotationPitch = 0.0F;
         GL11.glTranslatef(0.0F, var4.yOffset, 0.0F);
         RenderManager.instance.playerViewY = 180.0F;
@@ -1045,8 +1044,7 @@ public class GuiKirmodSkins extends GuiScreen
         var4.prevRotationYaw = var8;
         var4.rotationPitch = var9;
         var4.prevRotationPitch = var10;
-        var4.rotationYawHead = var11;
-        var4.prevRotationYawHead = var12;
+        KirCompat.setHeadYaw(var4, var11);
         GL11.glPopMatrix();
         RenderHelper.disableStandardItemLighting();
         GL11.glDisable(GL12.GL_RESCALE_NORMAL);
@@ -1054,14 +1052,14 @@ public class GuiKirmodSkins extends GuiScreen
 
     /**
      * A bare player model in the skin, its head at (x, y) and height pixels tall, turned to previewYaw. A
-     * square (64x64) skin uses KirSkins.Model64, whose outer-layer boxes are drawn with their limbs.
+     * square (64x64) skin uses KirSkinModel, whose outer-layer boxes are drawn with their limbs.
      */
     private void drawSkinModel(int texture, boolean square, int x, int y, int height)
     {
         if (skinModel == null)
         {
             skinModel = new ModelBiped(0.0F);
-            squareSkinModel = new KirSkins.Model64((ModelBiped)null);
+            squareSkinModel = new KirSkinModel((ModelBiped)null);
         }
 
         ModelBiped var6 = square ? squareSkinModel : skinModel;

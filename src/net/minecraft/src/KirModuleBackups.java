@@ -78,7 +78,7 @@ public class KirModuleBackups extends KirModule
     {
         KirBackups.tick(mc);
 
-        if (KirBackups.getServer(mc) == null)
+        if (KirBackups.getPlayedFolder(mc) == null)
         {
             return;
         }
@@ -117,14 +117,14 @@ public class KirModuleBackups extends KirModule
         boolean var9 = KirBackups.isBusy();
         long var10 = System.currentTimeMillis();
         boolean var12 = !var9 && (var8 == KirBackups.DONE || var8 == KirBackups.FAILED) && var10 - KirBackups.getFinishedAt() < RESULT_MS;
-        IntegratedServer var13 = KirBackups.getServer(mc);
+        String var13 = KirBackups.getPlayedWorldName(mc);
         String var14 = KirBackups.whyNot(mc);
 
         // A soft accent glow behind the icon while a backup runs.
         if (var9)
         {
             int var15 = (int)(40.0F + 30.0F * (float)Math.sin((double)var10 / 300.0D));
-            Gui.drawRect(left + 4, y + 4, left + 24, y + 38, var15 << 24 | COLOR_ACCENT & 0xFFFFFF);
+            KirCompat.drawRect(left + 4, y + 4, left + 24, y + 38, var15 << 24 | COLOR_ACCENT & 0xFFFFFF);
         }
 
         KirBackupHud.drawIcon(mc, left + 6, y + 6, 1.0F, var9, 1.0F);
@@ -141,14 +141,14 @@ public class KirModuleBackups extends KirModule
         }
         else if (var13 != null)
         {
-            var19 = "§l" + var13.getWorldName();
+            var19 = "§l" + var13;
         }
         else
         {
             var19 = "No world open";
         }
 
-        var7.drawString(var7.trimStringToWidth(var19, var18), var16, y + 7, COLOR_TEXT);
+        var7.drawString(KirCompat.trimToWidth(var7, var19, var18), var16, y + 7, COLOR_TEXT);
 
         // Under it: the step, how the last backup went, or when this world was last backed up.
         String var20;
@@ -182,7 +182,7 @@ public class KirModuleBackups extends KirModule
             var20 = var14 != null ? var14 : "";
         }
 
-        var7.drawString(var7.trimStringToWidth(var20, var18), var16, y + 18, var21);
+        var7.drawString(KirCompat.trimToWidth(var7, var20, var18), var16, y + 18, var21);
 
         // The bar: the backup's progress, else the countdown to the next automatic one.
         int var28 = y + 30;
@@ -238,7 +238,7 @@ public class KirModuleBackups extends KirModule
         }
 
         int var41 = var7.getStringWidth(var30);
-        var7.drawString(var7.trimStringToWidth(var29, var18 - var41 - 6), var16, var28 + 12, COLOR_TEXT_DIM);
+        var7.drawString(KirCompat.trimToWidth(var7, var29, var18 - var41 - 6), var16, var28 + 12, COLOR_TEXT_DIM);
         var7.drawString(var30, var17 - var41, var28 + 12, COLOR_ACCENT & 0xFFFFFF);
 
         // The buttons.
@@ -279,15 +279,15 @@ public class KirModuleBackups extends KirModule
     /** A flat button like the settings screen's, with an accent underline when hovered. */
     static void drawButton(FontRenderer font, int left, int top, int right, String text, boolean enabled, boolean hovered)
     {
-        Gui.drawRect(left, top, right, top + BUTTON_H, hovered && enabled ? COLOR_PANEL_HOVER : COLOR_PANEL);
-        Gui.drawRect(left, top, right, top + 1, 0x18FFFFFF);
+        KirCompat.drawRect(left, top, right, top + BUTTON_H, hovered && enabled ? COLOR_PANEL_HOVER : COLOR_PANEL);
+        KirCompat.drawRect(left, top, right, top + 1, 0x18FFFFFF);
 
         if (hovered && enabled)
         {
-            Gui.drawRect(left, top + BUTTON_H - 1, right, top + BUTTON_H, COLOR_ACCENT);
+            KirCompat.drawRect(left, top + BUTTON_H - 1, right, top + BUTTON_H, COLOR_ACCENT);
         }
 
-        String var7 = font.trimStringToWidth(text, right - left - 4);
+        String var7 = KirCompat.trimToWidth(font, text, right - left - 4);
         font.drawString(var7, left + (right - left - font.getStringWidth(var7)) / 2, top + (BUTTON_H - 8) / 2, enabled ? COLOR_TEXT : COLOR_TEXT_DIM);
     }
 }

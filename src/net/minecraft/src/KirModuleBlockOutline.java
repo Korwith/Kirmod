@@ -70,7 +70,7 @@ public class KirModuleBlockOutline extends KirModule
     void drawHighlight(EntityPlayer player, MovingObjectPosition hit, float partialTicks)
     {
         Minecraft var4 = ModLoader.getMinecraftInstance();
-        WorldClient var5 = var4.theWorld;
+        World var5 = var4.theWorld;
         int var6 = hit.blockX;
         int var7 = hit.blockY;
         int var8 = hit.blockZ;
@@ -102,12 +102,12 @@ public class KirModuleBlockOutline extends KirModule
         KirCompat.bindTexture(var4, "/terrain.png");
         Tessellator var17 = Tessellator.instance;
         var17.startDrawingQuads();
-        var17.setTranslation(-var11, -var13, -var15);
+        KirCompat.setTranslation(var17, -var11, -var13, -var15);
         // The block's own shading would be added too; the highlight is the same brightness on every face.
         var17.disableColor();
         boolean var18 = var10.getRenderType() != -1 && this.renderBlocks.renderBlockByRenderType(var10, var6, var7, var8);
         var17.draw();
-        var17.setTranslation(0.0D, 0.0D, 0.0D);
+        KirCompat.setTranslation(var17, 0.0D, 0.0D, 0.0D);
 
         if (!var18)
         {

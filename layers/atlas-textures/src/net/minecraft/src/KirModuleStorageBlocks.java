@@ -75,7 +75,10 @@ public class KirModuleStorageBlocks extends KirModule
 
     public void install()
     {
-        if (!KirTerrainSprites.has(12, "Legacy storage blocks"))
+        // Three Legacy tiles a block; the block of emerald is there from 1.3.
+        Block var6 = KirCompat.emeraldBlock();
+
+        if (!KirTerrainSprites.has(var6 != null ? 12 : 9, "Legacy storage blocks"))
         {
             return;
         }
@@ -85,7 +88,7 @@ public class KirModuleStorageBlocks extends KirModule
             boolean var1 = replace(Block.blockSteel, "iron");
             boolean var2 = replace(Block.blockGold, "gold");
             boolean var3 = replace(Block.blockDiamond, "diamond");
-            boolean var4 = replace(Block.blockEmerald, "emerald");
+            boolean var4 = var6 != null && replace(var6, "emerald");
             this.available = var1 || var2 || var3 || var4;
         }
         catch (Exception var5)

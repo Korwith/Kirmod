@@ -202,7 +202,7 @@ public class GuiKirmod extends KirScreenBase
     private boolean draggingScrollbar;
     private int scrollbarGrab;
 
-    /** The game's HUD while this screen hides it (see HudHider), else null. */
+    /** The game's HUD while this screen hides it (see KirHudHider), else null. */
     private GuiIngame hiddenHud;
 
     /** What the mouse rests on (a module, a tab's category name or a button) and since when. */
@@ -298,11 +298,11 @@ public class GuiKirmod extends KirScreenBase
     {
         Keyboard.enableRepeatEvents(true);
 
-        if (this.mc.theWorld != null && this.mc.ingameGUI != null && !(this.mc.ingameGUI instanceof HudHider))
+        if (this.mc.theWorld != null && this.mc.ingameGUI != null && !(this.mc.ingameGUI instanceof KirHudHider))
         {
             // Like Sodium, the panels show the world without the hotbar and crosshair showing through.
             this.hiddenHud = this.mc.ingameGUI;
-            this.mc.ingameGUI = new HudHider(this.mc, this.hiddenHud);
+            this.mc.ingameGUI = new KirHudHider(this.mc, this.hiddenHud);
         }
 
         this.tabs = buildSidebar();
@@ -432,7 +432,7 @@ public class GuiKirmod extends KirScreenBase
         this.sidebarBottom = var6;
 
         // The sidebar scrolls above the panel; it only goes when that would leave room for very few tabs.
-        if (!mod_Kirmod.INTEGRATED_SERVER.isEnabled() || this.statusTop - 4 < this.listTop + 4 * TAB_H)
+        if (!mod_Kirmod.INTEGRATED_SERVER.isEnabled() || mod_Kirmod.INTEGRATED_SERVER.getMissingReason() != null || this.statusTop - 4 < this.listTop + 4 * TAB_H)
         {
             this.statusTop = -1;
         }
@@ -1290,7 +1290,7 @@ public class GuiKirmod extends KirScreenBase
                 break;
 
             case RESET_ID:
-                this.mc.displayGuiScreen(new GuiYesNo(this, "Reset every Kirmod setting to its default?", KirEdition.LITE ? "" : "Your cape and skin are kept.", RESET_ID));
+                this.mc.displayGuiScreen(KirCompat.yesNo(this, "Reset every Kirmod setting to its default?", KirEdition.LITE ? "" : "Your cape and skin are kept.", RESET_ID));
                 break;
 
             case CLOSE_ID:
@@ -1475,13 +1475,13 @@ public class GuiKirmod extends KirScreenBase
             {
                 // Off the track, a click steps one value, like a cycling option.
                 this.playClick();
-                var7.cycleValue(par3 == 1 || isShiftKeyDown() ? -1 : 1);
+                var7.cycleValue(par3 == 1 || KirUtil.shiftDown() ? -1 : 1);
             }
         }
         else
         {
             this.playClick();
-            var7.cycleValue(par3 == 1 || isShiftKeyDown() ? -1 : 1);
+            var7.cycleValue(par3 == 1 || KirUtil.shiftDown() ? -1 : 1);
         }
     }
 
@@ -1550,7 +1550,7 @@ public class GuiKirmod extends KirScreenBase
             return;
         }
 
-        if (!this.searchField.isFocused() && par1 >= ' ' && par1 != 127 && !isCtrlKeyDown())
+        if (!this.searchField.isFocused() && par1 >= ' ' && par1 != 127 && !KirUtil.ctrlDown())
         {
             // Typing anywhere searches, like Sodium.
             this.searchField.setFocused(true);
@@ -1579,7 +1579,7 @@ public class GuiKirmod extends KirScreenBase
 
         if (this.hiddenHud != null)
         {
-            if (this.mc.ingameGUI instanceof HudHider)
+            if (this.mc.ingameGUI instanceof KirHudHider)
             {
                 this.mc.ingameGUI = this.hiddenHud;
             }
@@ -1713,7 +1713,7 @@ public class GuiKirmod extends KirScreenBase
         if (var17 != null && this.infoLeft >= 0)
         {
             // In the right column, over the footer buttons.
-            List var19 = this.mc.fontRenderer.listFormattedStringToWidth(var17, this.right - this.infoLeft - 4);
+            List var19 = KirCompat.wrapToWidth(this.mc.fontRenderer, var17, this.right - this.infoLeft - 4);
             int var20 = this.footerTop - 4 - var19.size() * 10;
 
             for (int var21 = 0; var21 < var19.size(); ++var21)
@@ -1736,7 +1736,7 @@ public class GuiKirmod extends KirScreenBase
                 }
             }
 
-            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var17, var4 - this.left - 8), this.left + 2, this.height - MARGIN - HEADER_H + (HEADER_H - 8) / 2, COLOR_TEXT_DIM);
+            this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var17, var4 - this.left - 8), this.left + 2, this.height - MARGIN - HEADER_H + (HEADER_H - 8) / 2, COLOR_TEXT_DIM);
         }
 
         super.drawScreen(par1, par2, par3);
@@ -1787,8 +1787,8 @@ public class GuiKirmod extends KirScreenBase
                 }
 
                 int var15 = this.sidebarRight - var12 - 4;
-                this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var6.plugin.getName(), var15), var12, var7 + 4, COLOR_TEXT);
-                this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var6.plugin.getVersion(), var15), var12, var7 + 14, COLOR_ACCENT & 0xFFFFFF);
+                this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var6.plugin.getName(), var15), var12, var7 + 4, COLOR_TEXT);
+                this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var6.plugin.getVersion(), var15), var12, var7 + 14, COLOR_ACCENT & 0xFFFFFF);
                 continue;
             }
 
@@ -1805,7 +1805,7 @@ public class GuiKirmod extends KirScreenBase
                 drawRect(this.sidebarRight - 2, var7, this.sidebarRight, var7 + TAB_H, COLOR_ACCENT);
             }
 
-            String var9 = this.mc.fontRenderer.trimStringToWidth(var6.category, this.sidebarRight - this.left - 16);
+            String var9 = KirCompat.trimToWidth(this.mc.fontRenderer, var6.category, this.sidebarRight - this.left - 16);
             this.mc.fontRenderer.drawString(var9, this.left + 8, var10, var8 || var6 == var3 ? COLOR_TEXT : COLOR_TAB_TEXT);
         }
 
@@ -1835,9 +1835,9 @@ public class GuiKirmod extends KirScreenBase
         GL11.glTranslatef((float)x, (float)y, 0.0F);
         GL11.glScalef(scale, scale, 1.0F);
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
-        RenderHelper.enableGUIStandardItemLighting();
+        KirCompat.enableGuiItemLighting();
         RenderItem var4 = new RenderItem();
-        var4.zLevel = 50.0F;
+        KirCompat.setZLevel(var4, 50.0F);
 
         try
         {
@@ -1885,7 +1885,7 @@ public class GuiKirmod extends KirScreenBase
         drawRect(var6 + 3, var7 + 2, var6 + 6, var7 + 3, COLOR_ACCENT);
         String var8 = String.valueOf(var3.size());
         int var9 = this.mc.fontRenderer.getStringWidth(var8);
-        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth("Hotkeys", var5 - 13 - var9 - 4), var6 + 13, var7, var4 ? COLOR_TEXT : 0xC8C8C8);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, "Hotkeys", var5 - 13 - var9 - 4), var6 + 13, var7, var4 ? COLOR_TEXT : 0xC8C8C8);
         this.mc.fontRenderer.drawString(var8, var6 + var5 - var9, var7, COLOR_TEXT_DIM);
         var7 += 10;
         int var10 = 0;
@@ -1908,7 +1908,7 @@ public class GuiKirmod extends KirScreenBase
         }
 
         String var14 = var10 > 0 ? var10 + (var10 == 1 ? " key clashes" : " keys clash") : (var11 > 0 ? var11 + " changed" : "Click to edit");
-        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var14, var5), var6, var7, var10 > 0 ? 0xFF7070 : COLOR_TEXT_DIM);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var14, var5), var6, var7, var10 > 0 ? 0xFF7070 : COLOR_TEXT_DIM);
 
         for (int var15 = 0; var15 < this.hotkeysPreview; ++var15)
         {
@@ -1927,7 +1927,7 @@ public class GuiKirmod extends KirScreenBase
             boolean var20 = !var16.getConflicts(this.mc).isEmpty();
             drawRect(var19 - 3, var7 - 1, var6 + var5 + 2, var7 + 9, var20 ? 0x80FF5555 : 0x60FFFFFF);
             this.mc.fontRenderer.drawString(var17, var19, var7, KirCompat.keyCode(var16.key) == 0 ? COLOR_TEXT_DIM : COLOR_TEXT);
-            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var16.getTitle(), var19 - 6 - var6), var6, var7, 0xE0E0E0);
+            this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var16.getTitle(), var19 - 6 - var6), var6, var7, 0xE0E0E0);
         }
     }
 
@@ -1945,15 +1945,15 @@ public class GuiKirmod extends KirScreenBase
         int var6 = this.left + 4;
         int var7 = this.statusTop + 4;
         drawRect(this.left, this.statusTop, this.sidebarRight, this.listBottom, this.isOverStatus(mouseX, mouseY) ? COLOR_PANEL_HOVER : COLOR_PANEL);
-        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth("Integrated Server", var5), var6, var7, 0xC8C8C8);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, "Integrated Server", var5), var6, var7, 0xC8C8C8);
         var7 += 10;
         drawRect(var6, var7 + 2, var6 + 4, var7 + 6, var3.isOnline(this.mc) ? 0xFF55FF55 : 0xFFFF5555);
-        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var4[0], var5 - 7), var6 + 7, var7, COLOR_TEXT);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var4[0], var5 - 7), var6 + 7, var7, COLOR_TEXT);
 
         for (int var8 = 1; var8 < var4.length; ++var8)
         {
             var7 += 10;
-            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var4[var8], var5), var6, var7, COLOR_TEXT);
+            this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var4[var8], var5), var6, var7, COLOR_TEXT);
         }
     }
 
@@ -2033,7 +2033,7 @@ public class GuiKirmod extends KirScreenBase
             var4 += 12;
         }
 
-        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth("\u00a7l" + entry.label, right - var4 - 4), var4, y + (ROW_H - 8) / 2, COLOR_TEXT);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, "\u00a7l" + entry.label, right - var4 - 4), var4, y + (ROW_H - 8) / 2, COLOR_TEXT);
     }
 
     /** Sodium's group header: a dark bar with an accent diamond and the group's name in the accent colour. */
@@ -2047,7 +2047,7 @@ public class GuiKirmod extends KirScreenBase
         drawRect(var4, var5, var4 + 5, var5 + 1, COLOR_ACCENT);
         drawRect(var4 + 1, var5 + 1, var4 + 4, var5 + 2, COLOR_ACCENT);
         drawRect(var4 + 2, var5 + 2, var4 + 3, var5 + 3, COLOR_ACCENT);
-        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(label, right - var4 - 14), var4 + 9, y + (GROUP_LABEL_BAR_H - 8) / 2, COLOR_ACCENT & 0xFFFFFF);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, label, right - var4 - 14), var4 + 9, y + (GROUP_LABEL_BAR_H - 8) / 2, COLOR_ACCENT & 0xFFFFFF);
     }
 
     /**
@@ -2074,7 +2074,7 @@ public class GuiKirmod extends KirScreenBase
         }
 
         String var10 = var8 ? "" : "  \u00a77(" + mod_Kirmod.getEnabledModules(entry.dropdown).size() + ")";
-        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(entry.label, right - var6 - 30) + var10, var6 + 9, y + (GROUP_LABEL_BAR_H - 8) / 2, COLOR_ACCENT & 0xFFFFFF);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, entry.label, right - var6 - 30) + var10, var6 + 9, y + (GROUP_LABEL_BAR_H - 8) / 2, COLOR_ACCENT & 0xFFFFFF);
     }
 
     private void drawRow(KirModule module, int left, int y, int right, boolean hovered)
@@ -2147,7 +2147,7 @@ public class GuiKirmod extends KirScreenBase
             var18 = left + ARROW_W;
         }
 
-        String var16 = this.mc.fontRenderer.trimStringToWidth(module.getTitle(), var7 - var18 - 8);
+        String var16 = KirCompat.trimToWidth(this.mc.fontRenderer, module.getTitle(), var7 - var18 - 8);
         this.mc.fontRenderer.drawString(var16, var18, var5, var6);
     }
 
@@ -2224,7 +2224,7 @@ public class GuiKirmod extends KirScreenBase
             }
         }
 
-        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(hotkey.getTitle(), var20 - left - 8), left + 6, var6, COLOR_TEXT);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, hotkey.getTitle(), var20 - left - 8), left + 6, var6, COLOR_TEXT);
     }
 
     /** "Reset All Hotkeys", centred, dimmed while every key is on its default. */
@@ -2267,7 +2267,7 @@ public class GuiKirmod extends KirScreenBase
     /** Clips drawing to a rectangle in GUI coordinates. */
     private void beginScissor(int x, int y, int width, int height)
     {
-        int var5 = KirCompat.scaledResolution(this.mc).getScaleFactor();
+        int var5 = KirCompat.scaleFactor(KirCompat.scaledResolution(this.mc));
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(x * var5, this.mc.displayHeight - (y + height) * var5, width * var5, height * var5);
     }
@@ -2430,7 +2430,7 @@ public class GuiKirmod extends KirScreenBase
 
         while (var4.hasNext())
         {
-            var3.addAll(this.mc.fontRenderer.listFormattedStringToWidth((String)var4.next(), width));
+            var3.addAll(KirCompat.wrapToWidth(this.mc.fontRenderer, (String)var4.next(), width));
         }
 
         return var3;
@@ -2504,6 +2504,11 @@ public class GuiKirmod extends KirScreenBase
             KirModule var3 = (KirModule)hovered;
             String[] var4 = var3.getTooltip();
             var2.add("§e" + var3.getTitle() + (var3.isAvailable() ? "" : " §c(unavailable)"));
+
+            if (var3.getMissingReason() != null)
+            {
+                var2.add("§e" + var3.getMissingReason());
+            }
 
             if (var3.getLockedMessage() != null)
             {
@@ -2693,52 +2698,6 @@ public class GuiKirmod extends KirScreenBase
             Entry var0 = new Entry((KirModule)null, (String)null, ROW_H);
             var0.resetKeys = true;
             return var0;
-        }
-    }
-
-    /**
-     * Stands in for the game's HUD (mc.ingameGUI) while the screen is open: draws nothing, and passes
-     * everything else (ticks, chat, the record message) on to the real one, which is put back on close.
-     */
-    static class HudHider extends GuiIngame
-    {
-        private final Minecraft game;
-        private final GuiIngame hud;
-
-        HudHider(Minecraft mc, GuiIngame hud)
-        {
-            super(mc);
-            this.game = mc;
-            this.hud = hud;
-        }
-
-        /** Only the GL setup the screen drawn next relies on: the 2D projection and the state the HUD leaves. */
-        public void renderGameOverlay(float par1, boolean par2, int par3, int par4)
-        {
-            this.game.entityRenderer.setupOverlayRendering();
-            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-            GL11.glDisable(GL11.GL_LIGHTING);
-            GL11.glEnable(GL11.GL_ALPHA_TEST);
-        }
-
-        public void updateTick()
-        {
-            this.hud.updateTick();
-        }
-
-        public void setRecordPlayingMessage(String par1Str)
-        {
-            this.hud.setRecordPlayingMessage(par1Str);
-        }
-
-        public GuiNewChat getChatGUI()
-        {
-            return this.hud.getChatGUI();
-        }
-
-        public int getUpdateCounter()
-        {
-            return this.hud.getUpdateCounter();
         }
     }
 

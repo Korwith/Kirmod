@@ -182,7 +182,7 @@ public class GuiKirmodTexturePacks extends GuiScreen
     /** Adds a header (with an optional hint line under it) and its tiles at content y; returns the y below. */
     private int addSection(String title, String hint, List packs, int y)
     {
-        List var5 = hint == null ? null : this.mc.fontRenderer.listFormattedStringToWidth(hint, this.listRight - this.listLeft - SCROLLBAR_W - 16);
+        List var5 = hint == null ? null : KirCompat.wrapToWidth(this.mc.fontRenderer, hint, this.listRight - this.listLeft - SCROLLBAR_W - 16);
         this.headers.add(new Header(title, var5, y));
         int var6 = y + 14 + (var5 == null ? 0 : var5.size() * 10 + 2);
         return packs.isEmpty() ? var6 : this.layoutTiles(packs, var6 + 2);
@@ -198,7 +198,7 @@ public class GuiKirmodTexturePacks extends GuiScreen
         for (int var6 = 0; var6 < packs.size(); ++var6)
         {
             Object var7 = packs.get(var6);
-            List var8 = new ArrayList(this.mc.fontRenderer.listFormattedStringToWidth(KirTexturePacks.getName(var7), TILE_W - 4));
+            List var8 = new ArrayList(KirCompat.wrapToWidth(this.mc.fontRenderer, KirTexturePacks.getName(var7), TILE_W - 4));
             boolean var9 = var8.size() > 2;
 
             if (var9)
@@ -210,7 +210,7 @@ public class GuiKirmodTexturePacks extends GuiScreen
                     var10.append(var11 > 1 ? " " : "").append(var8.get(var11));
                 }
 
-                String var12 = this.mc.fontRenderer.trimStringToWidth(var10.toString(), TILE_W - 4 - this.mc.fontRenderer.getStringWidth(".."));
+                String var12 = KirCompat.trimToWidth(this.mc.fontRenderer, var10.toString(), TILE_W - 4 - this.mc.fontRenderer.getStringWidth(".."));
                 var8 = new ArrayList(var8.subList(0, 1));
                 var8.add(var12 + "..");
             }
@@ -597,7 +597,7 @@ public class GuiKirmodTexturePacks extends GuiScreen
 
             if (var9.length() > 0)
             {
-                var7.addAll(this.mc.fontRenderer.listFormattedStringToWidth(var9, 200));
+                var7.addAll(KirCompat.wrapToWidth(this.mc.fontRenderer, var9, 200));
             }
 
             this.drawTooltip(var7, par1, par2);
@@ -774,7 +774,7 @@ public class GuiKirmodTexturePacks extends GuiScreen
         }
 
         String var11 = KirTexturePacks.getDescription(this.selected);
-        List var12 = this.mc.fontRenderer.listFormattedStringToWidth(var11, var2 - 10);
+        List var12 = KirCompat.wrapToWidth(this.mc.fontRenderer, var11, var2 - 10);
 
         for (int var13 = 0; var13 < var12.size() && var3 + 9 <= this.listBottom - 2; ++var13)
         {
@@ -804,8 +804,8 @@ public class GuiKirmodTexturePacks extends GuiScreen
     private String trimToPreview(String text)
     {
         int var2 = this.previewRight - this.previewLeft - 8;
-        String var3 = this.mc.fontRenderer.trimStringToWidth(text, var2);
-        return var3.equals(text) ? text : this.mc.fontRenderer.trimStringToWidth(text, var2 - this.mc.fontRenderer.getStringWidth("..")) + "..";
+        String var3 = KirCompat.trimToWidth(this.mc.fontRenderer, text, var2);
+        return var3.equals(text) ? text : KirCompat.trimToWidth(this.mc.fontRenderer, text, var2 - this.mc.fontRenderer.getStringWidth("..")) + "..";
     }
 
     private void drawTooltip(List lines, int x, int y)

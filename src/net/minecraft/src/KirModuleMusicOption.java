@@ -36,7 +36,7 @@ public class KirModuleMusicOption extends KirModule
 
     public boolean isAvailable()
     {
-        return KirMusic.isAvailable();
+        return super.isAvailable() && KirMusic.isAvailable();
     }
 
     static KirModuleMusicOption order()

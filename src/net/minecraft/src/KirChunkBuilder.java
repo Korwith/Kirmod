@@ -49,7 +49,7 @@ public class KirChunkBuilder
 {
     private static final Field fieldWorldRenderers = KirUtil.findField(RenderGlobal.class, "worldRenderers");
     private static final Field fieldToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate");
-    private static final Field fieldTheWorld = KirUtil.findField(RenderGlobal.class, "theWorld");
+    private static final Field fieldTheWorld = KirCompat.renderGlobalWorldField();
     private static final Field fieldTileEntities = KirUtil.findField(RenderGlobal.class, "tileEntities");
     private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList");
     private static final Field fieldIsInitialized = KirUtil.findField(WorldRenderer.class, "isInitialized");
@@ -496,7 +496,7 @@ public class KirChunkBuilder
         snapshotNs += System.nanoTime() - var13;
         ++snapshots;
 
-        if (!var6.extendedLevelsInChunkCache())
+        if (!KirCompat.isEmptyCache(var6))
         {
             // Tile entities are looked up (and made) here, as vanilla does; workers can't touch the world.
             for (int var7 = var4.posY; var7 < var4.posY + 16; ++var7)
@@ -556,7 +556,7 @@ public class KirChunkBuilder
             return ((Boolean)hasTileEntityMeta.invoke(block, new Object[] {Integer.valueOf(access.getBlockMetadata(x, y, z))})).booleanValue();
         }
 
-        return block.hasTileEntity();
+        return KirCompat.hasTileEntity(block);
     }
 
     /** Whether a worker may draw this block (cached per id). */
@@ -656,11 +656,11 @@ public class KirChunkBuilder
 
                             if (job.optifine)
                             {
-                                tess.setTranslation((double)(-job.offsetX), 0.0D, (double)(-job.offsetZ));
+                                KirCompat.setTranslation(tess, (double)(-job.offsetX), 0.0D, (double)(-job.offsetZ));
                             }
                             else
                             {
-                                tess.setTranslation((double)(-var4), (double)(-var5), (double)(-var6));
+                                KirCompat.setTranslation(tess, (double)(-var4), (double)(-var5), (double)(-var6));
                             }
                         }
 
@@ -710,7 +710,7 @@ public class KirChunkBuilder
             {
                 tess.draw();
                 job.passes[var7] = tess.takeCommands();
-                tess.setTranslation(0.0D, 0.0D, 0.0D);
+                KirCompat.setTranslation(tess, 0.0D, 0.0D, 0.0D);
             }
             else
             {
@@ -916,11 +916,11 @@ public class KirChunkBuilder
 
         if (cmd.hasBrightness)
         {
-            OpenGlHelper.setClientActiveTexture(OpenGlHelper.lightmapTexUnit);
+            KirCompat.clientTextureLightmap(true);
             uploadShorts.position(14);
             GL11.glTexCoordPointer(2, 32, uploadShorts);
             GL11.glEnableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
-            OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
+            KirCompat.clientTextureLightmap(false);
         }
 
         if (cmd.hasColor)
@@ -963,9 +963,9 @@ public class KirChunkBuilder
 
         if (cmd.hasBrightness)
         {
-            OpenGlHelper.setClientActiveTexture(OpenGlHelper.lightmapTexUnit);
+            KirCompat.clientTextureLightmap(true);
             GL11.glDisableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
-            OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
+            KirCompat.clientTextureLightmap(false);
         }
 
         if (cmd.hasColor)

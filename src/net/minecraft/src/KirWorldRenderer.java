@@ -129,7 +129,7 @@ public class KirWorldRenderer extends WorldRenderer
         byte var12 = 1;
         ChunkCache var13 = KirCompat.newChunkCache(this.worldObj, var4 - var12, var5 - var12, var6 - var12, var7 + var12, var8 + var12, var9 + var12);
 
-        if (!var13.extendedLevelsInChunkCache())
+        if (!KirCompat.isEmptyCache(var13))
         {
             ++chunksUpdated;
             KirRenderBlocks var14 = new KirRenderBlocks(var13);
@@ -168,7 +168,7 @@ public class KirWorldRenderer extends WorldRenderer
                                     }
 
                                     var1.startDrawingQuads();
-                                    var1.setTranslation((double)(-this.posX), (double)(-this.posY), (double)(-this.posZ));
+                                    KirCompat.setTranslation(var1, (double)(-this.posX), (double)(-this.posY), (double)(-this.posZ));
                                 }
 
                                 Block var25 = KirCompat.block(var23);
@@ -225,7 +225,7 @@ public class KirWorldRenderer extends WorldRenderer
                     var15 += var1.draw();
                     GL11.glPopMatrix();
                     GL11.glEndList();
-                    var1.setTranslation(0.0D, 0.0D, 0.0D);
+                    KirCompat.setTranslation(var1, 0.0D, 0.0D, 0.0D);
                 }
                 else
                 {
@@ -263,6 +263,6 @@ public class KirWorldRenderer extends WorldRenderer
             return ((Boolean)hasTileEntityMeta.invoke(block, new Object[] {Integer.valueOf(access.getBlockMetadata(x, y, z))})).booleanValue();
         }
 
-        return block.hasTileEntity();
+        return KirCompat.hasTileEntity(block);
     }
 }

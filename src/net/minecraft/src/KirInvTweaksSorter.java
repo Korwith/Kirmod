@@ -49,7 +49,7 @@ public class KirInvTweaksSorter
 
         this.section = section;
         this.size = this.container.getSize(section);
-        this.sortArmorParts = autoEquipArmor && !(mc.currentScreen instanceof GuiContainerCreative);
+        this.sortArmorParts = autoEquipArmor && !KirCompat.isCreativeScreen(mc.currentScreen);
         this.rules = config.getRules();
         this.tree = config.getTree();
 
@@ -232,7 +232,7 @@ public class KirInvTweaksSorter
 
             Item item = from.getItem();
 
-            if (item != null && item.isDamageable())
+            if (item != null && KirCompat.isDamageable(item))
             {
                 if (this.sortArmorParts && item instanceof ItemArmor && this.container.hasSection(KirInvTweaksContainer.ARMOR))
                 {
@@ -374,7 +374,7 @@ public class KirInvTweaksSorter
             canBeSwappedOrMerged = this.rulePriority[j] < priority || this.rulePriority[j] == priority && this.isOrderedBefore(i, j);
         }
 
-        if (!from.hasTagCompound() && !to.hasTagCompound() && from.isItemEqual(to))
+        if (!KirCompat.hasTag(from) && !KirCompat.hasTag(to) && from.isItemEqual(to))
         {
             if (to.stackSize < to.getMaxStackSize())
             {

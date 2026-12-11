@@ -30,7 +30,7 @@ import net.minecraft.client.Minecraft;
  *   command.NAME.enabled    - turn a single command on or off
  *   command.NAME.aliases    - comma separated alternative names for a command
  */
-public class mod_CommandLib extends BaseMod
+public class mod_CommandLib extends KirBaseMod
 {
     public static final String CONFIG_FILE_NAME = "CommandLib.cfg";
 
@@ -56,7 +56,7 @@ public class mod_CommandLib extends BaseMod
     public void load()
     {
         ensureConfigLoaded();
-        ModLoader.setInGUIHook(this, true, false);
+        setInGUIHook(this, true, false);
         registerCommand(new ClientCommand("commands", "[reload]", "Lists client commands, or reloads CommandLib.cfg", "chelp")
         {
             public void execute(String[] args)
@@ -96,35 +96,18 @@ public class mod_CommandLib extends BaseMod
         // far (for example the "/" that opened the chat) is carried over.
         if (screen != null && screen.getClass() == GuiChat.class)
         {
-            mc.displayGuiScreen(new GuiCommandLibChat(KirCompat.chatInput((GuiChat)screen).getText()));
+            mc.displayGuiScreen(new GuiCommandLibChat(KirCompat.chatText((GuiChat)screen)));
         }
 
         return true;
     }
 
-    /** The chat screen, with client commands run on enter instead of being sent to the server. */
-    public static class GuiCommandLibChat extends GuiChat
+    /** The chat screen, with client commands run on enter instead of being sent to the server (see KirCommandChat). */
+    public static class GuiCommandLibChat extends KirCommandChat
     {
         public GuiCommandLibChat(String par1Str)
         {
             super(par1Str);
-        }
-
-        protected void keyTyped(char par1, int par2)
-        {
-            if (par2 == 28)
-            {
-                String var3 = KirCompat.chatInput(this).getText().trim();
-
-                if (var3.length() > 0 && dispatch(var3))
-                {
-                    KirCompat.addToSentMessages(this.mc.ingameGUI.getChatGUI(), var3);
-                    this.mc.displayGuiScreen((GuiScreen)null);
-                    return;
-                }
-            }
-
-            super.keyTyped(par1, par2);
         }
     }
 

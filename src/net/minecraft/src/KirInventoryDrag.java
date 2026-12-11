@@ -62,7 +62,7 @@ public class KirInventoryDrag
     {
         ItemStack var6 = player.inventory.getItemStack();
 
-        if (!firstClick || var6 == null || slotNumber < 0 || slotNumber >= c.inventorySlots.size() || !isButtonDown(mouseButton) || button >= 0 || !(mc.currentScreen instanceof GuiContainer))
+        if (!firstClick || var6 == null || slotNumber < 0 || slotNumber >= KirCompat.slots(c).size() || !isButtonDown(mouseButton) || button >= 0 || !(mc.currentScreen instanceof GuiContainer))
         {
             return false;
         }
@@ -226,7 +226,7 @@ public class KirInventoryDrag
         ScaledResolution var2 = KirCompat.scaledResolution(mc);
         int var3 = Mouse.getX() * var2.getScaledWidth() / mc.displayWidth - KirCompat.guiLeft(gui);
         int var4 = var2.getScaledHeight() - Mouse.getY() * var2.getScaledHeight() / mc.displayHeight - 1 - KirCompat.guiTop(gui);
-        List var5 = KirCompat.containerOf(gui).inventorySlots;
+        List var5 = KirCompat.slots(KirCompat.containerOf(gui));
 
         for (int var6 = 0; var6 < var5.size(); ++var6)
         {
@@ -257,15 +257,15 @@ public class KirInventoryDrag
         for (int var4 = 0; var4 < slots.size(); ++var4)
         {
             Slot var5 = (Slot)slots.get(var4);
-            Gui.drawRect(var5.xDisplayPosition, var5.yDisplayPosition, var5.xDisplayPosition + 16, var5.yDisplayPosition + 16, 0xFFC6C6E0);
+            KirCompat.drawRect(var5.xDisplayPosition, var5.yDisplayPosition, var5.xDisplayPosition + 16, var5.yDisplayPosition + 16, 0xFFC6C6E0);
         }
 
         GL11.glTranslatef(0.0F, 0.0F, -80.0F);
-        RenderHelper.enableGUIStandardItemLighting();
+        KirCompat.enableGuiItemLighting();
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+        KirCompat.setLightmapCoords(240.0F, 240.0F);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        itemRenderer.zLevel = 100.0F;
+        KirCompat.setZLevel(itemRenderer, 100.0F);
 
         for (int var6 = 0; var6 < slots.size(); ++var6)
         {
@@ -281,7 +281,7 @@ public class KirInventoryDrag
             }
         }
 
-        itemRenderer.zLevel = 0.0F;
+        KirCompat.setZLevel(itemRenderer, 0.0F);
         RenderHelper.disableStandardItemLighting();
         GL11.glPopMatrix();
         GL11.glPopAttrib();

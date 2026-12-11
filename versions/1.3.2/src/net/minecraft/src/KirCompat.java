@@ -834,6 +834,18 @@ public final class KirCompat
         return new ScaledResolution(mc.gameSettings, width, height);
     }
 
+    /** The text typed in the chat screen (its text field). */
+    public static String chatText(GuiChat chat)
+    {
+        return chatInput(chat).getText();
+    }
+
+    /** Adds a line to the chat input's history (GuiNewChat's sent messages). */
+    public static void addSentMessage(Minecraft mc, String message)
+    {
+        addToSentMessages(mc.ingameGUI.getChatGUI(), message);
+    }
+
     /** The chat screen's text field (GuiChat.inputField). */
     public static GuiTextField chatInput(GuiChat chat)
     {
@@ -1169,4 +1181,319 @@ public final class KirCompat
     {
         return KirUtil.findField(GuiOptions.class, "parentScreen");
     }
+
+    /* Added for the versions before 1.3, which name these otherwise or lack them. */
+
+    /** The longest start of text that fits in width pixels (FontRenderer.trimStringToWidth). */
+    public static String trimToWidth(FontRenderer font, String text, int width)
+    {
+        return font.trimStringToWidth(text, width);
+    }
+
+    /** text broken into lines of at most width pixels, colour codes carried over (FontRenderer.listFormattedStringToWidth). */
+    public static java.util.List wrapToWidth(FontRenderer font, String text, int width)
+    {
+        return font.listFormattedStringToWidth(text, width);
+    }
+
+    /** The GUI scale (ScaledResolution.getScaleFactor). */
+    public static int scaleFactor(ScaledResolution resolution)
+    {
+        return resolution.getScaleFactor();
+    }
+
+    /** The world's provider (World.provider; worldProvider before 1.3). */
+    public static WorldProvider provider(World world)
+    {
+        return world.provider;
+    }
+
+    /** The class of this client's own player entity, which only it uses (EntityClientPlayerMP from 1.3). */
+    public static Class localPlayerClass()
+    {
+        return EntityClientPlayerMP.class;
+    }
+
+    /** Whether the screen is one of the version's own container screens Inventory Tweaks treats like the inventory. */
+    public static boolean isVanillaContainerScreen(GuiScreen screen)
+    {
+        Class var1 = screen.getClass();
+        return var1 == GuiBrewingStand.class || var1 == GuiEnchantment.class || var1 == GuiMerchant.class || var1 == GuiContainerCreative.class && containerOf((GuiContainer)screen).inventorySlots.size() == 46;
+    }
+
+    /** Slot.isSlotInInventory: whether the slot shows that index of inventory. */
+    public static boolean isSlotInInventory(Slot slot, IInventory inventory, int index)
+    {
+        return slot.isSlotInInventory(inventory, index);
+    }
+
+    /** ChunkCache.extendedLevelsInChunkCache: whether the cached area is nothing but air. */
+    public static boolean isEmptyCache(ChunkCache cache)
+    {
+        return cache.extendedLevelsInChunkCache();
+    }
+
+    /** Opens a section of the world's profiler (World.theProfiler). */
+    public static void profilerStart(World world, String name)
+    {
+        world.theProfiler.startSection(name);
+    }
+
+    public static void profilerEnd(World world)
+    {
+        world.theProfiler.endSection();
+    }
+
+    /** Sends a server player their held item's slot again (after /rename changed it); the client's own player needs nothing. */
+    public static void sendHeldSlot(EntityPlayer player, ItemStack stack)
+    {
+        if (player instanceof EntityPlayerMP)
+        {
+            sendSlot((EntityPlayerMP)player, 0, 36 + player.inventory.currentItem, stack);
+        }
+    }
+
+    /**
+     * Whether Vec3 has one pool for every thread (Vec3D before 1.3): then chunk building can't be moved to other
+     * threads safely, so Multi-Core Chunks is unavailable.
+     */
+    public static final boolean SHARED_VEC3_POOL = false;
+
+    /** The block of emerald, or null before 1.3 (Legacy Storage Blocks). */
+    public static Block emeraldBlock()
+    {
+        return Block.blockEmerald;
+    }
+
+    /** RenderGlobal's world (RenderGlobal.theWorld). */
+    public static Field renderGlobalWorldField()
+    {
+        return KirUtil.findField(RenderGlobal.class, "theWorld");
+    }
+
+    /* Added for the versions before 1.2 (which have them otherwise or not at all). */
+
+    /** Gui.drawRect: fills a rectangle with an ARGB color (an instance method before 1.2). */
+    public static void drawRect(int x1, int y1, int x2, int y2, int color)
+    {
+        Gui.drawRect(x1, y1, x2, y2, color);
+    }
+
+    /** A yes/no question screen that answers parent.confirmClicked(yes, id). */
+    public static GuiScreen yesNo(GuiScreen parent, String question, String detail, int id)
+    {
+        return new GuiYesNo(parent, question, detail, id);
+    }
+
+    /** RenderHelper.enableGUIStandardItemLighting: the lighting items are drawn with in screens. */
+    public static void enableGuiItemLighting()
+    {
+        RenderHelper.enableGUIStandardItemLighting();
+    }
+
+    /** Sets the lightmap coordinates the next vertices are drawn with (OpenGlHelper.setLightmapTextureCoords). */
+    public static void setLightmapCoords(float u, float v)
+    {
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, u, v);
+    }
+
+    /** Switches the client texture unit to the lightmap's (true) or the default one (false). */
+    public static void clientTextureLightmap(boolean lightmap)
+    {
+        OpenGlHelper.setClientActiveTexture(lightmap ? OpenGlHelper.lightmapTexUnit : OpenGlHelper.defaultTexUnit);
+    }
+
+    /** Whether the block has a tile entity (Block.hasTileEntity). */
+    public static boolean hasTileEntity(Block block)
+    {
+        return block.hasTileEntity();
+    }
+
+    /** Tessellator.setTranslation: the offset added to every vertex. */
+    public static void setTranslation(Tessellator tessellator, double x, double y, double z)
+    {
+        tessellator.setTranslation(x, y, z);
+    }
+
+    /** An entity's head yaw and the last tick's (from 1.2 the head turns apart from the body), to put back with setHeadYaw. */
+    public static float[] headYaw(Entity entity)
+    {
+        return new float[] {((EntityLiving)entity).rotationYawHead, ((EntityLiving)entity).prevRotationYawHead};
+    }
+
+    public static void setHeadYaw(Entity entity, float[] yaw)
+    {
+        ((EntityLiving)entity).rotationYawHead = yaw[0];
+        ((EntityLiving)entity).prevRotationYawHead = yaw[1];
+    }
+
+    /** The jungle biome (from 1.2), for previews. */
+    public static BiomeGenBase jungleBiome()
+    {
+        return BiomeGenBase.jungle;
+    }
+
+    /** EntityRenderer's lightmap texture field (EntityRenderer.lightmapTexture). */
+    public static Field lightmapTextureField()
+    {
+        return KirUtil.findField(EntityRenderer.class, "lightmapTexture");
+    }
+
+    /** Whether the stack carries NBT data (ItemStack.hasTagCompound). */
+    public static boolean hasTag(ItemStack stack)
+    {
+        return stack.hasTagCompound();
+    }
+
+    /** The stack's NBT data (ItemStack.stackTagCompound), or null. */
+    public static NBTTagCompound stackTag(ItemStack stack)
+    {
+        return stack.stackTagCompound;
+    }
+
+    public static void setStackTag(ItemStack stack, NBTTagCompound tag)
+    {
+        stack.setTagCompound(tag);
+    }
+
+    /** RenderItem.zLevel: how far in front items are drawn. */
+    public static void setZLevel(RenderItem renderer, float z)
+    {
+        renderer.zLevel = z;
+    }
+
+    /** Whether the HUD draws a row of armor or air bubbles above the hotbar (the held item's name then goes higher). */
+    public static boolean hasArmorOrAirRow(EntityPlayer player)
+    {
+        return player.getTotalArmorValue() > 0 || player.isInsideOfMaterial(Material.water) || player.getAir() < 300;
+    }
+
+    /** Copies how a player model holds its items and stands (ModelBiped's pose fields) from one model to another. */
+    public static void copyBipedPose(ModelBiped from, ModelBiped to)
+    {
+        to.heldItemLeft = from.heldItemLeft;
+        to.heldItemRight = from.heldItemRight;
+        to.isSneak = from.isSneak;
+        to.aimedBow = from.aimedBow;
+    }
+
+    /* Added for Beta 1.7.3, which has these otherwise or not at all. */
+
+    /** A container's slots (Container.inventorySlots). */
+    public static java.util.List slots(Container container)
+    {
+        return container.inventorySlots;
+    }
+
+    /** Whether the screen is the creative inventory (GuiContainerCreative). */
+    public static boolean isCreativeScreen(GuiScreen screen)
+    {
+        return screen instanceof GuiContainerCreative;
+    }
+
+    public static boolean isEnchantingScreen(GuiScreen screen)
+    {
+        return screen instanceof GuiEnchantment;
+    }
+
+    public static boolean isEnchantingContainer(Container container)
+    {
+        return container instanceof ContainerEnchantment;
+    }
+
+    public static boolean isBrewingContainer(Container container)
+    {
+        return container instanceof ContainerBrewingStand;
+    }
+
+    /** Item.isDamageable: whether the item wears out. */
+    public static boolean isDamageable(Item item)
+    {
+        return item.isDamageable();
+    }
+
+    /** ColorizerGrass.setGrassBiomeColorizer: the grass colormap. */
+    public static void setGrassColors(int[] colors)
+    {
+        ColorizerGrass.setGrassBiomeColorizer(colors);
+    }
+
+    /** EntityRenderer.setupOverlayRendering: the 2D projection the HUD and screens are drawn with. */
+    public static void setupOverlay(Minecraft mc)
+    {
+        mc.entityRenderer.setupOverlayRendering();
+    }
+
+    /** KeyBinding.resetKeyBindingArrayAndHash: after key codes change. */
+    public static void resetKeyBindings()
+    {
+        KeyBinding.resetKeyBindingArrayAndHash();
+    }
+
+    /** GameSettings.thirdPersonView: 0 first person, 1 behind, 2 in front. */
+    public static int thirdPersonView(GameSettings settings)
+    {
+        return settings.thirdPersonView;
+    }
+
+    public static void setThirdPersonView(GameSettings settings, int view)
+    {
+        settings.thirdPersonView = view;
+    }
+
+    /** GameSettings.fovSetting: 0 is 70 degrees, 1 is 110. */
+    public static float fovSetting(GameSettings settings)
+    {
+        return settings.fovSetting;
+    }
+
+    public static void setFovSetting(GameSettings settings, float fov)
+    {
+        settings.fovSetting = fov;
+    }
+
+    /** EntityRenderer.enableLightmap and disableLightmap, around drawing tile entities. */
+    public static void enableLightmap(Minecraft mc, float partialTicks)
+    {
+        mc.entityRenderer.enableLightmap((double)partialTicks);
+    }
+
+    public static void disableLightmap(Minecraft mc, float partialTicks)
+    {
+        mc.entityRenderer.disableLightmap((double)partialTicks);
+    }
+
+    /** Lights a tile entity about to be drawn, as TileEntityRenderer does: the lightmap at its block. */
+    public static void lightTileEntity(World world, TileEntity tileEntity)
+    {
+        int var2 = world.getLightBrightnessForSkyBlocks(tileX(tileEntity), tileY(tileEntity), tileZ(tileEntity), 0);
+        setLightmapCoords((float)(var2 % 65536), (float)(var2 / 65536));
+    }
+
+    /** TileEntity.isInvalid: removed from the world. */
+    public static boolean isInvalid(TileEntity tileEntity)
+    {
+        return tileEntity.isInvalid();
+    }
+
+    /** Whether the tile entity is an end portal's (from 1.0). */
+    public static boolean isEndPortal(TileEntity tileEntity)
+    {
+        return tileEntity instanceof TileEntityEndPortal;
+    }
+
+    /** The inventory a slot shows (Slot.inventory). */
+    public static IInventory slotInventory(Slot slot)
+    {
+        return slot.inventory;
+    }
+
+    /** Whether the version has the End (from 1.0). */
+    public static final boolean HAS_END = true;
+
+    /** Whether the title screen has a panorama (from 1.0), which Panorama Screenshots take pictures for. */
+    public static final boolean HAS_TITLE_PANORAMA = true;
+
+    /** Whether item stacks carry NBT data (from 1.0), which /rename writes the name into. */
+    public static final boolean HAS_ITEM_NBT = true;
 }

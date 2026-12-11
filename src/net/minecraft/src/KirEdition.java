@@ -16,8 +16,11 @@ public final class KirEdition
 {
     public static final boolean LITE = false;
 
-    /** The Minecraft version this build is for ("1.3.2", "1.4.7", "1.5.2"), from the generated KirNames. */
-    public static final String MC_VERSION = KirNames.MC_VERSION;
+    /** The Minecraft version this build is for, as MCP names it ("b1.7.3", "1.2.5", "1.3.2"), from the generated KirNames. */
+    public static final String MC_ID = KirNames.MC_VERSION;
+
+    /** The Minecraft version as players know it, for text: "Beta 1.7.3", "1.2.5", "1.3.2". */
+    public static final String MC_VERSION = MC_ID.startsWith("b") ? "Beta " + MC_ID.substring(1) : MC_ID;
 
     /**
      * Whether this build has Kirmod's Texture Packs screen and bundled packs: every version but Lite. The bundled

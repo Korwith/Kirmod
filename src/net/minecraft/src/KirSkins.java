@@ -34,7 +34,7 @@ import net.minecraft.client.Minecraft;
  *
  * Only skins that fit the standard (Steve) model are bundled. 64x64 skins keep their own left arm and
  * leg and their outer layer (jacket, sleeves, trouser legs): PlayerRenderer, registered for the
- * player's own entity class, draws the player with Model64 while such a skin is worn. Other players and
+ * player's own entity class, draws the player with KirSkinModel while such a skin is worn. Other players and
  * 64x32 skins use the vanilla model. The choice is saved in Kirmod.cfg as "skin" ("default", "account:SKIN_ID",
  * "pack:PACK/NAME.png" or "owned:NAME.png"). Options > Kirmod... > Skins... (GuiKirmodSkins) or the
  * /skin command change it.
@@ -60,7 +60,7 @@ public class KirSkins
     /** The texture (KirCompat.addPlayerTexture) the player's skin is drawn from, or null for the default skin; set by update(). */
     private static Object appliedKey;
 
-    /** Whether the applied skin is a square (64x64-style) image, which needs Model64. */
+    /** Whether the applied skin is a square (64x64-style) image, which needs KirSkinModel. */
     private static boolean appliedSquare;
     private static volatile boolean applyPending = true;
 
@@ -477,7 +477,7 @@ public class KirSkins
             applySkin(mc);
         }
 
-        EntityClientPlayerMP var1 = mc.thePlayer;
+        EntityPlayerSP var1 = mc.thePlayer;
 
         if (var1 != skinnedPlayer)
         {
@@ -523,7 +523,7 @@ public class KirSkins
         }
     }
 
-    /** Whether the player wears a 64x64-style skin, so PlayerRenderer should draw them with Model64. */
+    /** Whether the player wears a 64x64-style skin, so PlayerRenderer should draw them with KirSkinModel. */
     static boolean isWideSkinApplied()
     {
         return appliedSquare && appliedKey != null;
@@ -605,94 +605,19 @@ public class KirSkins
     /* ------------------------------------------------------------------ 64x64 skins */
 
     /**
-     * The player model for 64x64 skins: the vanilla parts mapped onto a 64x64 texture, the left arm and leg
-     * with their own texels instead of mirrored right ones, and the outer layer (jacket, sleeves, trouser
-     * legs) as slightly larger boxes. The outer boxes are children of their limb, so they move with it.
-     */
-    public static class Model64 extends ModelBiped
-    {
-        public ModelRenderer bipedBodyWear;
-        public ModelRenderer bipedRightArmWear;
-        public ModelRenderer bipedLeftArmWear;
-        public ModelRenderer bipedRightLegWear;
-        public ModelRenderer bipedLeftLegWear;
-
-        /** The model RenderPlayer poses (held item, sneaking, bow), copied before each render; may be null. */
-        private final ModelBiped poseSource;
-
-        public Model64(ModelBiped poseSource)
-        {
-            super(0.0F);
-            this.poseSource = poseSource;
-            // The vanilla parts were built for a 64x32 texture; build them again for 64x64. The cloak and
-            // ears keep theirs, since they are drawn with the cape texture.
-            this.boxList.clear();
-            this.textureHeight = 64;
-            this.bipedHead = new ModelRenderer(this, 0, 0);
-            this.bipedHead.addBox(-4.0F, -8.0F, -4.0F, 8, 8, 8, 0.0F);
-            this.bipedHeadwear = new ModelRenderer(this, 32, 0);
-            this.bipedHeadwear.addBox(-4.0F, -8.0F, -4.0F, 8, 8, 8, 0.5F);
-            this.bipedBody = new ModelRenderer(this, 16, 16);
-            this.bipedBody.addBox(-4.0F, 0.0F, -2.0F, 8, 12, 4, 0.0F);
-            this.bipedBodyWear = this.addWear(this.bipedBody, 16, 32, -4.0F, 0.0F, -2.0F, 8);
-            this.bipedRightArm = new ModelRenderer(this, 40, 16);
-            this.bipedRightArm.addBox(-3.0F, -2.0F, -2.0F, 4, 12, 4, 0.0F);
-            this.bipedRightArm.setRotationPoint(-5.0F, 2.0F, 0.0F);
-            this.bipedRightArmWear = this.addWear(this.bipedRightArm, 40, 32, -3.0F, -2.0F, -2.0F, 4);
-            this.bipedLeftArm = new ModelRenderer(this, 32, 48);
-            this.bipedLeftArm.addBox(-1.0F, -2.0F, -2.0F, 4, 12, 4, 0.0F);
-            this.bipedLeftArm.setRotationPoint(5.0F, 2.0F, 0.0F);
-            this.bipedLeftArmWear = this.addWear(this.bipedLeftArm, 48, 48, -1.0F, -2.0F, -2.0F, 4);
-            this.bipedRightLeg = new ModelRenderer(this, 0, 16);
-            this.bipedRightLeg.addBox(-2.0F, 0.0F, -2.0F, 4, 12, 4, 0.0F);
-            this.bipedRightLeg.setRotationPoint(-2.0F, 12.0F, 0.0F);
-            this.bipedRightLegWear = this.addWear(this.bipedRightLeg, 0, 32, -2.0F, 0.0F, -2.0F, 4);
-            this.bipedLeftLeg = new ModelRenderer(this, 16, 48);
-            this.bipedLeftLeg.addBox(-2.0F, 0.0F, -2.0F, 4, 12, 4, 0.0F);
-            this.bipedLeftLeg.setRotationPoint(2.0F, 12.0F, 0.0F);
-            this.bipedLeftLegWear = this.addWear(this.bipedLeftLeg, 0, 48, -2.0F, 0.0F, -2.0F, 4);
-        }
-
-        /** Adds an outer-layer box, a quarter texel larger all round, as a child of a part. */
-        private ModelRenderer addWear(ModelRenderer parent, int u, int v, float x, float y, float z, int width)
-        {
-            ModelRenderer var8 = new ModelRenderer(this, u, v);
-            var8.addBox(x, y, z, width, 12, 4, 0.25F);
-            parent.addChild(var8);
-            return var8;
-        }
-
-        /**
-         * Sets the models various rotation angles then renders the model.
-         */
-        public void render(Entity par1Entity, float par2, float par3, float par4, float par5, float par6, float par7)
-        {
-            if (this.poseSource != null)
-            {
-                this.heldItemLeft = this.poseSource.heldItemLeft;
-                this.heldItemRight = this.poseSource.heldItemRight;
-                this.isSneak = this.poseSource.isSneak;
-                this.aimedBow = this.poseSource.aimedBow;
-            }
-
-            super.render(par1Entity, par2, par3, par4, par5, par6, par7);
-        }
-    }
-
-    /**
      * The renderer of the player's own entity: vanilla, except that while a 64x64 skin is worn the body
-     * and the first-person hand are drawn with Model64. Registered by mod_Kirmod.addRenderer() for
+     * and the first-person hand are drawn with KirSkinModel. Registered by mod_Kirmod.addRenderer() for
      * EntityClientPlayerMP only, so other players keep the vanilla renderer.
      */
     public static class PlayerRenderer extends KirRenderPlayerBase
     {
         private final ModelBase vanillaModel;
-        private final Model64 wideModel;
+        private final KirSkinModel wideModel;
 
         public PlayerRenderer()
         {
             this.vanillaModel = this.mainModel;
-            this.wideModel = new Model64((ModelBiped)this.mainModel);
+            this.wideModel = new KirSkinModel((ModelBiped)this.mainModel);
         }
 
         private static boolean useWideModel(Entity entity)
@@ -749,7 +674,7 @@ public class KirSkins
 
             this.wideModel.onGround = 0.0F;
             KirCompat.setRotationAngles(this.wideModel, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, player);
-            this.wideModel.bipedRightArm.render(0.0625F);
+            this.wideModel.renderRightArm(0.0625F);
         }
     }
 

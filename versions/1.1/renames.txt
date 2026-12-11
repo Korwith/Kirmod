@@ -1,0 +1,5 @@
+# Vanilla classes Kirmod's shared sources name otherwise (see ci/layout.py).
+# Before 1.3 Vec3 is Vec3D.
+Vec3 Vec3D
+# GuiTextField has 1.3's API only from 1.3 (1.2.5 under searge names): Kirmod's screens use KirTextField instead.
+GuiTextField KirTextField

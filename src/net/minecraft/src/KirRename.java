@@ -40,12 +40,12 @@ public class KirRename
     /** The /rename name of a stack, or null. */
     public static String getCustomName(ItemStack stack)
     {
-        if (stack == null || stack.stackTagCompound == null || !stack.stackTagCompound.hasKey(TAG))
+        if (stack == null || KirCompat.stackTag(stack) == null || !KirCompat.stackTag(stack).hasKey(TAG))
         {
             return null;
         }
 
-        String var1 = stack.stackTagCompound.getString(TAG);
+        String var1 = KirCompat.stackTag(stack).getString(TAG);
         return var1.length() > 0 ? var1 : null;
     }
 
@@ -100,6 +100,11 @@ public class KirRename
     {
         Minecraft var2 = ModLoader.getMinecraftInstance();
 
+        if (!KirCompat.HAS_ITEM_NBT)
+        {
+            throw new ClientCommandException("Items can't carry a name in Minecraft " + KirEdition.MC_VERSION + " (item data came with 1.0).");
+        }
+
         if (var2.thePlayer == null || !KirInteraction.isOnIntegratedServer(var2))
         {
             throw new ClientCommandException("Renaming only works in singleplayer or on a LAN world you host.");
@@ -128,24 +133,21 @@ public class KirRename
                         return "\u00a77That item has its normal name.";
                     }
 
-                    var2.stackTagCompound.setString(TAG, "");
+                    KirCompat.stackTag(var2).setString(TAG, "");
                 }
                 else
                 {
-                    if (var2.stackTagCompound == null)
+                    if (KirCompat.stackTag(var2) == null)
                     {
-                        var2.setTagCompound(new NBTTagCompound());
+                        KirCompat.setStackTag(var2, new NBTTagCompound());
                     }
 
-                    var2.stackTagCompound.setString(TAG, name);
+                    KirCompat.stackTag(var2).setString(TAG, name);
                 }
 
                 player.inventory.inventoryChanged = true;
 
-                if (player instanceof EntityPlayerMP)
-                {
-                    KirCompat.sendSlot((EntityPlayerMP)player, 0, 36 + player.inventory.currentItem, var2);
-                }
+                KirCompat.sendHeldSlot(player, var2);
 
                 return name == null ? "\u00a7eItem name cleared." : "\u00a7aItem renamed to: \u00a7r" + name;
             }

@@ -12,7 +12,8 @@ build, on every push, carries the version's OptiFine.
 
 The build picked is the newest *standard* one: OptiFine_<mc>_HD_<letter><number>. Ultra (HD_U) is left out
 because its multi-core chunk loading fights Kirmod's Multi-Core Chunks, Light (L) because it lacks most of the
-video settings. 1.4.7 takes 1.4.6's builds: Mojang kept 1.4.6's obfuscation in 1.4.7, so they are the same
+video settings. The multi-threaded (HD_MT), Smooth (HD_S) and anti-aliasing (HD_AA) builds of the
+years before 1.3 are left out too. 1.4.7 takes 1.4.6's builds: Mojang kept 1.4.6's obfuscation in 1.4.7, so they are the same
 classes (OptiArchive has no 1.4.7 folder).
 """
 import argparse
@@ -32,10 +33,18 @@ CACHE = os.path.join(ROOT, 'build', 'cache', 'optifine')
 REPO = 'Korwith/OptiArchive'
 
 # Minecraft versions whose OptiFine is filed under another version in OptiArchive.
-ARCHIVE_FOLDER = {'1.4.7': '1.4.6'}
+ARCHIVE_FOLDER = {'1.4.7': '1.4.6', '1.0': '1.0.0'}
 
-# A standard HD build: no _U_ (Ultra) or _L_ (Light).
-STANDARD = re.compile(r'^OptiFine_(?P<mc>[\d.]+)_HD_(?P<letter>[A-Z])(?P<num>\d+)\.(?:zip|jar)$')
+# A standard HD build: no _U_ (Ultra), _L (Light), _MT_ (the multi-threaded builds before 1.3, which clash with
+# Multi-Core Chunks as Ultra does), _S_ (Smooth) or _AA_ (anti-aliasing). Beta builds are named
+# beta_OptiFine_1.7.3_HD_G.zip (Minecraft b1.7.3), and older builds may have a letter without a number (HD_G).
+STANDARD = re.compile(r'^(?P<beta>beta_)?OptiFine_(?P<mc>[\d.]+)_HD_(?P<letter>[A-Z])(?P<num>\d*)\.(?:zip|jar)$')
+
+
+def version_key(version):
+    """Sorts Minecraft versions: b1.7.3 before 1.0, then releases by number."""
+    beta = version.startswith('b')
+    return (0 if beta else 1, [int(x) for x in re.findall(r'\d+', version)])
 
 # Entries of the OptiFine archive that never go into Kirmod's zip: the jar's manifest, and (1.6 on) its
 # installer and launchwrapper tweaker, which only matter to a standalone OptiFine jar.
@@ -175,8 +184,9 @@ def newest_standard(files, version):
     best = None
     for path in files:
         m = STANDARD.match(os.path.basename(path))
-        if m and m.group('mc') == want:
-            key = (m.group('letter'), int(m.group('num')))
+        if m and ('b' if m.group('beta') else '') + m.group('mc') == want:
+            # D < D2 < D3: a letter alone is the first build of that letter
+            key = (m.group('letter'), int(m.group('num') or 1))
             if best is None or key > best[0]:
                 best = (key, path)
     return best and best[1]
@@ -184,7 +194,7 @@ def newest_standard(files, version):
 
 def versions():
     return sorted((v for v in os.listdir(VERSIONS) if os.path.isfile(os.path.join(VERSIONS, v, 'omnimcp.json'))),
-                  key=lambda v: [int(x) for x in v.split('.')])
+                  key=version_key)
 
 
 def main():

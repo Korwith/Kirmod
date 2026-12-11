@@ -42,7 +42,7 @@ public class KirModuleBetaLighting extends KirModule
     /** Lightmap coordinates that Beta's lightmap maps to full brightness (sky 15, block 15). */
     static final int FULL_BRIGHTNESS = 15 << 20 | 15 << 4;
 
-    private static final Field fieldLightmapTexture = KirUtil.findField(EntityRenderer.class, "lightmapTexture");
+    private static final Field fieldLightmapTexture = KirCompat.lightmapTextureField();
 
     /** Brightness of each light level in the current dimension, by Beta's formula. */
     private final float[] table = new float[16];
@@ -114,22 +114,22 @@ public class KirModuleBetaLighting extends KirModule
     public void update(Minecraft mc)
     {
         boolean var2 = this.wantsWorldRenderers();
-        WorldClient var3 = mc.theWorld;
+        World var3 = mc.theWorld;
 
         if (var2)
         {
             KirRenderGlobal.install(mc);
         }
 
-        boolean var4 = var2 && var3 != null && mc.renderGlobal instanceof KirRenderGlobal && KirCompat.dimension(var3.provider) != 1 && !isFullbright();
+        boolean var4 = var2 && var3 != null && mc.renderGlobal instanceof KirRenderGlobal && KirCompat.dimension(KirCompat.provider(var3)) != 1 && !isFullbright();
         int var5 = this.skyDarkness;
 
         if (var4)
         {
-            if (this.tableProvider != var3.provider)
+            if (this.tableProvider != KirCompat.provider(var3))
             {
-                this.tableProvider = var3.provider;
-                generateTable(this.table, var3.provider.isHellWorld ? 0.1F : 0.05F);
+                this.tableProvider = KirCompat.provider(var3);
+                generateTable(this.table, KirCompat.provider(var3).isHellWorld ? 0.1F : 0.05F);
             }
 
             this.skyDarkness = var3.calculateSkylightSubtracted(1.0F);

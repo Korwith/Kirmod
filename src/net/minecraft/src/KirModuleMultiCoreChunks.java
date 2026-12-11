@@ -35,7 +35,7 @@ public class KirModuleMultiCoreChunks extends KirModule
 
     public boolean isAvailable()
     {
-        return !this.installFailed && KirChunkBuilder.isAvailable();
+        return !KirCompat.SHARED_VEC3_POOL && !this.installFailed && KirChunkBuilder.isAvailable();
     }
 
     /** Threads "Auto" means on this computer. */
@@ -59,6 +59,14 @@ public class KirModuleMultiCoreChunks extends KirModule
 
     public String[] getTooltip()
     {
+        if (KirCompat.SHARED_VEC3_POOL)
+        {
+            return new String[] {
+                "Builds chunks (turning blocks into what the graphics card draws) on extra CPU threads.",
+                "\u00a7eMinecraft " + KirEdition.MC_VERSION + " keeps its vectors in one pool that every thread shares (Vec3D; one per thread from 1.3), and water and lava need them to be built, so chunks can't be built on other threads safely: this is off."
+            };
+        }
+
         return new String[] {
             "Builds chunks (turning blocks into what the graphics card draws) on extra CPU threads. The game and OptiFine build them one at a time on the thread that also draws the frames.",
             describeValue("Off", "vanilla, chunks are built on the render thread, a few per frame."),
@@ -70,7 +78,7 @@ public class KirModuleMultiCoreChunks extends KirModule
 
     public void install()
     {
-        if (KirTessellator.isInstanceFinal() && KirTessellator.isAvailable())
+        if (!KirCompat.SHARED_VEC3_POOL && KirTessellator.isInstanceFinal() && KirTessellator.isAvailable())
         {
             KirTessellator.installProxy();
         }

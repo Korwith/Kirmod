@@ -10,7 +10,8 @@ Kirmod's sources are shared by every version. The build folder gets:
   as layers/atlas-textures/ for the versions before 1.5), then versions/<version>/: the src/ of each laid
   over the last. A file replaces the one of the same path before it, or adds one (each version has its
   own KirCompat and its own copies of the vanilla subclasses that differ). Paths in
-  versions/<version>/remove.txt are left out.
+  versions/<version>/remove.txt are left out, and the vanilla classes named in versions/<version>/renames.txt
+  are renamed in every source ("Vec3 Vec3D": before 1.3 the class is Vec3D).
 - src/net/minecraft/src/KirNames.java, generated: the Minecraft version, and the obfuscated name of every
   vanilla field and method Kirmod looks up by reflection (KirUtil.findField(RenderGlobal.class,
   "worldRenderers") and the like), from versions/<version>/mappings.tsv.gz. A name that the version
@@ -63,7 +64,9 @@ def fail(msg):
 
 
 def versions():
-    return sorted(v for v in os.listdir(VERSIONS) if os.path.isfile(os.path.join(VERSIONS, v, 'omnimcp.json')))
+    """The versions, oldest first (b1.7.3 before 1.0; see optifine.version_key)."""
+    return sorted((v for v in os.listdir(VERSIONS) if os.path.isfile(os.path.join(VERSIONS, v, 'omnimcp.json'))),
+                  key=optifine.version_key)
 
 
 def overlay(src, dest):
@@ -185,6 +188,36 @@ def export_textures(version, out):
 IMPORT = re.compile(r'^import\s+(net\.minecraft\.[\w.]+)\.(\w+)\s*;[ \t]*\n', re.M)
 PACKAGE_LINE = re.compile(r'^package\s+[\w.]+\s*;[ \t]*\n', re.M)
 CODE_NOISE = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
+
+
+def rename_types(version, src):
+    """
+    Renames vanilla classes in every source as versions/<version>/renames.txt says, one "<name> <new name>" a line:
+    shared code names a class as most versions call it (Vec3), and a version that calls it otherwise (Vec3D before
+    1.3) lists it here. Whole words only, so Vec3Pool or vec3() are left alone.
+    """
+    pairs = [line.split() for line in read_list(os.path.join(VERSIONS, version, 'renames.txt'))]
+    for pair in pairs:
+        if len(pair) != 2:
+            fail('versions/%s/renames.txt: "%s" is not "<name> <new name>"' % (version, ' '.join(pair)))
+    if not pairs:
+        return 0
+    pattern = re.compile(r'\b(%s)\b' % '|'.join(re.escape(a) for a, _ in pairs))
+    table = dict(pairs)
+    changed = 0
+    for base, _, files in os.walk(src):
+        for name in files:
+            if not name.endswith('.java'):
+                continue
+            path = os.path.join(base, name)
+            with open(path, encoding='utf-8') as fh:
+                text = fh.read()
+            new = pattern.sub(lambda m: table[m.group(1)], text)
+            if new != text:
+                with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+                    fh.write(new)
+                changed += 1
+    return changed
 
 
 def fix_imports(version, src):
@@ -374,6 +407,7 @@ def main():
         cfg['exclude'] = list(cfg.get('exclude') or []) + LITE_EXCLUDE
         cfg['filename'] = cfg.get('filename', '{name}-{version}.zip').replace('{name}', '{name}-Lite')
 
+    rename_types(args.version, os.path.join(out, 'src'))
     fix_imports(args.version, os.path.join(out, 'src'))
     nf, nm = make_names(args.version, os.path.join(out, 'src'), args.lenient_names)
     add_tree_items(args.version, out)

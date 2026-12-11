@@ -23,6 +23,12 @@ public class KirModuleEndWeather extends KirModule
         return CATEGORY_END;
     }
 
+    /** Only a switch End Overworld Sky reads: there when it is. */
+    public boolean isAvailable()
+    {
+        return mod_Kirmod.END_SKY.isAvailable();
+    }
+
     public String[] getTooltip()
     {
         return new String[] {

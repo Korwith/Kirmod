@@ -1,16 +1,17 @@
 # Kirmod
-Performance enhancement and improvement mod for Minecraft 1.3.2, 1.4.7, 1.5.2 (ModLoader), 1.6.4 and 1.7.10.
+Performance enhancement and improvement mod for Minecraft Beta 1.7.3, 1.0, 1.1, 1.2.5, 1.3.2, 1.4.7, 1.5.2
+(ModLoader), 1.6.4 and 1.7.10.
 
 ## Installing
 
-- **1.3.2, 1.4.7, 1.5.2**: install Risugami's ModLoader for that version, and put `mod_Kirmod-<version>-mc<minecraft>.zip`
-  in `.minecraft/mods/`.
+- **Beta 1.7.3, 1.0, 1.1, 1.2.5, 1.3.2, 1.4.7, 1.5.2**: install Risugami's ModLoader for that version, and put
+  `mod_Kirmod-<version>-mc<minecraft>.zip` in `.minecraft/mods/` (Beta 1.7.3's file is `...-mcb1.7.3.zip`).
 - **1.6.4, 1.7.10**: there is no ModLoader for these versions, so Kirmod brings a small one of its own: install the zip
   as a **jar mod** (MultiMC/Prism: *Edit instance > Version > Add to Minecraft.jar*; or copy its contents into
   `versions/<minecraft>/<minecraft>.jar` and delete `META-INF`). Kirmod's plugins (`mod_*` zips) then go in
   `.minecraft/mods/` as before.
 
-Every zip also carries OptiFine for its version (see OptiFine), which runs only from the game jar. On 1.3.2–1.5.2,
+Every zip also carries OptiFine for its version (see OptiFine), which runs only from the game jar. On Beta 1.7.3–1.5.2,
 to use it, install the zip into the game jar along with ModLoader (and delete `META-INF`) instead of in `mods/`; from
 `mods/` Kirmod works as before, without OptiFine. Remove any separate OptiFine you installed: the bundled one replaces it.
 
@@ -38,11 +39,14 @@ into `build/cache/optifine/` once (see OptiFine); `--no-optifine` builds without
 | `layers/atlas-textures/` | Code more than one version shares: the block texture modules of the versions before 1.5 (terrain.png tiles drawn by `TextureFX` animations). Listed in `versions/1.3.2/layers.txt` and `versions/1.4.7/layers.txt`. |
 | `layers/texture-packs/` | The Texture Packs screen of 1.5.2 and later (`GuiKirmodTexturePacks`, `KirPackFiles`) and `KirLegacyPack`, which serves the bundled 1.4 packs in those versions' layout (see Texture packs from 1.5). Listed in the `layers.txt` of 1.5.2, 1.6.4 and 1.7.10; each has its own `KirTexturePacks`. |
 | `versions/<minecraft>/src/` | That version's own files: `KirCompat`, small `Kir*Base` classes, and its copies of the classes that differ too much to share (the Integrated Server Off classes, `KirPlayerManager`, the texture pack screen; for 1.5.2 the Icon-based block texture modules and `KirIconOverride`). |
+| `layers/pre-integrated-server/` | What the versions before 1.3 (Beta 1.7.3, 1.0, 1.1, 1.2.5) share: no integrated server, so singleplayer runs on the client. Kirmod's frame hook is an `EntityRendererProxy` subclass and its world tick hook a `KirTileEntityList` (there is no profiler instance to hook), `KirInteraction`'s player controllers subclass each of `PlayerControllerSP`/`Creative`/`MP`, backups save on the client thread and hold the File IO thread during the copy, `KirTextField` stands in for `GuiTextField` (`renames.txt`), and the modules for what these versions lack say so (Integrated Server, OptiFine Render Fix, Rubies, End Overworld Sky, Multi-Core Chunks). |
+| `layers/pre-1.2/` | What Beta 1.7.3, 1.0 and 1.1 share on top of that: text trimming and wrapping (`KirFont`), the old chat screen (`KirCommandChat`), `WorldRenderer`'s and `RenderGlobal`'s older names. |
 | `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in `versions/1.6.4/layers.txt` and `versions/1.7.10/layers.txt`; each of them has its own `BaseMod` and `ModLoaderCompat`. |
 | `versions/<minecraft>/omnimcp.json` | MCP pack, ModLoader (`ModLoader-<minecraft>.zip` next to it for 1.4.7 and 1.5.2), patches. |
 | `versions/<minecraft>/optifine.json` | The OptiFine build bundled in that version's zip: its file in [OptiArchive](https://github.com/Korwith/OptiArchive), the archive commit it is read from, and its sha256 (`ci/optifine.py --update` picks them). |
 | `versions/<minecraft>/mappings.tsv.gz` | The version's MCP names and their obfuscated names, from `ci/extract_mappings.py`. |
 | `versions/<minecraft>/invtweaks-tree.txt` | Items added in that version, added to Inventory Tweaks' default tree. |
+| `versions/<minecraft>/renames.txt` | Before 1.3: vanilla classes the shared sources name otherwise (`Vec3 Vec3D`; `GuiTextField KirTextField`), renamed in every laid-out source. |
 | `versions/<minecraft>/textures.txt`, `remove.txt` | 1.5.2 and later: images exported as block icons (`textures/blocks/kirmod_*.png`; under `assets/minecraft/` from 1.6, with a `root` line), and paths left out. |
 | `versions/<minecraft>/resources/kirmod/texturepacks/legacy.txt` | 1.5.2 and later: where that version finds each image of a 1.4 texture pack, from `ci/make_legacy_pack_map.py`. |
 
@@ -73,12 +77,29 @@ path), and generates `KirNames.java`. Kirmod's sources are written as if every v
   the MCP name only, as a string literal. The layout looks each one up in the version's mappings and writes
   the obfuscated name into `KirNames`; a name the version doesn't have fails the layout (and so CI) instead
   of quietly switching the feature off in game. `KirUtil.replaceBlock`/`replaceItem` need no name at all.
-- `KirEdition.MC_VERSION` is the version being built; `KirEdition.TEXTURE_PACKS` says whether it has Kirmod's
+- Mods extend `KirBaseMod`, not `BaseMod`, and call `registerKey`, `setInGameHook` and `setInGUIHook` through it:
+  ModLoader before 1.2 capitalizes every hook (`OnTickInGame`, `KeyboardEvent`...; Beta 1.7.3 also has `Version()`, no
+  `load()` and no partial ticks), and those versions' `KirBaseMod` passes them on to the hooks Kirmod implements.
+- A module for something a version doesn't have stays registered (its key stays in Kirmod.cfg) and is marked with
+  `unavailableBecause(reason)`: it shows as unavailable with that reason and never runs (`KirCompat.HAS_END`,
+  `HAS_TITLE_PANORAMA`, `HAS_ITEM_NBT`, `SHARED_VEC3_POOL` say what a version has).
+- `KirEdition.MC_VERSION` is the version being built, as players know it ("Beta 1.7.3"; `MC_ID` is "b1.7.3"); `KirEdition.TEXTURE_PACKS` says whether it has Kirmod's
   Texture Packs screen and bundled packs (every version but Lite).
 - `ci/layout.py --lenient-names` only warns about reflected names a version lacks, for porting to a new version.
 
 ### The Minecraft versions
 
+- **Beta 1.7.3, 1.0, 1.1, 1.2.5** (MCP 4.3, 5.0, 5.6 and 6.2, decompiled with JAD through wine; mappings from their
+  CSVs, `ci/extract_mappings.py`) come before the integrated server: a singleplayer world is the client's own, ticked
+  on its thread, so Integrated Server Off and OptiFine Render Fix have nothing to do. Multi-Core Chunks is unavailable:
+  `Vec3D` has one static pool every thread shares, and water and lava take their flow vectors from it while a chunk
+  is built. End Overworld Sky (and End Weather) is unavailable, since singleplayer's End is the saved world itself.
+  No emeralds (Rubies) or ender chests before 1.3. Beta 1.7.3 also has no End (End Stone texture and End soundtrack
+  are off), no title panorama (Panorama Screenshots), no item data (`/rename`), no creative mode, and is itself the
+  lighting Beta Lighting brings back and has plain-block chests, so those two are off; its 64x64 skins are drawn on
+  Beta's model (no outer layer). Everything else works: the settings screen, the OptiFine tab, Inventory and Click
+  Tweaks, block textures, Tile Suppressor and Sign Ticking, Efficient Furnaces, Backups, the music player, skins,
+  capes and texture packs, CommandLib.
 - **1.3.2**: MCP 7.2 with Risugami's ModLoader (downloaded from archive.org, checked by sha256).
 - **1.4.7**: MCP 7.26a and ModLoader 1.4.7. Adds what 1.4 changed: click modes, anvil and beacon screens and
   items for Inventory Tweaks, command blocks and beacons that Tile Suppressor never freezes, beacon beams kept
@@ -168,10 +189,15 @@ Every build carries OptiFine for its Minecraft version, and Kirmod's settings ha
 
 **Which OptiFine.** The newest *standard* HD build each version has in
 [Korwith/OptiArchive](https://github.com/Korwith/OptiArchive): never Ultra (`HD_U`), whose multi-core chunk loading
-fights Kirmod's Multi-Core Chunks, nor Light (`L`), which lacks most of the video settings.
+fights Kirmod's Multi-Core Chunks, nor the multi-threaded (`HD_MT`), Smooth (`HD_S`) or anti-aliasing (`HD_AA`) builds
+of the years before 1.3, nor Light (`L`), which lacks most of the video settings.
 
 | Minecraft | OptiFine |
 |---|---|
+| Beta 1.7.3 | beta_OptiFine_1.7.3_HD_G |
+| 1.0 | OptiFine_1.0.0_HD_D3 |
+| 1.1 | OptiFine_1.1_HD_D6 |
+| 1.2.5 | OptiFine_1.2.5_HD_C6 |
 | 1.3.2 | OptiFine_1.3.2_HD_B4 |
 | 1.4.7 | OptiFine_1.4.6_HD_D5 (1.4.7 kept 1.4.6's obfuscation, so 1.4.6's builds are 1.4.7's) |
 | 1.5.2 | OptiFine_1.5.2_HD_D5 |
@@ -187,16 +213,17 @@ a newer standard build than the pinned one; `python3 ci/optifine.py --update [mi
 
 **The OptiFine tab** (`KirOptifine`) lists what OptiFine adds to Video Settings, as rows like Kirmod's own: first the
 **OptiFine Patches** dropdown (Kirmod's Multi-Core Chunks and OptiFine Render Fix; closed until opened, then as it was
-left), then a group per page of OptiFine's: the options it adds to Video Settings itself, then Details, Quality,
-Animations, Performance and Other. Each row is OptiFine's own option: its text and value, its slider or the click that
+left), then a group per page of OptiFine's: the options it adds to Video Settings itself, then Details, World (Beta 1.7.3 to
+1.1), Quality, Animations, Performance and Other, as the version's OptiFine has them. Each row is OptiFine's own option: its text and value, its slider or the click that
 moves it to its next value (forwards only, as on OptiFine's screens), and OptiFine's own tooltip. They are read and
-set through `GameSettings` as OptiFine's screens do and saved to `optionsof.txt` by the game, so a change shows in
+set through `GameSettings` as OptiFine's screens do and saved by the game (`optionsof.txt`; before OptiFine 1.2.5,
+`options.txt`), so a change shows in
 both places; Reset to Defaults and Kirmod.cfg leave them alone. The search box finds them too.
 
 No OptiFine name is in Kirmod's code: each page is OptiFine's screen class (`GuiDetailSettingsOF`...), whose options
 are the static array of options it lays out, and OptiFine's options are the ones it appends to the game's options
 enum, from `FOG_FANCY` on, in every version (`KirCompat.optionsClass()` and the calls next to it, per version). From
-`mods/` on 1.3.2–1.5.2 the game's classes win and OptiFine doesn't run; the tab then says so and how to install it.
+`mods/` on Beta 1.7.3–1.5.2 the game's classes win and OptiFine doesn't run; the tab then says so and how to install it.
 
 ## Inventory Tweaks and Click Tweaks (1.39)
 

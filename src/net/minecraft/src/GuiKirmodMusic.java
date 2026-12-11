@@ -153,11 +153,11 @@ public class GuiKirmodMusic extends GuiScreen
         for (int var7 = 0; var7 < var3.size(); ++var7)
         {
             KirMusic.Soundtrack var8 = (KirMusic.Soundtrack)var3.get(var7);
-            List var9 = this.mc.fontRenderer.listFormattedStringToWidth(var8.name, TILE_W - 4);
+            List var9 = KirCompat.wrapToWidth(this.mc.fontRenderer, var8.name, TILE_W - 4);
 
             if (var9.size() > 2)
             {
-                String var10 = this.mc.fontRenderer.trimStringToWidth((String)var9.get(1), TILE_W - 4 - this.mc.fontRenderer.getStringWidth(".."));
+                String var10 = KirCompat.trimToWidth(this.mc.fontRenderer, (String)var9.get(1), TILE_W - 4 - this.mc.fontRenderer.getStringWidth(".."));
                 var9 = new ArrayList(var9.subList(0, 1));
                 var9.add(var10 + "..");
             }
@@ -248,7 +248,7 @@ public class GuiKirmodMusic extends GuiScreen
 
         for (int var31 = 0; var31 < var23.size(); ++var31)
         {
-            List var32 = this.mc.fontRenderer.listFormattedStringToWidth((String)var23.get(var31), var1 - 16);
+            List var32 = KirCompat.wrapToWidth(this.mc.fontRenderer, (String)var23.get(var31), var1 - 16);
 
             for (int var33 = 0; var33 < var32.size(); ++var33)
             {
@@ -280,7 +280,7 @@ public class GuiKirmodMusic extends GuiScreen
 
     private int addHeader(String title, String hint, int y)
     {
-        List var4 = hint == null ? null : this.mc.fontRenderer.listFormattedStringToWidth(hint, this.innerWidth() - 16);
+        List var4 = hint == null ? null : KirCompat.wrapToWidth(this.mc.fontRenderer, hint, this.innerWidth() - 16);
         this.items.add(new Row(Row.HEADER, 8, y, this.innerWidth() - 16, 14, title, (Object)null, var4));
         return y + 16 + (var4 == null ? 0 : var4.size() * 10 + 2);
     }
@@ -374,7 +374,7 @@ public class GuiKirmodMusic extends GuiScreen
             return;
         }
 
-        boolean var5 = button == 1 || isShiftKeyDown();
+        boolean var5 = button == 1 || KirUtil.shiftDown();
 
         if (var4.type == Row.TILE && button == 0)
         {
@@ -662,20 +662,26 @@ public class GuiKirmodMusic extends GuiScreen
 
             for (int var5 = 0; var5 < var3.credits.size(); ++var5)
             {
-                var2.addAll(this.mc.fontRenderer.listFormattedStringToWidth("§7" + var3.credits.get(var5), 220));
+                var2.addAll(KirCompat.wrapToWidth(this.mc.fontRenderer, "§7" + var3.credits.get(var5), 220));
             }
         }
         else if (item.type == Row.OPTION)
         {
             KirModule var6 = (KirModule)item.target;
-            var2.add("§e" + var6.getTitle());
+            var2.add("§e" + var6.getTitle() + (var6.getMissingReason() != null ? " §c(unavailable)" : ""));
+
+            if (var6.getMissingReason() != null)
+            {
+                var2.add("§e" + var6.getMissingReason());
+            }
+
             String[] var7 = var6.getTooltip();
 
             if (var7 != null)
             {
                 for (int var8 = 0; var8 < var7.length; ++var8)
                 {
-                    var2.addAll(this.mc.fontRenderer.listFormattedStringToWidth(var7[var8], 220));
+                    var2.addAll(KirCompat.wrapToWidth(this.mc.fontRenderer, var7[var8], 220));
                 }
             }
 
@@ -692,7 +698,7 @@ public class GuiKirmodMusic extends GuiScreen
 
             if (var9.source != null)
             {
-                var2.addAll(this.mc.fontRenderer.listFormattedStringToWidth("§8" + var9.source.getName(), 220));
+                var2.addAll(KirCompat.wrapToWidth(this.mc.fontRenderer, "§8" + var9.source.getName(), 220));
             }
             else if (var9.vanillaFile != null && !var9.vanillaFile.equals(var9.title))
             {
@@ -904,7 +910,7 @@ public class GuiKirmodMusic extends GuiScreen
         }
 
         int var9 = this.mc.fontRenderer.getStringWidth(var7);
-        String var10 = this.mc.fontRenderer.trimStringToWidth(module.getTitle(), w - var9 - 14);
+        String var10 = KirCompat.trimToWidth(this.mc.fontRenderer, module.getTitle(), w - var9 - 14);
         this.mc.fontRenderer.drawStringWithShadow(var10, x + 4, y + (OPTION_H - 8) / 2, var6 ? 0x808080 : 0xFFFFFF);
         this.mc.fontRenderer.drawStringWithShadow(var7, x + w - var9 - 4, y + (OPTION_H - 8) / 2, var8);
     }
@@ -928,7 +934,7 @@ public class GuiKirmodMusic extends GuiScreen
         int var14 = playing ? COLOR_GOLD : (var8 ? 0xE0E0E0 : 0x707070);
         String var15 = (playing ? (KirMusic.isPaused() ? "|| " : "> ") : "") + track.title;
         int var16 = w - var13 - 8;
-        String var17 = this.mc.fontRenderer.trimStringToWidth(var15, var16);
+        String var17 = KirCompat.trimToWidth(this.mc.fontRenderer, var15, var16);
         this.mc.fontRenderer.drawString(var17, x + 2, y + 2, var14);
 
         if (showAlbum)
@@ -938,7 +944,7 @@ public class GuiKirmodMusic extends GuiScreen
 
             if (var19 > 30)
             {
-                this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(track.soundtrack.name, var19), var18, y + 2, 0x606060);
+                this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, track.soundtrack.name, var19), var18, y + 2, 0x606060);
             }
         }
 
@@ -965,7 +971,7 @@ public class GuiKirmodMusic extends GuiScreen
 
         if (track != null)
         {
-            List var8 = this.mc.fontRenderer.listFormattedStringToWidth(track.title, var3 - 8);
+            List var8 = KirCompat.wrapToWidth(this.mc.fontRenderer, track.title, var3 - 8);
 
             for (int var9 = 0; var9 < Math.min(2, var8.size()); ++var9)
             {
@@ -1014,7 +1020,7 @@ public class GuiKirmodMusic extends GuiScreen
                 var18 = var16 >= 0L ? "Next song in " + formatTime(var16) : "";
             }
 
-            List var19 = this.mc.fontRenderer.listFormattedStringToWidth(var18, var3 - 8);
+            List var19 = KirCompat.wrapToWidth(this.mc.fontRenderer, var18, var3 - 8);
 
             for (int var20 = 0; var20 < var19.size(); ++var20)
             {
@@ -1039,7 +1045,7 @@ public class GuiKirmodMusic extends GuiScreen
 
         if (var22 != null && var5 + 9 <= var6)
         {
-            List var23 = this.mc.fontRenderer.listFormattedStringToWidth(var22, var3 - 8);
+            List var23 = KirCompat.wrapToWidth(this.mc.fontRenderer, var22, var3 - 8);
 
             for (int var24 = 0; var24 < var23.size() && var5 + 9 <= var6; ++var24)
             {
@@ -1059,8 +1065,8 @@ public class GuiKirmodMusic extends GuiScreen
 
     private String trim(String text, int width)
     {
-        String var3 = this.mc.fontRenderer.trimStringToWidth(text, width);
-        return var3.equals(text) ? text : this.mc.fontRenderer.trimStringToWidth(text, width - this.mc.fontRenderer.getStringWidth("..")) + "..";
+        String var3 = KirCompat.trimToWidth(this.mc.fontRenderer, text, width);
+        return var3.equals(text) ? text : KirCompat.trimToWidth(this.mc.fontRenderer, text, width - this.mc.fontRenderer.getStringWidth("..")) + "..";
     }
 
     private void drawTexturedRect(int x, int y, int w, int h, double u0, double v0, double u1, double v1)
