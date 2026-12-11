@@ -53,7 +53,7 @@ public class KirChunkCache extends KirChunkCacheBase
         this.biomeBaseX = var14 - BIOME_RADIUS;
         this.biomeBaseZ = var15 - BIOME_RADIUS;
 
-        if (this.extendedLevelsInChunkCache())
+        if (KirCompat.isEmptyCache(this))
         {
             // Nothing but air: nothing will be built, so nothing is copied.
             return;

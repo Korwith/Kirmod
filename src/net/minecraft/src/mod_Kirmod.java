@@ -80,7 +80,7 @@ import net.minecraft.client.Minecraft;
  *
  * Kirmod does not replace any base class, so it runs next to Forge and other jar mods.
  */
-public class mod_Kirmod extends BaseMod
+public class mod_Kirmod extends KirBaseMod
 {
     public static final String CONFIG_FILE_NAME = "Kirmod.cfg";
 
@@ -105,7 +105,7 @@ public class mod_Kirmod extends BaseMod
     public static final KirModuleTexture BRICKS_TEXTURE = KirModuleTexture.bricks();
     public static final KirModuleTexture MOB_SPAWNER_TEXTURE = KirModuleTexture.mobSpawner();
     public static final KirModuleTexture WOOL_TEXTURE = KirModuleTexture.wool();
-    public static final KirModuleTexture END_STONE_TEXTURE = KirModuleTexture.endStone();
+    public static final KirModule END_STONE_TEXTURE = KirCompat.HAS_END ? KirModuleTexture.endStone() : KirModuleTexture.endStone().unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " has no End (it came with 1.0), so this is off.");
     public static final KirModuleTexture GRAVEL_TEXTURE = KirModuleTexture.gravel();
     public static final KirModuleTexture GLOWSTONE_TEXTURE = KirModuleTexture.glowstone();
     public static final KirModuleGrassColor GRASS_COLOR = new KirModuleGrassColor();
@@ -118,7 +118,7 @@ public class mod_Kirmod extends BaseMod
     public static final KirModuleIsometric ISOMETRIC = new KirModuleIsometric();
     public static final KirModuleIsometricDirection ISOMETRIC_DIRECTION = new KirModuleIsometricDirection();
     public static final KirModuleIsometricDistance ISOMETRIC_DISTANCE = new KirModuleIsometricDistance();
-    public static final KirModulePanorama PANORAMA = new KirModulePanorama();
+    public static final KirModule PANORAMA = KirCompat.HAS_TITLE_PANORAMA ? new KirModulePanorama() : new KirModulePanorama().unavailableBecause("Minecraft " + KirEdition.MC_VERSION + "'s title screen has no panorama (it came with 1.0), so these pictures have no use.");
     public static final KirModuleBackups AUTO_BACKUP = new KirModuleBackups();
     public static final KirModuleBackupLimit BACKUP_LIMIT = new KirModuleBackupLimit();
     public static final KirModuleBackupIndicator BACKUP_HUD = new KirModuleBackupIndicator();
@@ -133,7 +133,7 @@ public class mod_Kirmod extends BaseMod
     public static final KirModuleMusicOption MUSIC_0X10C = KirModuleMusicOption.x10c();
     public static final KirModuleMusicOption MUSIC_DISCS = KirModuleMusicOption.discs();
     public static final KirModuleMusicOption MUSIC_NETHER = KirModuleMusicOption.nether();
-    public static final KirModuleMusicOption MUSIC_END = KirModuleMusicOption.end();
+    public static final KirModule MUSIC_END = KirCompat.HAS_END ? KirModuleMusicOption.end() : KirModuleMusicOption.end().unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " has no End (it came with 1.0), so this is off.");
     public static final KirModuleRenderCrashGuard RENDER_CRASH_GUARD = new KirModuleRenderCrashGuard();
     public static final KirModuleIntegratedServer INTEGRATED_SERVER = new KirModuleIntegratedServer();
     public static final KirModuleOptifineRenderFix OPTIFINE_RENDER_FIX = new KirModuleOptifineRenderFix();
@@ -259,8 +259,8 @@ public class mod_Kirmod extends BaseMod
             KirCapes.load();
         }
 
-        ModLoader.setInGameHook(this, true, false);
-        ModLoader.setInGUIHook(this, true, false);
+        setInGameHook(this, true, false);
+        setInGUIHook(this, true, false);
 
         instance = this;
 
@@ -310,7 +310,7 @@ public class mod_Kirmod extends BaseMod
     /** Draws the player's own entity with KirSkins' renderer, which handles 64x64 skins. */
     public void addRenderer(Map renderers)
     {
-        renderers.put(EntityClientPlayerMP.class, new KirSkins.PlayerRenderer());
+        renderers.put(KirCompat.localPlayerClass(), new KirSkins.PlayerRenderer());
     }
 
     public boolean onTickInGame(float partialTicks, Minecraft mc)
@@ -427,7 +427,7 @@ public class mod_Kirmod extends BaseMod
         {
             KirModule var2 = (KirModule)var1.next();
 
-            if (var2.enabled)
+            if (var2.enabled && var2.getMissingReason() == null)
             {
                 var2.update(mc);
             }
@@ -577,7 +577,7 @@ public class mod_Kirmod extends BaseMod
      */
     private static void registerKeyWithModLoader(KeyBinding key)
     {
-        ModLoader.registerKey(instance, key, false);
+        registerKey(instance, key, false);
     }
 
     /** Reads the module's config entries, then installs it and registers its command if it is enabled. */
@@ -594,6 +594,12 @@ public class mod_Kirmod extends BaseMod
         if (!module.enabled)
         {
             KirUtil.log(module.getTitle() + " is switched off in " + CONFIG_FILE_NAME, (Throwable)null);
+            return;
+        }
+
+        // A module for something this Minecraft version doesn't have keeps its setting but never runs.
+        if (module.getMissingReason() != null)
+        {
             return;
         }
 

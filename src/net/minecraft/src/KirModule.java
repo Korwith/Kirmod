@@ -302,10 +302,29 @@ public abstract class KirModule
         return false;
     }
 
-    /** False if the module could not hook into the game (another mod got there first, say). */
+    /** Why the Minecraft version this build is for can't have the module (see unavailableBecause), or null. */
+    private String missingReason;
+
+    /**
+     * Marks the module unavailable in this Minecraft version (it changes something the version doesn't have): it keeps
+     * its key in Kirmod.cfg, shows as unavailable, and its tooltip ends with the reason. Returns the module.
+     */
+    public KirModule unavailableBecause(String reason)
+    {
+        this.missingReason = reason;
+        return this;
+    }
+
+    /** The reason given to unavailableBecause, or null. */
+    public String getMissingReason()
+    {
+        return this.missingReason;
+    }
+
+    /** False if the module could not hook into the game (another mod got there first, say), or the version lacks what it changes. */
     public boolean isAvailable()
     {
-        return true;
+        return this.missingReason == null;
     }
 
     /** The plugin this module belongs to (KirPlugin.KIRMOD for Kirmod's own). */

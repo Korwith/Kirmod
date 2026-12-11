@@ -149,14 +149,14 @@ public class KirModuleHeldItemName extends KirModule
         int var13 = var11.getScaledHeight();
         int var14 = 48;
 
-        if (mc.playerController.shouldDrawHUD() && (mc.thePlayer.getTotalArmorValue() > 0 || mc.thePlayer.isInsideOfMaterial(Material.water) || mc.thePlayer.getAir() < 300))
+        if (mc.playerController.shouldDrawHUD() && KirCompat.hasArmorOrAirRow(mc.thePlayer))
         {
             var14 += 10;
         }
 
         String var15 = getDisplayName(this.shown);
         FontRenderer var16 = mc.fontRenderer;
-        mc.entityRenderer.setupOverlayRendering();
+        KirCompat.setupOverlay(mc);
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);

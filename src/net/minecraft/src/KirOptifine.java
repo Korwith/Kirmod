@@ -14,8 +14,9 @@ import net.minecraft.client.Minecraft;
 /**
  * OptiFine's video settings in Kirmod's OptiFine tab (Kirmod 1.40). Every build bundles the version's OptiFine
  * (ci/optifine.py), and this lists what it adds to Video Settings: the options it puts on Video Settings itself, then
- * one group per page it adds there (Details, Quality, Animations, Performance, Other), each row OptiFine's own
- * option, read and set through GameSettings as OptiFine's screens do and saved to optionsof.txt by the game.
+ * one group per page it adds there (Details, World, Quality, Animations, Performance, Other: each version has some of
+ * them), each row OptiFine's own option, read and set through GameSettings as OptiFine's screens do and saved by the
+ * game (to optionsof.txt from OptiFine 1.2.5; before, into options.txt with vanilla's).
  *
  * Nothing here names OptiFine's code: each page is its screen class (GuiDetailSettingsOF..., in the default package
  * like the game's), and the options on it are the static array of options it lays out (OptiFine's Video Settings
@@ -32,14 +33,18 @@ public final class KirOptifine
     /** OptiFine's first option in every version; the ones before it are vanilla's. */
     private static final String FIRST_OPTION = "FOG_FANCY";
 
-    /** OptiFine's pages: the screen with the options (null: Video Settings itself), and the group's title. */
+    /**
+     * OptiFine's pages: the screen with the options (null: Video Settings itself), the group's title, and whether only
+     * some versions have it (World: Beta 1.7.3 to 1.1; Quality and Performance: from 1.1), so its absence isn't logged.
+     */
     private static final String[][] PAGES =
     {
         {null, "Video Settings"},
         {"GuiDetailSettingsOF", "Details"},
-        {"GuiQualitySettingsOF", "Quality"},
+        {"GuiWorldSettingsOF", "World", "optional"},
+        {"GuiQualitySettingsOF", "Quality", "optional"},
         {"GuiAnimationSettingsOF", "Animations"},
-        {"GuiPerformanceSettingsOF", "Performance"},
+        {"GuiPerformanceSettingsOF", "Performance", "optional"},
         {"GuiOtherSettingsOF", "Other"}
     };
 
@@ -126,6 +131,11 @@ public final class KirOptifine
 
             if (var5 == null)
             {
+                if (PAGES[var3].length > 2)
+                {
+                    continue;
+                }
+
                 KirUtil.log("OptiFine's " + PAGES[var3][1] + " page not found; its options are left out of the OptiFine tab", (Throwable)null);
                 continue;
             }
@@ -210,7 +220,7 @@ public final class KirOptifine
         }
     }
 
-    /** Saves the game's options (OptiFine's go into optionsof.txt) if a slider moved since the last save. */
+    /** Saves the game's options (OptiFine's go into optionsof.txt, or options.txt before 1.2.5) if a slider moved since the last save. */
     public static void saveIfChanged(Minecraft mc)
     {
         if (dirty)

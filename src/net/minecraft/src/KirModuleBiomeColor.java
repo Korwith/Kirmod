@@ -288,7 +288,7 @@ public abstract class KirModuleBiomeColor extends KirModule
             var10 = var10 + " §7#" + Integer.toHexString(0x1000000 | this.biomeColors[var9 - 1] & 0xFFFFFF).substring(1).toUpperCase();
         }
 
-        mc.fontRenderer.drawString(mc.fontRenderer.trimStringToWidth((var8 >= 0 ? "§e" : "§f") + var10, right - left - 2 * PREVIEW_PAD), left + PREVIEW_PAD, y + PREVIEW_PAD + 1, 0xFFFFFF);
+        mc.fontRenderer.drawString(KirCompat.trimToWidth(mc.fontRenderer, (var8 >= 0 ? "§e" : "§f") + var10, right - left - 2 * PREVIEW_PAD), left + PREVIEW_PAD, y + PREVIEW_PAD + 1, 0xFFFFFF);
 
         if (this.biomeColors == null)
         {
@@ -304,14 +304,14 @@ public abstract class KirModuleBiomeColor extends KirModule
 
             if (var13 == this.getValue())
             {
-                Gui.drawRect(var14 - 1, var15 - 1, var14 + TILE + 1, var15 + TILE + 1, 0xFF94E4D3);
+                KirCompat.drawRect(var14 - 1, var15 - 1, var14 + TILE + 1, var15 + TILE + 1, 0xFF94E4D3);
             }
             else if (var13 == var8)
             {
-                Gui.drawRect(var14 - 1, var15 - 1, var14 + TILE + 1, var15 + TILE + 1, 0xFFFFFFFF);
+                KirCompat.drawRect(var14 - 1, var15 - 1, var14 + TILE + 1, var15 + TILE + 1, 0xFFFFFFFF);
             }
 
-            Gui.drawRect(var14, var15, var14 + TILE, var15 + TILE, 0xFF000000);
+            KirCompat.drawRect(var14, var15, var14 + TILE, var15 + TILE, 0xFF000000);
             float[] var12 = KirCompat.blockIconUV(mc, this.getPreviewBlock(), 1, 0);
 
             if (var13 == 0)
@@ -320,7 +320,7 @@ public abstract class KirModuleBiomeColor extends KirModule
                 int var16 = TILE / 2;
                 this.drawTile(var12, var14, var15, 0, 0, var16, this.colorOf(BiomeGenBase.plains));
                 this.drawTile(var12, var14, var15, var16, 0, var16, this.colorOf(BiomeGenBase.forest));
-                this.drawTile(var12, var14, var15, 0, var16, var16, this.colorOf(BiomeGenBase.jungle));
+                this.drawTile(var12, var14, var15, 0, var16, var16, this.colorOf(KirCompat.jungleBiome()));
                 this.drawTile(var12, var14, var15, var16, var16, var16, this.colorOf(BiomeGenBase.taiga));
             }
             else

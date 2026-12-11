@@ -188,8 +188,8 @@ public class KirModuleInvTweaks extends KirModule
             }
         }
 
-        font.drawString(font.trimStringToWidth(line1, width), left + 6, y + 6, COLOR_TEXT);
-        font.drawString(font.trimStringToWidth(line2, width), left + 6, y + 17, color2);
+        font.drawString(KirCompat.trimToWidth(font, line1, width), left + 6, y + 6, COLOR_TEXT);
+        font.drawString(KirCompat.trimToWidth(font, line2, width), left + 6, y + 17, color2);
         int half = (right - left - 12 - 4) / 2;
 
         for (int i = 0; i < BUTTONS.length; ++i)

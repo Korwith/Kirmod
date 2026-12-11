@@ -151,7 +151,7 @@ public class KirInvTweaksShortcuts
     {
         KirInvTweaksContainer container = new KirInvTweaksContainer(this.mc);
 
-        if (slotNumber < 0 || slotNumber >= container.getContainer().inventorySlots.size())
+        if (slotNumber < 0 || slotNumber >= KirCompat.slots(container.getContainer()).size())
         {
             return false;
         }
@@ -407,7 +407,7 @@ public class KirInvTweaksShortcuts
             {
                 ItemStack stack = ((Slot)slots.get(i)).getStack();
 
-                if (stack != null && !stack.hasTagCompound() && stack.isItemEqual(shortcut.fromStack) && stack.stackSize < stack.getMaxStackSize())
+                if (stack != null && !KirCompat.hasTag(stack) && stack.isItemEqual(shortcut.fromStack) && stack.stackSize < stack.getMaxStackSize())
                 {
                     result = i;
                     break;

@@ -62,7 +62,7 @@ public class KirInvTweaksContainer
             this.container = KirCompat.inventoryContainer(mc.thePlayer);
         }
 
-        List slots = this.container.inventorySlots;
+        List slots = KirCompat.slots(this.container);
         int size = slots.size();
         boolean withInventory = true;
 
@@ -92,11 +92,11 @@ public class KirInvTweaksContainer
             this.put(CRAFTING_OUT, slots.subList(0, 1));
             this.put(CRAFTING_IN, slots.subList(1, 10));
         }
-        else if (this.container instanceof ContainerEnchantment)
+        else if (KirCompat.isEnchantingContainer(this.container))
         {
             this.put(ENCHANTMENT, slots.subList(0, 1));
         }
-        else if (this.container instanceof ContainerBrewingStand)
+        else if (KirCompat.isBrewingContainer(this.container))
         {
             this.put(BREWING_BOTTLES, slots.subList(0, 3));
             this.put(BREWING_INGREDIENT, slots.subList(3, 4));
@@ -199,7 +199,7 @@ public class KirInvTweaksContainer
             this.leftClick(INVENTORY, empty);
         }
 
-        if (destStack != null && srcStack != null && KirCompat.itemId(srcStack) == KirCompat.itemId(destStack) && (srcStack.getMaxStackSize() == 1 || srcStack.hasTagCompound() || destStack.hasTagCompound()))
+        if (destStack != null && srcStack != null && KirCompat.itemId(srcStack) == KirCompat.itemId(destStack) && (srcStack.getMaxStackSize() == 1 || KirCompat.hasTag(srcStack) || KirCompat.hasTag(destStack)))
         {
             // Unstackable or tagged items of one id would merge or refuse to swap: go round an empty slot.
             int slotNumber = this.getFirstEmptyUsableSlotNumber();
@@ -317,7 +317,7 @@ public class KirInvTweaksContainer
         ScaledResolution res = KirCompat.scaledResolution(this.mc);
         int x = Mouse.getX() * res.getScaledWidth() / this.mc.displayWidth - KirCompat.guiLeft(this.gui);
         int y = res.getScaledHeight() - Mouse.getY() * res.getScaledHeight() / this.mc.displayHeight - 1 - KirCompat.guiTop(this.gui);
-        List slots = this.container.inventorySlots;
+        List slots = KirCompat.slots(this.container);
 
         for (int i = 0; i < slots.size(); ++i)
         {
@@ -408,7 +408,7 @@ public class KirInvTweaksContainer
     public ItemStack getItemStack(int section, int index)
     {
         int slot = this.indexToSlot(section, index);
-        return slot >= 0 && slot < this.container.inventorySlots.size() ? this.container.getSlot(slot).getStack() : null;
+        return slot >= 0 && slot < KirCompat.slots(this.container).size() ? this.container.getSlot(slot).getStack() : null;
     }
 
     private int getFirstEmptyUsableSlotNumber()

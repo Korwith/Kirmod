@@ -33,7 +33,7 @@ public class KirModuleGrassColor extends KirModuleBiomeColor
 
     protected void setColorBuffer(int[] buffer)
     {
-        ColorizerGrass.setGrassBiomeColorizer(buffer);
+        KirCompat.setGrassColors(buffer);
     }
 
     /** The grass block top. */

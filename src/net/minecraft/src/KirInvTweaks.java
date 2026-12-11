@@ -168,7 +168,7 @@ public class KirInvTweaks
     /** Whether a screen's inventory can be sorted with the sort key: the inventory, crafting, furnace... */
     static boolean isValidInventory(GuiScreen screen)
     {
-        return isStandardInventory(screen) || screen instanceof GuiContainer && !(screen instanceof GuiContainerCreative) && KirCompat.containerOf((GuiContainer)screen).inventorySlots.size() > 36;
+        return isStandardInventory(screen) || screen instanceof GuiContainer && !KirCompat.isCreativeScreen(screen) && KirCompat.slots(KirCompat.containerOf((GuiContainer)screen)).size() > 36;
     }
 
     static boolean isStandardInventory(GuiScreen screen)
@@ -179,7 +179,7 @@ public class KirInvTweaks
         }
 
         Class type = screen.getClass();
-        return type == GuiInventory.class || type == GuiCrafting.class || type == GuiFurnace.class || type == GuiBrewingStand.class || type == GuiEnchantment.class || type == GuiMerchant.class || type == GuiContainerCreative.class && KirCompat.containerOf((GuiContainer)screen).inventorySlots.size() == 46 || isRecipeBookScreen(screen) || KirCompat.isPlainInventoryScreen(screen);
+        return type == GuiInventory.class || type == GuiCrafting.class || type == GuiFurnace.class || KirCompat.isVanillaContainerScreen(screen) || isRecipeBookScreen(screen) || KirCompat.isPlainInventoryScreen(screen);
     }
 
     /** Kirmod's Recipe Book swaps in subclasses of the inventory and crafting screens. */
@@ -261,7 +261,7 @@ public class KirInvTweaks
 
         if (isScreen(gui, "GuiNuclearReactor"))
         {
-            return (KirCompat.containerOf(gui).inventorySlots.size() - 36) / 6;
+            return (KirCompat.slots(KirCompat.containerOf(gui)).size() - 36) / 6;
         }
 
         return 9;
@@ -441,7 +441,7 @@ public class KirInvTweaks
         boolean chest = isValidChest(gui);
         List buttons = KirCompat.buttons(gui);
 
-        if (!chest && (!isStandardInventory(gui) || gui instanceof GuiEnchantment || gui instanceof GuiContainerCreative))
+        if (!chest && (!isStandardInventory(gui) || KirCompat.isEnchantingScreen(gui) || KirCompat.isCreativeScreen(gui)))
         {
             return;
         }
@@ -522,7 +522,7 @@ public class KirInvTweaks
     {
         GuiScreen screen = mc.currentScreen;
 
-        if (!(screen instanceof GuiContainer) || screen instanceof GuiContainerCreative || slot < 0 || button > 1 || KirCompat.openContainer(player) == null || KirCompat.openContainer(player).windowId != windowId)
+        if (!(screen instanceof GuiContainer) || KirCompat.isCreativeScreen(screen) || slot < 0 || button > 1 || KirCompat.openContainer(player) == null || KirCompat.openContainer(player).windowId != windowId)
         {
             return false;
         }

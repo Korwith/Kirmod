@@ -3,7 +3,8 @@
     python3 ci/extract_mappings.py <MCP pack zip> versions/<version>/mappings.tsv.gz
 
 Reads conf/client.srg (conf/joined.srg from MCP 9), conf/fields.csv and conf/methods.csv from the pack and writes
-one line per member of every net.minecraft class, tab separated:
+one line per member of every net.minecraft class, tab separated. MCP 4.x and 5.x packs (b1.7.3 to 1.1) have no
+.srg: their classes.csv, fields.csv and methods.csv carry the obfuscated names themselves, and are read instead.
 
     F  <class>  <name>  -             <obfuscated name>
     M  <class>  <name>  <descriptor>  <obfuscated name>
@@ -41,9 +42,47 @@ def csv_names(text):
     return out
 
 
+def has_conf(zf, name):
+    return any(e.replace('\\', '/').endswith('conf/' + name) for e in zf.namelist())
+
+
+def csv_only_rows(zf):
+    """
+    The rows from an MCP 4.x/5.x pack, whose CSVs name the obfuscated class and member on each row:
+    classes.csv (name, notch, package, side), fields.csv and methods.csv (searge, name, notch, sig, classname,
+    package, side). Side 0 is the client.
+    """
+    packages = {}
+    rows = []
+    for row in csv.DictReader(io.StringIO(read_conf(zf, 'classes.csv'))):
+        if row['side'] != '0':
+            continue
+        full = '%s/%s' % (row['package'], row['name'])
+        packages[row['name']] = full
+        rows.append(('C', row['name'], '-', '-', row['notch'] if row['package'] == 'net/minecraft/src'
+                     else full))
+
+    def full_desc(desc):
+        return re.sub(r'L([^;/]+);', lambda m: 'L%s;' % packages.get(m.group(1), m.group(1)), desc)
+
+    for kind, conf in (('F', 'fields.csv'), ('M', 'methods.csv')):
+        for row in csv.DictReader(io.StringIO(read_conf(zf, conf))):
+            if row['side'] != '0' or not row['package'].startswith('net/minecraft/'):
+                continue
+            desc = full_desc(row['sig']) if kind == 'M' else '-'
+            for name in sorted({row['searge'], row['name']}):
+                rows.append((kind, row['classname'], name, desc, row['notch']))
+    return rows
+
+
 def main(pack, dest):
     with zipfile.ZipFile(pack) as zf:
-        srg = read_conf(zf, 'client.srg', 'joined.srg')
+        if not has_conf(zf, 'client.srg') and not has_conf(zf, 'joined.srg'):
+            rows = csv_only_rows(zf)
+            write(rows, dest)
+            return
+        # MCP 6's files have CRLF line endings
+        srg = read_conf(zf, 'client.srg', 'joined.srg').replace('\r', '')
         fields = csv_names(read_conf(zf, 'fields.csv'))
         methods = csv_names(read_conf(zf, 'methods.csv'))
 
@@ -84,6 +123,10 @@ def main(pack, dest):
         for name in sorted(set(names)):
             rows.append((parts[0][0], simple(owner), name, desc, obf_name))
 
+    write(rows, dest)
+
+
+def write(rows, dest):
     with gzip.GzipFile(dest, 'wb', mtime=0) as raw, io.TextIOWrapper(raw, encoding='utf-8', newline='\n') as out:
         for row in sorted(set(rows)):
             out.write('\t'.join(row) + '\n')

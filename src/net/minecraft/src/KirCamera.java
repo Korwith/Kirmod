@@ -144,7 +144,7 @@ public class KirCamera
         if (freecam != null)
         {
             // Third person would orbit the camera.
-            mc.gameSettings.thirdPersonView = 0;
+            KirCompat.setThirdPersonView(mc.gameSettings, 0);
         }
 
         return var3;
@@ -219,8 +219,8 @@ public class KirCamera
         Entity var1 = mc.renderViewEntity;
         isoPreviousView = var1;
         isoPreviousHideGUI = mc.gameSettings.hideGUI;
-        isoPreviousFov = mc.gameSettings.fovSetting;
-        isoPreviousThirdPerson = mc.gameSettings.thirdPersonView;
+        isoPreviousFov = KirCompat.fovSetting(mc.gameSettings);
+        isoPreviousThirdPerson = KirCompat.thirdPersonView(mc.gameSettings);
 
         // Looking at the eyes of whoever has the view (the player, or Freecam's camera).
         double var2 = var1.posX;
@@ -237,8 +237,8 @@ public class KirCamera
         isoFrames = 0;
         mc.renderViewEntity = isoCamera;
         mc.gameSettings.hideGUI = true;
-        mc.gameSettings.fovSetting = 0.0F;
-        mc.gameSettings.thirdPersonView = 0;
+        KirCompat.setFovSetting(mc.gameSettings, 0.0F);
+        KirCompat.setThirdPersonView(mc.gameSettings, 0);
     }
 
     /** Waits for the chunks to be built, then saves the shot and gives the view back. */
@@ -265,7 +265,7 @@ public class KirCamera
             // Drawn again on its own, so the shot has no HUD from another mod drawn after the world.
             mc.entityRenderer.renderWorld(1.0F, 0L);
             var1 = KirCompat.saveScreenshot(mc, KirCompat.gameDir(), getScreenshotName());
-            mc.entityRenderer.setupOverlayRendering();
+            KirCompat.setupOverlay(mc);
         }
         catch (Throwable var3)
         {
@@ -289,8 +289,8 @@ public class KirCamera
         }
 
         mc.gameSettings.hideGUI = isoPreviousHideGUI;
-        mc.gameSettings.fovSetting = isoPreviousFov;
-        mc.gameSettings.thirdPersonView = isoPreviousThirdPerson;
+        KirCompat.setFovSetting(mc.gameSettings, isoPreviousFov);
+        KirCompat.setThirdPersonView(mc.gameSettings, isoPreviousThirdPerson);
         isoCamera = null;
         isoPreviousView = null;
     }
@@ -341,8 +341,8 @@ public class KirCamera
         Entity var1 = mc.renderViewEntity;
         panoPreviousView = var1;
         panoPreviousHideGUI = mc.gameSettings.hideGUI;
-        panoPreviousFov = mc.gameSettings.fovSetting;
-        panoPreviousThirdPerson = mc.gameSettings.thirdPersonView;
+        panoPreviousFov = KirCompat.fovSetting(mc.gameSettings);
+        panoPreviousThirdPerson = KirCompat.thirdPersonView(mc.gameSettings);
         float var2 = var1.rotationYaw % 360.0F;
         panoYaw = (float)Math.round((var2 < 0.0F ? var2 + 360.0F : var2) / 90.0F) * 90.0F % 360.0F;
         panoCamera = new Camera(mc, false);
@@ -361,7 +361,7 @@ public class KirCamera
 
         mc.renderViewEntity = panoCamera;
         mc.gameSettings.hideGUI = true;
-        mc.gameSettings.thirdPersonView = 0;
+        KirCompat.setThirdPersonView(mc.gameSettings, 0);
         setPanoramaFov(mc);
 
         if (mc.ingameGUI != null)
@@ -376,7 +376,7 @@ public class KirCamera
     private static void setPanoramaFov(Minecraft mc)
     {
         float var1 = mc.displayWidth >= mc.displayHeight ? 90.0F : (float)Math.toDegrees(2.0D * Math.atan((double)mc.displayHeight / (double)mc.displayWidth));
-        mc.gameSettings.fovSetting = (var1 - 70.0F) / 40.0F;
+        KirCompat.setFovSetting(mc.gameSettings, (var1 - 70.0F) / 40.0F);
     }
 
     private static void stepPanorama(Minecraft mc)
@@ -404,7 +404,7 @@ public class KirCamera
         {
             mc.entityRenderer.renderWorld(1.0F, 0L);
             savePanoramaFace(mc, panoFace);
-            mc.entityRenderer.setupOverlayRendering();
+            KirCompat.setupOverlay(mc);
         }
         catch (Throwable var4)
         {
@@ -479,8 +479,8 @@ public class KirCamera
         }
 
         mc.gameSettings.hideGUI = panoPreviousHideGUI;
-        mc.gameSettings.fovSetting = panoPreviousFov;
-        mc.gameSettings.thirdPersonView = panoPreviousThirdPerson;
+        KirCompat.setFovSetting(mc.gameSettings, panoPreviousFov);
+        KirCompat.setThirdPersonView(mc.gameSettings, panoPreviousThirdPerson);
         panoCamera = null;
         panoPreviousView = null;
     }

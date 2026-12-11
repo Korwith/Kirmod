@@ -11,7 +11,7 @@ import org.lwjgl.opengl.GL11;
  * afterwards, so those are never darkened. Plugins never keep a dark palette of their own; the switch
  * is Kirmod > Interface > Dark Theme.
  *
- *   Gui.drawRect(x1, y1, x2, y2, KirTheme.surface(0xFFC6C6C6)); // a panel color, coated
+ *   KirCompat.drawRect(x1, y1, x2, y2, KirTheme.surface(0xFFC6C6C6)); // a panel color, coated
  *   KirTheme.textureColor();                                     // before a gui.png button / tab
  *   KirTheme.coat(x1, y1, x2, y2);                               // coat what is already drawn there
  *   font.drawString(KirTheme.text(s), x, y, KirTheme.text(0xFF404040));
@@ -81,7 +81,7 @@ public class KirTheme
     {
         if (isDark())
         {
-            Gui.drawRect(x1, y1, x2, y2, coatColor());
+            KirCompat.drawRect(x1, y1, x2, y2, coatColor());
             GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         }
     }
@@ -117,23 +117,23 @@ public class KirTheme
             return;
         }
 
-        Gui.drawRect(x1 + 2, y1, x2 - 2, y1 + 1, coat);
-        Gui.drawRect(x1 + 1, y1 + 1, x2 - 1, y1 + 2, coat);
+        KirCompat.drawRect(x1 + 2, y1, x2 - 2, y1 + 1, coat);
+        KirCompat.drawRect(x1 + 1, y1 + 1, x2 - 1, y1 + 2, coat);
 
         if (hx2 > hx1 && hy2 > hy1)
         {
-            Gui.drawRect(x1, y1 + 2, x2, hy1, coat);
-            Gui.drawRect(x1, hy1, hx1, hy2, coat);
-            Gui.drawRect(hx2, hy1, x2, hy2, coat);
-            Gui.drawRect(x1, hy2, x2, y2 - 2, coat);
+            KirCompat.drawRect(x1, y1 + 2, x2, hy1, coat);
+            KirCompat.drawRect(x1, hy1, hx1, hy2, coat);
+            KirCompat.drawRect(hx2, hy1, x2, hy2, coat);
+            KirCompat.drawRect(x1, hy2, x2, y2 - 2, coat);
         }
         else
         {
-            Gui.drawRect(x1, y1 + 2, x2, y2 - 2, coat);
+            KirCompat.drawRect(x1, y1 + 2, x2, y2 - 2, coat);
         }
 
-        Gui.drawRect(x1 + 1, y2 - 2, x2 - 1, y2 - 1, coat);
-        Gui.drawRect(x1 + 2, y2 - 1, x2 - 2, y2, coat);
+        KirCompat.drawRect(x1 + 1, y2 - 2, x2 - 1, y2 - 1, coat);
+        KirCompat.drawRect(x1 + 2, y2 - 1, x2 - 2, y2, coat);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 

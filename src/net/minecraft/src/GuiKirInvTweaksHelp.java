@@ -84,6 +84,6 @@ public class GuiKirInvTweaksHelp extends GuiScreen
         int labelX = Math.max(10, this.width / 2 - 190);
         int split = Math.max(this.width / 2 - 30, labelX + this.mc.fontRenderer.getStringWidth("Move all items of that kind") + 10);
         this.drawString(this.mc.fontRenderer, label, labelX, y, 0xFFFFFF);
-        this.drawString(this.mc.fontRenderer, this.mc.fontRenderer.trimStringToWidth(keys, Math.max(20, this.width - split - 10)), split, y, color);
+        this.drawString(this.mc.fontRenderer, KirCompat.trimToWidth(this.mc.fontRenderer, keys, Math.max(20, this.width - split - 10)), split, y, color);
     }
 }

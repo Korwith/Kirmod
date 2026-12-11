@@ -283,6 +283,20 @@ public class KirBackups
         return var1 != null && mc.theWorld != null && KirCompat.worldServers(var1) != null && var1.isServerRunning() ? var1 : null;
     }
 
+    /** The folder of the singleplayer world being played (under saves/), or null. */
+    public static String getPlayedFolder(Minecraft mc)
+    {
+        IntegratedServer var1 = getServer(mc);
+        return var1 == null ? null : var1.getFolderName();
+    }
+
+    /** The name of the singleplayer world being played, or null. */
+    public static String getPlayedWorldName(Minecraft mc)
+    {
+        IntegratedServer var1 = getServer(mc);
+        return var1 == null ? null : var1.getWorldName();
+    }
+
     /** Why "Backup Now" can't be used right now, or null if it can. */
     public static String whyNot(Minecraft mc)
     {

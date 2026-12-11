@@ -86,10 +86,10 @@ public class GuiKirmodBackups extends KirScreenBase
     {
         Keyboard.enableRepeatEvents(true);
 
-        if (this.mc.theWorld != null && this.mc.ingameGUI != null && !(this.mc.ingameGUI instanceof GuiKirmod.HudHider))
+        if (this.mc.theWorld != null && this.mc.ingameGUI != null && !(this.mc.ingameGUI instanceof KirHudHider))
         {
             this.hiddenHud = this.mc.ingameGUI;
-            this.mc.ingameGUI = new GuiKirmod.HudHider(this.mc, this.hiddenHud);
+            this.mc.ingameGUI = new KirHudHider(this.mc, this.hiddenHud);
         }
 
         int var1 = Math.min(MAX_W, this.width - 2 * MARGIN);
@@ -135,8 +135,7 @@ public class GuiKirmodBackups extends KirScreenBase
     private void reload()
     {
         this.worlds = KirBackups.getBackedUpWorlds();
-        IntegratedServer var1 = KirBackups.getServer(this.mc);
-        String var2 = var1 == null ? null : var1.getFolderName();
+        String var2 = KirBackups.getPlayedFolder(this.mc);
 
         // The world being played comes first, even before its first backup.
         if (var2 != null)
@@ -230,7 +229,7 @@ public class GuiKirmodBackups extends KirScreenBase
             case RESTORE_ID:
                 if (this.selectedBackup != null)
                 {
-                    this.mc.displayGuiScreen(new GuiYesNo(this, "Restore this backup as a new world?", "\"" + this.getDisplayName(this.selectedBackup.folder) + "\" from " + this.dateFormat.format(new Date(this.selectedBackup.date)) + ". The world itself is not changed.", RESTORE_ID));
+                    this.mc.displayGuiScreen(KirCompat.yesNo(this, "Restore this backup as a new world?", "\"" + this.getDisplayName(this.selectedBackup.folder) + "\" from " + this.dateFormat.format(new Date(this.selectedBackup.date)) + ". The world itself is not changed.", RESTORE_ID));
                 }
 
                 break;
@@ -238,7 +237,7 @@ public class GuiKirmodBackups extends KirScreenBase
             case DELETE_ID:
                 if (this.selectedBackup != null)
                 {
-                    this.mc.displayGuiScreen(new GuiYesNo(this, "Delete this backup?", this.dateFormat.format(new Date(this.selectedBackup.date)) + " (" + KirBackups.formatSize(this.selectedBackup.size) + "). This can't be undone.", DELETE_ID));
+                    this.mc.displayGuiScreen(KirCompat.yesNo(this, "Delete this backup?", this.dateFormat.format(new Date(this.selectedBackup.date)) + " (" + KirBackups.formatSize(this.selectedBackup.size) + "). This can't be undone.", DELETE_ID));
                 }
 
                 break;
@@ -410,7 +409,7 @@ public class GuiKirmodBackups extends KirScreenBase
 
         if (this.hiddenHud != null)
         {
-            if (this.mc.ingameGUI instanceof GuiKirmod.HudHider)
+            if (this.mc.ingameGUI instanceof KirHudHider)
             {
                 this.mc.ingameGUI = this.hiddenHud;
             }
@@ -447,7 +446,7 @@ public class GuiKirmodBackups extends KirScreenBase
         this.mc.fontRenderer.drawString("§lWorld Backups", this.left + 18, MARGIN + (HEADER_H - 8) / 2, COLOR_TEXT);
         String var5 = KirBackups.getBackupsDir().getPath();
         int var6 = this.left + 22 + this.mc.fontRenderer.getStringWidth("§lWorld Backups") + 8;
-        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var5, var4 - var6 - 6), var6, MARGIN + (HEADER_H - 8) / 2, COLOR_TEXT_DIM);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var5, var4 - var6 - 6), var6, MARGIN + (HEADER_H - 8) / 2, COLOR_TEXT_DIM);
 
         this.drawWorlds(par1, par2);
         this.drawBackups(par1, par2);
@@ -490,8 +489,7 @@ public class GuiKirmodBackups extends KirScreenBase
         this.drawColumnHeader(this.left, this.worldsRight, "Worlds", String.valueOf(this.worlds.size()));
         int var3 = this.listTop + 14;
         this.beginScissor(this.left, var3, this.worldsRight - this.left, this.listBottom - var3);
-        IntegratedServer var4 = KirBackups.getServer(this.mc);
-        String var5 = var4 == null ? null : var4.getFolderName();
+        String var5 = KirBackups.getPlayedFolder(this.mc);
 
         for (int var6 = 0; var6 < this.worlds.size(); ++var6)
         {
@@ -527,10 +525,10 @@ public class GuiKirmodBackups extends KirScreenBase
                 var11 -= 7;
             }
 
-            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(this.getDisplayName(var8), var11), var12, var7 + 4, var9 || var10 ? COLOR_TEXT : COLOR_TAB_TEXT);
+            this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, this.getDisplayName(var8), var11), var12, var7 + 4, var9 || var10 ? COLOR_TEXT : COLOR_TAB_TEXT);
             int var13 = this.worldCounts[var6];
             String var14 = var13 == 0 ? "No backups yet" : var13 + (var13 == 1 ? " backup, " : " backups, ") + KirBackups.formatSize(this.worldSizes[var6]);
-            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var14, this.worldsRight - this.left - 12), this.left + 6, var7 + 14, COLOR_TEXT_DIM);
+            this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var14, this.worldsRight - this.left - 12), this.left + 6, var7 + 14, COLOR_TEXT_DIM);
         }
 
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -545,7 +543,7 @@ public class GuiKirmodBackups extends KirScreenBase
     {
         drawRect(this.backupsLeft, this.listTop, this.right, this.listBottom, COLOR_PANEL);
         String var3 = this.selectedWorld == null ? "Backups" : this.getDisplayName(this.selectedWorld);
-        this.drawColumnHeader(this.backupsLeft, this.right, this.mc.fontRenderer.trimStringToWidth(var3, this.right - this.backupsLeft - 60), this.backups.size() + (this.backups.size() == 1 ? " backup" : " backups"));
+        this.drawColumnHeader(this.backupsLeft, this.right, KirCompat.trimToWidth(this.mc.fontRenderer, var3, this.right - this.backupsLeft - 60), this.backups.size() + (this.backups.size() == 1 ? " backup" : " backups"));
         int var4 = this.listTop + 14;
         this.beginScissor(this.backupsLeft, var4, this.right - this.backupsLeft, this.listBottom - var4);
 
@@ -579,8 +577,8 @@ public class GuiKirmodBackups extends KirScreenBase
 
             int var14 = this.backupsLeft + 8;
             int var15 = var12 - 6 - var14;
-            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(this.dateFormat.format(new Date(var7.date)), var15), var14, var6 + 4, var8 || var9 ? COLOR_TEXT : 0xE0E0E0);
-            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(KirBackups.formatAgo(var7.date) + "  ·  " + KirBackups.formatSize(var7.size), var15), var14, var6 + 14, COLOR_TEXT_DIM);
+            this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, this.dateFormat.format(new Date(var7.date)), var15), var14, var6 + 4, var8 || var9 ? COLOR_TEXT : 0xE0E0E0);
+            this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, KirBackups.formatAgo(var7.date) + "  ·  " + KirBackups.formatSize(var7.size), var15), var14, var6 + 14, COLOR_TEXT_DIM);
         }
 
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -620,7 +618,7 @@ public class GuiKirmodBackups extends KirScreenBase
             String var7 = (var1 == KirBackups.RESTORING ? "Restoring " : "Backing up ") + KirBackups.getWorldName() + "  ·  " + KirBackups.getDetail();
             String var8 = var1 == KirBackups.SAVING ? "" : (int)(var6 * 100.0F) + "%";
             int var9 = this.mc.fontRenderer.getStringWidth(var8);
-            this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var7, var4 - var3 - var9 - 8), var3, var5, COLOR_TEXT);
+            this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var7, var4 - var3 - var9 - 8), var3, var5, COLOR_TEXT);
             this.mc.fontRenderer.drawString(var8, var4 - var9, var5, COLOR_ACCENT & 0xFFFFFF);
             KirBackupHud.drawProgressBar(var3, var5 + 11, var4 - var3, 9, var6, true, false, var1 == KirBackups.SAVING);
             return;
@@ -646,7 +644,7 @@ public class GuiKirmodBackups extends KirScreenBase
             var10 = this.worlds.isEmpty() ? "No backups yet" : this.worlds.size() + (this.worlds.size() == 1 ? " world, " : " worlds, ") + KirBackups.formatSize(var12) + " of backups";
         }
 
-        this.mc.fontRenderer.drawString(this.mc.fontRenderer.trimStringToWidth(var10, var4 - var3), var3, var5, var11);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, var10, var4 - var3), var3, var5, var11);
         KirBackupHud.drawProgressBar(var3, var5 + 11, var4 - var3, 9, var1 == KirBackups.DONE || var1 == KirBackups.FAILED ? 1.0F : 0.0F, false, var1 == KirBackups.FAILED, false);
     }
 
@@ -654,7 +652,7 @@ public class GuiKirmodBackups extends KirScreenBase
     private void beginScissor(int x, int y, int width, int height)
     {
         ScaledResolution var5 = KirCompat.scaledResolution(this.mc);
-        int var6 = var5.getScaleFactor();
+        int var6 = KirCompat.scaleFactor(var5);
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(x * var6, this.mc.displayHeight - (y + height) * var6, Math.max(0, width) * var6, Math.max(0, height) * var6);
     }

@@ -66,10 +66,10 @@ public class KirBackupHud extends Gui
         long var10 = System.currentTimeMillis();
 
         // Track: a dark border with the corners left out, and an inner shadow along the top.
-        drawRect(x + 1, y, x + width - 1, y + height, 0xFF0B0B0B);
-        drawRect(x, y + 1, x + width, y + height - 1, 0xFF0B0B0B);
-        drawRect(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF262626);
-        drawRect(x + 1, y + 1, x + width - 1, y + 2, 0xFF1A1A1A);
+        KirCompat.drawRect(x + 1, y, x + width - 1, y + height, 0xFF0B0B0B);
+        KirCompat.drawRect(x, y + 1, x + width, y + height - 1, 0xFF0B0B0B);
+        KirCompat.drawRect(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF262626);
+        KirCompat.drawRect(x + 1, y + 1, x + width - 1, y + 2, 0xFF1A1A1A);
         int var12 = x + 1;
         int var13 = y + 1;
         int var14 = width - 2;
@@ -98,9 +98,9 @@ public class KirBackupHud extends Gui
 
         int var20 = var17 + var16;
         // Fill: the lighter top half over the darker bottom, like a lit tube.
-        drawRect(var17, var13, var20, var13 + var15, var9);
-        drawRect(var17, var13, var20, var13 + (var15 + 1) / 2, var8);
-        drawRect(var17, var13, var20, var13 + 1, 0x60FFFFFF);
+        KirCompat.drawRect(var17, var13, var20, var13 + var15, var9);
+        KirCompat.drawRect(var17, var13, var20, var13 + (var15 + 1) / 2, var8);
+        KirCompat.drawRect(var17, var13, var20, var13 + 1, 0x60FFFFFF);
 
         if (running)
         {
@@ -116,7 +116,7 @@ public class KirBackupHud extends Gui
 
                     if (var25 > var24)
                     {
-                        drawRect(var24, var13 + var22, var25, var13 + var22 + 1, 0x24FFFFFF);
+                        KirCompat.drawRect(var24, var13 + var22, var25, var13 + var22 + 1, 0x24FFFFFF);
                     }
                 }
             }
@@ -131,7 +131,7 @@ public class KirBackupHud extends Gui
                 if (var28 >= var17 && var28 < var20)
                 {
                     int var29 = (int)(60.0F * (1.0F - Math.abs((float)var27 - 5.5F) / 6.0F));
-                    drawRect(var28, var13, var28 + 1, var13 + var15, var29 << 24 | 0xFFFFFF);
+                    KirCompat.drawRect(var28, var13, var28 + 1, var13 + var15, var29 << 24 | 0xFFFFFF);
                 }
             }
         }
@@ -139,7 +139,7 @@ public class KirBackupHud extends Gui
         // The leading edge.
         if (!indeterminate && var16 < var14)
         {
-            drawRect(var20 - 1, var13, var20, var13 + var15, 0xA0FFFFFF);
+            KirCompat.drawRect(var20 - 1, var13, var20, var13 + var15, 0xA0FFFFFF);
         }
 
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
@@ -255,21 +255,21 @@ public class KirBackupHud extends Gui
         int var16 = 38;
         int var17 = (int)(var3 * 255.0F);
 
-        mc.entityRenderer.setupOverlayRendering();
+        KirCompat.setupOverlay(mc);
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
         // A dark panel with an accent strip along its left edge.
-        drawRect(var14, var15, var14 + var13, var15 + var16, (int)(var3 * 160.0F) << 24);
-        drawRect(var14, var15, var14 + 2, var15 + var16, (var6 ? COLOR_FAILED : COLOR_ACCENT) & 0xFFFFFF | var17 << 24);
+        KirCompat.drawRect(var14, var15, var14 + var13, var15 + var16, (int)(var3 * 160.0F) << 24);
+        KirCompat.drawRect(var14, var15, var14 + 2, var15 + var16, (var6 ? COLOR_FAILED : COLOR_ACCENT) & 0xFFFFFF | var17 << 24);
 
         drawIcon(mc, var14 + 6, var15 + 4, 1.0F, var2, var3);
         int var18 = var14 + 6 + ICON_W + 6;
         int var19 = var17 << 24;
-        var9.drawStringWithShadow(var9.trimStringToWidth(var10, var12), var18, var15 + 7, 0xFFFFFF | var19);
-        var9.drawStringWithShadow(var9.trimStringToWidth(var11, var12), var18, var15 + 17, (var6 ? 0xFF8080 : 0xA8B4B1) | var19);
+        var9.drawStringWithShadow(KirCompat.trimToWidth(var9, var10, var12), var18, var15 + 7, 0xFFFFFF | var19);
+        var9.drawStringWithShadow(KirCompat.trimToWidth(var9, var11, var12), var18, var15 + 17, (var6 ? 0xFF8080 : 0xA8B4B1) | var19);
 
         if (var2 || var1 == KirBackups.DONE)
         {

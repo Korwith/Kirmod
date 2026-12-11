@@ -1,0 +1,16 @@
+{
+  "name": "mod_Kirmod",
+  "version": {"file": "src/net/minecraft/src/mod_Kirmod.java", "regex": "KIRMOD_VERSION = \"([^\"]+)\""},
+  "minecraft": "1.0",
+  "mcp": "mcp50",
+  "sides": ["client"],
+  "patches": {"client": "patches/client"},
+  "exclude": ["net/minecraft/src/Tessellator"],
+  "jar_mods": {"client": [
+    {"url": "https://archive.org/download/risugamis-mod-loader-all-versions/ModLoader-r1.0.0.00%2Bbuild.1.jar",
+     "sha256": "4ae25c442c0ae724507084d1f7592269af904ecfeff6b7219dc771d1d659e15f"}
+  ]},
+  "filename": "{name}-{version}-mc{minecraft}.zip",
+  "java": 8,
+  "sources_zip": false
+}

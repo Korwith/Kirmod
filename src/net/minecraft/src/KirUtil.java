@@ -1,5 +1,7 @@
 package net.minecraft.src;
 
+import org.lwjgl.input.Keyboard;
+
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.lang.reflect.Field;
@@ -172,6 +174,19 @@ public class KirUtil
                 }
             }
         }
+    }
+
+    /** Whether a shift key is held (GuiScreen.isShiftKeyDown, which Minecraft has from 1.2). */
+    public static boolean shiftDown()
+    {
+        return Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+    }
+
+    /** Whether a control key (command on macOS) is held, as GuiScreen.isCtrlKeyDown says from 1.2. */
+    public static boolean ctrlDown()
+    {
+        boolean var0 = Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL);
+        return KirCompat.isMac() ? var0 || Keyboard.isKeyDown(Keyboard.KEY_LMETA) || Keyboard.isKeyDown(Keyboard.KEY_RMETA) : var0;
     }
 
     public static void log(String message, Throwable error)
