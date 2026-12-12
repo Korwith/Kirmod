@@ -97,11 +97,13 @@ jobs:
       - uses: actions/checkout@v7
 
       # MCPCommit uploads each zip as an artifact named after it: mod_Kirmod[-Lite]-VERSION-mcMINECRAFT.zip.
-      - uses: actions/download-artifact@v7
+      # v8 with skip-decompress: v7 unzips each mod zip (they are uploaded with archive: false) into dist/.
+      - uses: actions/download-artifact@v8
         with:
           pattern: mod_Kirmod-*
           path: dist
           merge-multiple: true
+          skip-decompress: true
 
       - name: Publish release
         env:
@@ -127,11 +129,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v7
+      # v8 with skip-decompress: v7 unzips each mod zip (they are uploaded with archive: false) into dist/.
+      - uses: actions/download-artifact@v8
         with:
           pattern: mod_Kirmod-*
           path: dist
           merge-multiple: true
+          skip-decompress: true
 
       - name: Get the release notes
         env:
