@@ -4,10 +4,10 @@
 
 **Performance and quality-of-life mod for classic Minecraft, from Beta 1.7.3 to 1.7.10.**
 
-![Version](https://img.shields.io/badge/Kirmod-1.39-2ea44f?style=for-the-badge)
-![Minecraft](https://img.shields.io/badge/Minecraft-b1.7.3%20→%201.7.10-8250df?style=for-the-badge)
-![Versions](https://img.shields.io/badge/Builds-9%20versions-1f6feb?style=for-the-badge)
-![OptiFine](https://img.shields.io/badge/OptiFine-optional-d9822b?style=for-the-badge)
+[![Version](https://img.shields.io/badge/Kirmod-1.39-2ea44f?style=for-the-badge)](https://github.com/Korwith/Kirmod/releases)
+[![Minecraft](https://img.shields.io/badge/Minecraft-b1.7.3%20→%201.7.10-8250df?style=for-the-badge)](#where-each-one-works)
+[![Versions](https://img.shields.io/badge/Builds-9%20versions-1f6feb?style=for-the-badge)](#one-codebase-nine-versions)
+[![OptiFine](https://img.shields.io/badge/OptiFine-optional-d9822b?style=for-the-badge)](https://github.com/Korwith/OptiArchive)
 
 [![Download](https://img.shields.io/badge/Download-latest%20builds-2ea44f?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Korwith/Kirmod/tree/downloads)
 [![Releases](https://img.shields.io/badge/Releases-tagged-1f6feb?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Korwith/Kirmod/releases)
@@ -24,9 +24,9 @@
 | **Beta 1.7.3 · 1.0 · 1.1 · 1.2.5 · 1.3.2 · 1.4.7 · 1.5.2** | Install Risugami's ModLoader, then drop the Kirmod zip in `.minecraft/mods/`. |
 | **1.6.4 · 1.7.10** | Install the zip as a **jar mod** (MultiMC/Prism: *Edit instance → Version → Add to Minecraft.jar*). It brings its own small ModLoader. |
 
-- ![Kirmod](https://img.shields.io/badge/Kirmod-full-2ea44f?style=flat-square) the full mod, with bundled texture packs, skin packs and capes.
-- ![Lite](https://img.shields.io/badge/Kirmod-Lite-1f6feb?style=flat-square) the same mod without them (under 1 MB instead of ~16 MB).
-- ![OptiFine](https://img.shields.io/badge/OptiFine-optional-d9822b?style=flat-square) never bundled; install it into the game jar to unlock Kirmod's OptiFine tab.
+- [![Kirmod](https://img.shields.io/badge/Kirmod-full-2ea44f?style=flat-square)](https://github.com/Korwith/Kirmod/tree/downloads) the full mod, with bundled texture packs, skin packs and capes.
+- [![Lite](https://img.shields.io/badge/Kirmod-Lite-1f6feb?style=flat-square)](https://github.com/Korwith/Kirmod/tree/downloads) the same mod without them (under 1 MB instead of ~16 MB).
+- [![OptiFine](https://img.shields.io/badge/OptiFine-optional-d9822b?style=flat-square)](https://github.com/Korwith/OptiArchive) never bundled; install it into the game jar to unlock Kirmod's OptiFine tab.
 
 ---
 

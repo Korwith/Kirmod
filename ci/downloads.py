@@ -69,7 +69,7 @@ def badge(label, message, color, logo=None):
 def button(repo, art, label, color):
     """A download badge for an artifact, or a grey one when there is none."""
     if not art:
-        return '![not built](%s)' % badge(label, 'not built', GREY)
+        return '[![not built](%s)](https://github.com/%s/actions)' % (badge(label, 'not built', GREY), repo)
     return '[![%s %s](%s)](%s)' % (label, art['version'], badge(label, art['version'], color, 'github'),
                                    link(repo, art))
 
@@ -127,7 +127,7 @@ def details_table(rows):
 def kirmod_page(versions, versions_dir):
     arts = newest_artifacts(KIRMOD_REPO, KIRMOD_NAME, {(e, v) for v in versions for e in ('full', 'lite')})
     out = header('Kirmod Downloads', KIRMOD_REPO, [
-        '![Kirmod](%s)' % badge('Kirmod', latest(arts), GREEN),
+        '[![Kirmod](%s)](https://github.com/%s)' % (badge('Kirmod', latest(arts), GREEN), KIRMOD_REPO),
         '[![Kirmod Extras](%s)](%s)' % (badge('Kirmod Extras', 'downloads', PURPLE), EXTRAS_PAGE)],
         'The newest build of `main` for each Minecraft version.')
     out += ['| Minecraft | Kirmod | Kirmod Lite | OptiFine |', '|:--|:--|:--|:--|']
@@ -150,7 +150,7 @@ def extras_page(versions, versions_dir, repo):
     arts = newest_artifacts(repo, EXTRAS_NAME, {('full', v) for v in versions})
     kir = newest_artifacts(KIRMOD_REPO, KIRMOD_NAME, {(e, v) for v in versions for e in ('full', 'lite')})
     out = header('Kirmod Extras Downloads', repo, [
-        '![Kirmod Extras](%s)' % badge('Kirmod Extras', latest(arts), PURPLE),
+        '[![Kirmod Extras](%s)](https://github.com/%s)' % (badge('Kirmod Extras', latest(arts), PURPLE), repo),
         '[![Kirmod](%s)](%s)' % (badge('Requires', 'Kirmod', GREEN), KIRMOD_PAGE)],
         'The newest build of `main` for each Minecraft version.')
     out += ['| Minecraft | Kirmod Extras | Kirmod | Kirmod Lite | OptiFine |', '|:--|:--|:--|:--|:--|']
