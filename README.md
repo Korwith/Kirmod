@@ -117,19 +117,30 @@ The old chunk stays on screen until the new one is ready, so nothing flickers, a
 
 ## One codebase, nine versions
 
-Kirmod is written once and laid out for each Minecraft version at build time:
+Kirmod is written once. `ci/layout.py` assembles each version's sources, and [MCPCommit](https://github.com/Korwith/MCPCommit), our build tool, turns them into a mod.
 
 ```mermaid
-flowchart LR
-    S["src/<br/>shared code"] --> L["layers/<br/>code a few versions share"] --> V["versions/MC/<br/>that version's own files"] --> Z["one zip per version"]
+flowchart TB
+    subgraph K["Kirmod: ci/layout.py"]
+        direction LR
+        S["src/<br/>shared code"] --> L["layers/<br/>code a few versions share"] --> V["versions/MC/<br/>that version's own files"]
+    end
+    subgraph M["MCPCommit"]
+        direction LR
+        D["download MCP +<br/>vanilla jar"] --> C["decompile, add<br/>Kirmod, recompile"] --> R["reobfuscate"]
+    end
+    K -->|"build/MC/ + omnimcp.json"| M
+    M --> Z["mod_Kirmod zip for that version"]
 ```
 
-Each layer overrides files of the same path from the one before, and the layout maps every reflected name to that version's obfuscated name, so a missing name **fails the build** instead of silently disabling a feature in game.
+- **Layout:** stacks `src/`, `layers/` and the version's folder, and writes an `omnimcp.json` recipe. A reflected name the version lacks fails the build.
+- **MCPCommit:** downloads that version's MCP and jar, decompiles, adds Kirmod, recompiles and reobfuscates.
+- **CI:** every push builds all **9 versions × 2 editions in parallel** and updates the [downloads branch](https://github.com/Korwith/Kirmod/tree/downloads).
 
-On every push, GitHub Actions builds **all 9 versions × 2 editions = 18 builds in parallel** with [MCPCommit](https://github.com/Korwith/MCPCommit) and publishes them to the [downloads branch](https://github.com/Korwith/Kirmod/tree/downloads). To build one locally (Python 3.8+, JDK 8):
+Local build (MCPCommit cloned next to this repo, Python 3.8+, JDK 8):
 
 ```bash
 python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --config build/1.4.7/omnimcp.json --out dist
 ```
 
-Add `--lite` for the Lite edition; `python3 ci/layout.py --list` lists the versions. The full build, porting and per-version notes are in [docs/development.md](docs/development.md).
+More in [docs/development.md](docs/development.md).
