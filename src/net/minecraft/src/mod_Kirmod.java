@@ -344,6 +344,7 @@ public class mod_Kirmod extends KirBaseMod
     {
         KirFrameHook.install(mc);
         KirTextures.tick(mc);
+        swapOptionsScreen(mc);
 
         // onTickInGame already did it this frame if the player is in a world. From 1.5 ModLoader also calls
         // this at the main menu, where there is no player.
@@ -366,6 +367,9 @@ public class mod_Kirmod extends KirBaseMod
             KirTexturePacks.update(mc);
             KirLocalGame.install(mc);
 
+            // Where the frame hook is missing, this is what adds the Kirmod button at the main menu.
+            swapOptionsScreen(mc);
+
             // Keeps the menus dark, also at the main menu where mod_Kirmod's hooks don't run (1.37).
             KirDarkMenus.tick(mc);
 
@@ -387,6 +391,9 @@ public class mod_Kirmod extends KirBaseMod
      */
     static void beforeFrame(Minecraft mc)
     {
+        // At the main menu too: there is no player there, so frame() doesn't run.
+        swapOptionsScreen(mc);
+
         if (mc.thePlayer != null)
         {
             frame(mc);
@@ -395,6 +402,15 @@ public class mod_Kirmod extends KirBaseMod
         if (DARK_THEME.enabled)
         {
             KirDarkMenus.update(mc);
+        }
+    }
+
+    /** Swaps an open vanilla options screen for GuiKirmodOptions (its Kirmod... button), with or without a world. */
+    static void swapOptionsScreen(Minecraft mc)
+    {
+        if (mc.currentScreen != null && mc.currentScreen.getClass() == GuiOptions.class)
+        {
+            GuiKirmodOptions.replace(mc, (GuiOptions)mc.currentScreen);
         }
     }
 
@@ -409,10 +425,7 @@ public class mod_Kirmod extends KirBaseMod
             screenToOpen = null;
         }
 
-        if (mc.currentScreen != null && mc.currentScreen.getClass() == GuiOptions.class)
-        {
-            GuiKirmodOptions.replace(mc, (GuiOptions)mc.currentScreen);
-        }
+        swapOptionsScreen(mc);
 
         // Only keeps track of held keys while a screen is open; a key held as a screen closes doesn't fire.
         KirHotkey.poll(mc);
