@@ -8,10 +8,12 @@ Kirmod's sources are shared by every version. The build folder gets:
 
 - src/: src/, then each folder listed in versions/<version>/layers.txt (code several versions share, such
   as layers/atlas-textures/ for the versions before 1.5), then versions/<version>/: the src/ of each laid
-  over the last. A file replaces the one of the same path before it, or adds one (each version has its
-  own KirCompat and its own copies of the vanilla subclasses that differ). Paths in
-  versions/<version>/remove.txt are left out, and the vanilla classes named in versions/<version>/renames.txt
-  are renamed in every source ("Vec3 Vec3D": before 1.3 the class is Vec3D).
+  over the last. A file replaces the one of the same path before it, or adds one (a stand-in, or what only
+  one version has). Paths in versions/<version>/remove.txt are left out. Each source then keeps the lines
+  meant for the version: what differs between versions (KirCompat, the Kir*Base classes...) is written once,
+  with each version's lines between //#if MC >= 1.5 / //#elif / //#else / //#endif (see preprocess), and a
+  source with no code left for the version is left out too. The vanilla classes named in
+  versions/<version>/renames.txt are renamed in every source ("Vec3 Vec3D": before 1.3 the class is Vec3D).
 - src/net/minecraft/src/KirNames.java, generated: the Minecraft version, and the obfuscated name of every
   vanilla field and method Kirmod looks up by reflection (KirUtil.findField(RenderGlobal.class,
   "worldRenderers") and the like), from versions/<version>/mappings.tsv.gz. A name that the version
@@ -99,6 +101,103 @@ def read_list(path):
         return []
     with open(path, encoding='utf-8') as fh:
         return [l.strip() for l in fh if l.strip() and not l.lstrip().startswith('#')]
+
+
+DIRECTIVE = re.compile(r'^\s*//#(if|elif|else|endif)\b(.*)$')
+CONDITION_TERM = re.compile(r'^MC\s*(==|!=|>=|<=|>|<)\s*(b?\d+(?:\.\d+)*)$')
+
+
+def condition_true(version, cond, where):
+    """
+    Evaluates a //#if condition for a version: terms "MC <op> <version>" (op one of == != >= <= > <), joined by &&
+    (binding tighter) and ||. Versions compare as Minecraft versions (optifine.version_key: b1.7.3 before 1.0, and
+    1.5 before 1.5.2, so "MC >= 1.5" is true for 1.5.2 and "MC < 1.5" is false for it).
+    """
+    key = optifine.version_key(version)
+    alternatives = []
+    for alternative in cond.split('||'):
+        terms = []
+        for term in alternative.split('&&'):
+            m = CONDITION_TERM.match(term.strip())
+            if not m:
+                fail('%s: "%s" is not a condition like "MC >= 1.5" (terms joined by && and ||)' % (where, cond.strip()))
+            op, other = m.group(1), optifine.version_key(m.group(2))
+            terms.append({'==': key == other, '!=': key != other, '>=': key >= other, '<=': key <= other,
+                          '>': key > other, '<': key < other}[op])
+        alternatives.append(all(terms))
+    return any(alternatives)
+
+
+def preprocess(version, src):
+    """
+    Keeps the lines of each source meant for this version. Code that differs between versions is written once, with
+    the differing lines between
+
+        //#if MC >= 1.5
+        ...
+        //#elif MC >= 1.3
+        ...
+        //#else
+        ...
+        //#endif
+
+    (nestable; see condition_true). Lines of the branches not taken, and the directives, become empty lines, so line
+    numbers in compile errors still match the source. A source left with no code at all (the whole file inside an
+    //#if, such as one with "//#if MC >= 1.3 && MC < 1.7" first and "//#endif" last) is not part of this version's
+    build. Returns the number of sources left out.
+    """
+    dropped = 0
+    for base, _, files in os.walk(src):
+        for name in files:
+            if not name.endswith('.java'):
+                continue
+            path = os.path.join(base, name)
+            with open(path, encoding='utf-8') as fh:
+                lines = fh.read().split('\n')
+            if not any(DIRECTIVE.match(l) for l in lines):
+                continue
+            rel = os.path.relpath(path, src)
+            # each open //#if: [this branch active, a branch of the chain already taken, an //#else seen]
+            stack = []
+            out = []
+            for n, line in enumerate(lines, 1):
+                where = '%s:%d' % (rel, n)
+                m = DIRECTIVE.match(line)
+                outer = all(frame[0] for frame in stack)
+                if not m:
+                    out.append(line if outer else '')
+                    continue
+                kind, rest = m.group(1), m.group(2).strip()
+                if kind == 'if':
+                    take = condition_true(version, rest, where)
+                    stack.append([take, take, False])
+                elif not stack:
+                    fail('%s: //#%s without //#if' % (where, kind))
+                elif kind == 'elif':
+                    frame = stack[-1]
+                    if frame[2]:
+                        fail('%s: //#elif after //#else' % where)
+                    take = not frame[1] and condition_true(version, rest, where)
+                    frame[0], frame[1] = take, frame[1] or take
+                elif kind == 'else':
+                    frame = stack[-1]
+                    if frame[2] or rest:
+                        fail('%s: //#else must be alone, once per //#if' % where)
+                    frame[0], frame[1], frame[2] = not frame[1], True, True
+                else:
+                    if rest:
+                        fail('%s: //#endif takes no condition' % where)
+                    stack.pop()
+                out.append('')
+            if stack:
+                fail('%s: //#if without //#endif' % rel)
+            if not any(l.strip() for l in out):
+                os.remove(path)
+                dropped += 1
+                continue
+            with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+                fh.write('\n'.join(out))
+    return dropped
 
 
 def load_mappings(version, packages=None):
@@ -388,6 +487,7 @@ def main():
         overlay(os.path.join(ROOT, layer, 'src'), os.path.join(out, 'src'))
         overlay(os.path.join(ROOT, layer, 'resources'), os.path.join(out, 'resources'))
     remove(out, read_list(os.path.join(vdir, 'remove.txt')))
+    preprocess(args.version, os.path.join(out, 'src'))
 
     cfg_path = os.path.join(vdir, 'omnimcp.json')
     with open(cfg_path, encoding='utf-8') as fh:

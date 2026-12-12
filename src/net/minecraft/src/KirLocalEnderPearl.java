@@ -1,3 +1,4 @@
+//#if MC >= 1.3 && MC < 1.7
 package net.minecraft.src;
 
 /**
@@ -25,3 +26,4 @@ public class KirLocalEnderPearl extends EntityEnderPearl
         }
     }
 }
+//#endif

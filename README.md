@@ -123,7 +123,7 @@ Kirmod is written once. `ci/layout.py` assembles each version's sources, and [MC
 flowchart TB
     subgraph K["Kirmod: ci/layout.py"]
         direction LR
-        S["src/<br/>shared code"] --> L["layers/<br/>code a few versions share"] --> V["versions/MC/<br/>that version's own files"]
+        S["src/<br/>shared code"] --> L["layers/<br/>code a few versions share"] --> V["versions/MC/<br/>what only that version has"]
     end
     subgraph M["MCPCommit"]
         direction LR
@@ -133,7 +133,7 @@ flowchart TB
     M --> Z["mod_Kirmod zip for that version"]
 ```
 
-- **Layout:** stacks `src/`, `layers/` and the version's folder, and writes an `omnimcp.json` recipe. A reflected name the version lacks fails the build.
+- **Layout:** stacks `src/`, `layers/` and the version's folder, keeps the lines meant for the version (`//#if MC >= 1.5` blocks, so a class that differs between versions is still one file), and writes an `omnimcp.json` recipe. A reflected name the version lacks fails the build.
 - **MCPCommit:** downloads that version's MCP and jar, decompiles, adds Kirmod, recompiles and reobfuscates.
 - **CI:** every push builds all **9 versions × 2 editions in parallel** and updates the [downloads branch](https://github.com/Korwith/Kirmod/tree/downloads).
 

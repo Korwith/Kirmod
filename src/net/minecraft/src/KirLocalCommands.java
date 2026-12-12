@@ -1,3 +1,4 @@
+//#if MC >= 1.3 && MC < 1.7
 package net.minecraft.src;
 
 import net.minecraft.client.Minecraft;
@@ -210,3 +211,4 @@ public class KirLocalCommands
         KirCompat.sendChat(player, KirCompat.translate("commands.tp.coordinates", new Object[] {KirCompat.username(player), Integer.valueOf(var3), Integer.valueOf(var4), Integer.valueOf(var5)}));
     }
 }
+//#endif

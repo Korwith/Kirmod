@@ -1,3 +1,4 @@
+//#if MC >= 1.3
 package net.minecraft.src;
 
 import java.lang.reflect.Field;
@@ -187,3 +188,4 @@ public class KirChunkCache extends KirChunkCacheBase
         return BiomeGenBase.plains;
     }
 }
+//#endif

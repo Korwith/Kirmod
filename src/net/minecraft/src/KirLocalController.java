@@ -1,3 +1,4 @@
+//#if MC >= 1.3 && MC < 1.7
 package net.minecraft.src;
 
 import java.lang.reflect.Field;
@@ -364,3 +365,4 @@ public class KirLocalController extends KirInteraction.KirPlayerController
         this.set(field, Boolean.valueOf(value));
     }
 }
+//#endif

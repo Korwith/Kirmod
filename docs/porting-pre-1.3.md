@@ -12,12 +12,14 @@ jar: startup, the frame hook, Kirmod's settings and Music screens, the OptiFine 
 controller and world hook swapped in), a backup, and CommandLib. Where the work differs from the plan below:
 
 - **Multi-Core Chunks is unavailable before 1.3** (option 3 of §6.3). Its builder, tessellator and chunk copy are
-  stand-ins in `layers/pre-integrated-server` (`KirChunkBuilder`, `KirTessellator`; `KirChunkCache` is removed).
+  stand-ins in `layers/pre-integrated-server` (`KirChunkBuilder`, `KirTessellator`; `KirChunkCache` is left out:
+  it is wrapped in `//#if MC >= 1.3`).
 - **End Overworld Sky and End Weather are unavailable before 1.3** for now (§11's open question): the sky-only
   rework is a follow-up.
 - **Festive Chests is unavailable on b1.7.3** (it follows Chest Models, which is redundant there).
-- A second layer, `layers/pre-1.2`, holds what b1.7.3, 1.0 and 1.1 share (`KirFont`, `KirCommandChat`,
-  `KirRenderGlobalBase`, `KirWorldRenderer`).
+- A second layer, `layers/pre-1.2`, holds what b1.7.3, 1.0 and 1.1 share (`KirFont`, `KirBaseMod`,
+  `KirWorldRenderer`). `KirCommandChat` and `KirRenderGlobalBase` started there and are now single `src/` files
+  with `//#if MC < 1.2` lines (see development.md, One source for every version).
 - `versions/<mc>/renames.txt` (§4.4's option) renames `Vec3` to `Vec3D` and `GuiTextField` to Kirmod's own
   `KirTextField` (the 1.3 API) in every laid-out source.
 - Modules for what a version lacks use `KirModule.unavailableBecause(reason)` (`KirCompat.HAS_END`,

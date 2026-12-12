@@ -47,31 +47,63 @@ python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --co
 
 | Path | What it is |
 |---|---|
-| `src/` | The code every version shares: nearly all of Kirmod. |
-| `layers/atlas-textures/` | Code more than one version shares: the block texture modules of the versions before 1.5 (terrain.png tiles drawn by `TextureFX` animations). Listed in `versions/1.3.2/layers.txt` and `versions/1.4.7/layers.txt`. |
-| `layers/texture-packs/` | The Texture Packs screen of 1.5.2 and later (`GuiKirmodTexturePacks`, `KirPackFiles`) and `KirLegacyPack`, which serves the bundled 1.4 packs in those versions' layout (see Texture packs from 1.5). Listed in the `layers.txt` of 1.5.2, 1.6.4 and 1.7.10; each has its own `KirTexturePacks`. |
-| `versions/<minecraft>/src/` | That version's own files: `KirCompat`, small `Kir*Base` classes, and its copies of the classes that differ too much to share (the Integrated Server Off classes, `KirPlayerManager`, the texture pack screen; for 1.5.2 the Icon-based block texture modules and `KirIconOverride`). |
+| `src/` | The code every version shares: nearly all of Kirmod, `KirCompat` and the `Kir*Base` classes included. Where versions differ, a class holds each version's lines between `//#if MC` lines (see below). A class only some versions have is wrapped in one `//#if` (the Integrated Server Off classes: `MC >= 1.3 && MC < 1.7`; the Icon-based block texture modules and `KirIconOverride`: `MC >= 1.5`). |
+| `layers/atlas-textures/` | Code more than one version shares: the block texture modules of the versions before 1.5 (terrain.png tiles drawn by `TextureFX` animations), and those versions' texture pack screen and `KirTexturePacks`. Listed in the `layers.txt` of Beta 1.7.3 to 1.4.7. |
+| `layers/texture-packs/` | The Texture Packs screen of 1.5.2 and later (`GuiKirmodTexturePacks`, `KirPackFiles`, `KirTexturePacks`) and `KirLegacyPack`, which serves the bundled 1.4 packs in those versions' layout (see Texture packs from 1.5). Listed in the `layers.txt` of 1.5.2, 1.6.4 and 1.7.10. |
+| `versions/<minecraft>/src/` | What only that version has: stand-ins that replace a shared class whole (1.7.10's `KirLocalGame`, Beta 1.7.3's Beta Lighting) and classes no other version could share (Beta 1.7.3's `KirWorldRenderer`, `KirRenderBlocks`, `KirSkinModel`). A version's own way of making a call goes in the shared class under `//#if MC`, never in a copy here. |
 | `layers/pre-integrated-server/` | What the versions before 1.3 (Beta 1.7.3, 1.0, 1.1, 1.2.5) share: no integrated server, so singleplayer runs on the client. Kirmod's frame hook is an `EntityRendererProxy` subclass and its world tick hook a `KirTileEntityList` (there is no profiler instance to hook), `KirInteraction`'s player controllers subclass each of `PlayerControllerSP`/`Creative`/`MP`, backups save on the client thread and hold the File IO thread during the copy, `KirTextField` stands in for `GuiTextField` (`renames.txt`), and the modules for what these versions lack say so (Integrated Server, OptiFine Render Fix, Rubies, End Overworld Sky, Multi-Core Chunks). |
-| `layers/pre-1.2/` | What Beta 1.7.3, 1.0 and 1.1 share on top of that: text trimming and wrapping (`KirFont`), the old chat screen (`KirCommandChat`), `WorldRenderer`'s and `RenderGlobal`'s older names. |
-| `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in `versions/1.6.4/layers.txt` and `versions/1.7.10/layers.txt`; each of them has its own `BaseMod` and `ModLoaderCompat`. |
+| `layers/pre-1.2/` | What Beta 1.7.3, 1.0 and 1.1 share on top of that: text trimming and wrapping (`KirFont`), `KirBaseMod` (ModLoader's capitalized hooks) and `WorldRenderer`'s older names. |
+| `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in `versions/1.6.4/layers.txt` and `versions/1.7.10/layers.txt`, with its `BaseMod` and `ModLoaderCompat`. |
 | `versions/<minecraft>/omnimcp.json` | MCP pack, ModLoader (`ModLoader-<minecraft>.zip` next to it for 1.4.7 and 1.5.2), patches. |
 | `versions/<minecraft>/optifine.json` | The OptiFine build made for that version, linked from DOWNLOADS.md (never bundled): its file in [OptiArchive](https://github.com/Korwith/OptiArchive), the archive commit it is read from, and its sha256 (`ci/optifine.py --update` picks them). |
 | `versions/<minecraft>/mappings.tsv.gz` | The version's MCP names and their obfuscated names, from `ci/extract_mappings.py`. |
 | `versions/<minecraft>/invtweaks-tree.txt` | Items added in that version, added to Inventory Tweaks' default tree. |
 | `versions/<minecraft>/renames.txt` | Before 1.3: vanilla classes the shared sources name otherwise (`Vec3 Vec3D`; `GuiTextField KirTextField`), renamed in every laid-out source. |
-| `versions/<minecraft>/textures.txt`, `remove.txt` | 1.5.2 and later: images exported as block icons (`textures/blocks/kirmod_*.png`; under `assets/minecraft/` from 1.6, with a `root` line), and paths left out. |
+| `versions/<minecraft>/textures.txt` | 1.5.2 and later: images exported as block icons (`textures/blocks/kirmod_*.png`; under `assets/minecraft/` from 1.6, with a `root` line). |
+| `versions/<minecraft>/remove.txt` | Paths of the build the version leaves out (none at the moment: a class only some versions have says so with a whole-file `//#if`). |
 | `versions/<minecraft>/resources/kirmod/texturepacks/legacy.txt` | 1.5.2 and later: where that version finds each image of a 1.4 texture pack, from `ci/make_legacy_pack_map.py`. |
 
 The layout copies `src/`, then each layer, then the version's folder over it (a file replaces the one of the same
-path), and generates `KirNames.java`. Kirmod's sources are written as if every vanilla class were in
+path), keeps each source's lines for the version (`//#if MC`, below), and generates `KirNames.java`. Kirmod's sources are written as if every vanilla class were in
 `net.minecraft.src` (as up to MCP 8); the layout corrects the imports for each version's own packages (1.6.4 has
 `Minecraft` in `net.minecraft.src`; 1.7.10's MCP puts every class in a package), from the class names in
 `versions/<minecraft>/mappings.tsv.gz`.
 
+### One source for every version: `//#if MC`
+
+A class is written once, even where versions differ. The lines that differ go between directives the layout reads,
+nestable, with conditions on `MC`, the version being built:
+
+```java
+    public static int itemID(Item item)
+    {
+//#if MC < 1.4
+        return item.shiftedIndex;
+//#elif MC < 1.7
+        return item.itemID;
+//#else
+        return Item.getIdFromItem(item);
+//#endif
+    }
+```
+
+- A condition is `MC <op> <version>` (`==`, `!=`, `>=`, `<=`, `>`, `<`), joined with `&&` and `||`. Versions compare
+  as Minecraft versions: `b1.7.3` is before `1.0`, and `1.5` before `1.5.2`, so `MC >= 1.5` holds for 1.5.2 and
+  `MC < 1.5` doesn't. Write `MC >= 1.5`/`MC < 1.5` for a range and `MC == 1.6.4` for one version.
+- The lines of the other branches and the directives become empty lines in the build, so line numbers in compile
+  errors match the source.
+- A file left with no code at all for a version (everything inside one `//#if`, first line to last) isn't in that
+  version's build: that is how a class says which versions have it (`//#if MC >= 1.3 && MC < 1.7` around
+  `KirLocalController`, `//#if MC >= 1.3` around `KirChunkCache`).
+- Keep directives out of comments: write a class or method comment once, saying where versions differ.
+- A shared class that a version replaces with something else entirely (a stand-in saying a module is unavailable)
+  can still live in `layers/` or `versions/<minecraft>/src/` under the same name; anything that is the same code with
+  other vanilla names goes in the one shared file.
+
 ### Writing code that works on every version
 
-- Write against 1.3.2's MCP names in `src/`. Where a vanilla name or call differs, add a method to **every**
-  `versions/*/src/net/minecraft/src/KirCompat.java` and call that (`KirCompat.itemID(item)`,
+- Write against 1.3.2's MCP names in `src/`. Where a vanilla name or call differs, add a method to `KirCompat`, with
+  each version's call under `//#if MC` where they differ, and call that (`KirCompat.itemID(item)`,
   `KirCompat.openContainer(player)`, `KirCompat.windowClick(...)` with a `KirCompat.CLICK_*` mode...).
 - Where a vanilla method you override changed its name or signature, extend the version's base class instead
   (`KirPlayerControllerBase.kirWindowClick`, `KirItemInWorldManagerBase.onServerTick`,
@@ -91,7 +123,8 @@ path), and generates `KirNames.java`. Kirmod's sources are written as if every v
   of quietly switching the feature off in game. `KirUtil.replaceBlock`/`replaceItem` need no name at all.
 - Mods extend `KirBaseMod`, not `BaseMod`, and call `registerKey`, `setInGameHook` and `setInGUIHook` through it:
   ModLoader before 1.2 capitalizes every hook (`OnTickInGame`, `KeyboardEvent`...; Beta 1.7.3 also has `Version()`, no
-  `load()` and no partial ticks), and those versions' `KirBaseMod` passes them on to the hooks Kirmod implements.
+  `load()` and no partial ticks), and those versions' `KirBaseMod` (`layers/pre-1.2/`) passes them on to the hooks
+  Kirmod implements.
 - A module for something a version doesn't have stays registered (its key stays in Kirmod.cfg) and is marked with
   `unavailableBecause(reason)`: it shows as unavailable with that reason and never runs (`KirCompat.HAS_END`,
   `HAS_TITLE_PANORAMA`, `HAS_ITEM_NBT`, `SHARED_VEC3_POOL` say what a version has).
