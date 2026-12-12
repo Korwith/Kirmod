@@ -26,7 +26,14 @@ OptiFine tab is grayed out.
 Every push is built by GitHub Actions with [MCPCommit](https://github.com/Korwith/MCPCommit) (`Korwith/MCPCommit@main`,
 so each run uses MCPCommit's main branch as it is at that moment): one build per Minecraft version in `versions/`,
 regular and Lite, each giving `mod_Kirmod[-Lite]-<version>-mc<minecraft>.zip` in the run's artifacts (see
-Installing). Pushing a tag like `v1.40` also publishes all of them as a GitHub release.
+Installing). Pushing a tag like `v1.40` also publishes all of them as a GitHub release, and then each zip, unchanged,
+as its own version of [Kirmod on Modrinth](https://modrinth.com/mod/kirmod) (`ci/modrinth.py`; Lite on the same page).
+
+The tag names `KIRMOD_VERSION` and a build: `v1.40` is build 1, `v1.40-build2` is build 2 (the same version with
+small changes). A tag that doesn't match `KIRMOD_VERSION` fails the run before anything is built. On Modrinth the
+versions are named `Kirmod 1.40 build 2 for 1.7.10` / `Kirmod Lite 1.40 build 2 for 1.7.10`, numbered
+`1.40-b2+1.7.10` / `1.40-b2-lite+1.7.10`. Re-running a tag's workflow uploads only what Modrinth doesn't have yet.
+The token is the `MODRINTH_API_KEY` repository secret (scopes: Create versions, Read versions, Read projects).
 
 `ci/layout.py <minecraft> [--lite]` lays out one build in `build/<minecraft>[-lite]/` and MCPCommit builds it:
 

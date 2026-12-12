@@ -29,6 +29,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 ci/optifine.py --check
 
+      # vVERSION or vVERSION-buildN, naming KIRMOD_VERSION: fails before 18 builds rather than after.
+      - name: Check the release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python3 ci/modrinth.py --tag "$GITHUB_REF_NAME" --label
+
       - id: list
         name: List the Minecraft versions
         run: echo "list=$(python3 ci/layout.py --list | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
@@ -103,9 +108,43 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSIONS: ${{ join(fromJson(needs.versions.outputs.list), ', ') }}
         run: |
-          version=$(sed -n 's/.*KIRMOD_VERSION = "\([^"]*\)".*/\1/p' src/net/minecraft/src/mod_Kirmod.java)
+          label=$(python3 ci/modrinth.py --tag "$GITHUB_REF_NAME" --label)
           ls -la dist
           gh release create "$GITHUB_REF_NAME" dist/*.zip \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Kirmod $version for Minecraft $VERSIONS" \
+            --title "Kirmod $label for Minecraft $VERSIONS" \
             --generate-notes
+
+  # The same zips as the GitHub release, each as its own version of https://modrinth.com/mod/kirmod (Lite
+  # too, as "Kirmod Lite ..."), with the release's notes as changelog. See ci/modrinth.py for the version
+  # numbers; re-running uploads only what Modrinth doesn't have yet.
+  modrinth:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: release
+    runs-on: ubuntu-latest
+    concurrency:
+      group: modrinth
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: mod_Kirmod-*
+          path: dist
+          merge-multiple: true
+
+      - name: Get the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body --jq .body
+            echo
+            echo "[GitHub release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME)"
+          } > "$RUNNER_TEMP/changelog.md"
+
+      - name: Publish to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_API_KEY }}
+          MODRINTH_PROJECT: kirmod
+        run: python3 ci/modrinth.py --tag "$GITHUB_REF_NAME" --dist dist --changelog "$RUNNER_TEMP/changelog.md"
