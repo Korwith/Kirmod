@@ -5,6 +5,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import org.lwjgl.opengl.GL11;
@@ -23,7 +26,6 @@ import net.minecraft.server.MinecraftServer;
 //#endif
 //#if MC >= 1.6
 import javax.imageio.ImageIO;
-import java.util.HashMap;
 import java.util.WeakHashMap;
 //#endif
 
@@ -3811,4 +3813,338 @@ public final class KirCompat
 //#else
     public static final boolean HAS_ITEM_NBT = true;
 //#endif
+    /* ------------------------------------------------------------------ Statistics (1.40, KirStats) */
+
+    /** Whether each singleplayer world keeps its own stats on the server, with kill stats per mob (from 1.7). */
+//#if MC < 1.7
+    public static final boolean HAS_WORLD_STATS = false;
+//#else
+    public static final boolean HAS_WORLD_STATS = true;
+//#endif
+
+    /** Every registered stat and achievement (StatList.allStats). */
+    public static List allStats()
+    {
+//#if MC < 1.2
+        return StatList.field_25188_a;
+//#else
+        return StatList.allStats;
+//#endif
+    }
+
+    /** A stat's id as text: a number before 1.7 (2000), a name from 1.7 ("stat.walkOneCm"). */
+    public static String statKey(StatBase stat)
+    {
+        return String.valueOf(stat.statId);
+    }
+
+    /** A stat's name in the game's language. */
+    public static String statName(StatBase stat)
+    {
+//#if MC < 1.7
+        return stat.toString();
+//#else
+        return stat.func_150951_e().getUnformattedText();
+//#endif
+    }
+
+    /** A value of a stat as the stats screen writes it (time, distance or a plain count). */
+    public static String formatStat(StatBase stat, int value)
+    {
+//#if MC < 1.3
+        return stat.func_27084_a(value);
+//#else
+        return stat.func_75968_a(value);
+//#endif
+    }
+
+    /**
+     * The block or item a stat counts (mined, crafted, used or broken), or -1. Before 1.7 these are numbered by kind
+     * (KirStats.MINE_BASE...) plus the item id; from 1.7 the stat holds its item.
+     */
+    public static int statItemId(StatBase stat)
+    {
+//#if MC < 1.7
+        int var1 = stat.statId;
+        return var1 >= 0x1000000 && var1 < 0x1040000 ? var1 & 0xFFFF : -1;
+//#else
+        if (stat instanceof StatCrafting && ((StatCrafting)stat).func_150959_a() != null)
+        {
+            return Item.getIdFromItem(((StatCrafting)stat).func_150959_a());
+        }
+
+        return -1;
+//#endif
+    }
+
+    /**
+     * The mobs with kill stats (from 1.7; none before): for each, {spawn egg damage (Integer), entity name,
+     * "killed" stat, "killed by" stat}.
+     */
+    public static List mobStats()
+    {
+        List var0 = new ArrayList();
+//#if MC >= 1.7
+        Iterator var1 = EntityList.entityEggs.values().iterator();
+
+        while (var1.hasNext())
+        {
+            EntityList.EntityEggInfo var2 = (EntityList.EntityEggInfo)var1.next();
+            String var3 = EntityList.getStringFromID(var2.spawnedID);
+
+            if (var3 != null && var2.field_151512_d != null && var2.field_151513_e != null)
+            {
+                var0.add(new Object[] {Integer.valueOf(var2.spawnedID), StatCollector.translateToLocal("entity." + var3 + ".name"), var2.field_151512_d, var2.field_151513_e});
+            }
+        }
+//#endif
+        return var0;
+    }
+
+    /** The stats the client keeps: the game's own before 1.7, the player's (sent by the server) from 1.7. */
+    public static StatFileWriter clientStats(Minecraft mc)
+    {
+//#if MC < 1.7
+        return mc.statFileWriter;
+//#else
+        return mc.thePlayer == null ? null : mc.thePlayer.func_146107_m();
+//#endif
+    }
+
+    /** A stat's value in a StatFileWriter. */
+    public static int statValue(StatFileWriter writer, StatBase stat)
+    {
+        return writer.writeStat(stat);
+    }
+
+    /** The launcher's user name, which names the stats files before 1.7. */
+    public static String sessionUsername(Minecraft mc)
+    {
+//#if MC < 1.6
+        return mc.session != null ? mc.session.username : null;
+//#else
+        return mc.getSession() != null ? mc.getSession().getUsername() : null;
+//#endif
+    }
+
+//#if MC < 1.7
+//#if MC < 1.3
+    private static final Field STATS_TOTAL = KirUtil.findField(StatFileWriter.class, "field_25102_a");
+    private static final Field STATS_UNSENT = KirUtil.findField(StatFileWriter.class, "field_25101_b");
+    private static final Field STATS_CHANGED = KirUtil.findField(StatFileWriter.class, "field_27189_c");
+//#else
+    private static final Field STATS_TOTAL = KirUtil.findField(StatFileWriter.class, "field_77457_a");
+    private static final Field STATS_UNSENT = KirUtil.findField(StatFileWriter.class, "field_77455_b");
+    private static final Field STATS_CHANGED = KirUtil.findField(StatFileWriter.class, "field_77456_c");
+//#endif
+
+    /**
+     * Sets the client's stats to values (StatBase to Integer; a stat left out becomes 0, so an achievement left out is
+     * locked again) and writes the stats file at once. Before 1.7 the client keeps the stats: a total, and the part
+     * not yet sent to Mojang's long-gone stats server, which is what the game saves (stats_USER_unsent.dat). The
+     * part the server once confirmed (stats_USER.dat, usually absent) is kept, so the totals come out as asked.
+     * Main thread. Returns false if the game's fields could not be reached.
+     */
+    public static boolean setClientStats(Minecraft mc, Map values)
+    {
+        StatFileWriter var2 = mc.statFileWriter;
+
+        if (var2 == null || STATS_TOTAL == null || STATS_UNSENT == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            Map var3 = (Map)STATS_TOTAL.get(var2);
+            Map var4 = (Map)STATS_UNSENT.get(var2);
+            Map var5 = new HashMap();
+            Iterator var6 = var3.keySet().iterator();
+
+            // What the stats server confirmed: the total less the unsent part.
+            while (var6.hasNext())
+            {
+                Object var7 = var6.next();
+                Integer var8 = (Integer)var3.get(var7);
+                Integer var9 = (Integer)var4.get(var7);
+                int var10 = (var8 == null ? 0 : var8.intValue()) - (var9 == null ? 0 : var9.intValue());
+
+                if (var10 != 0)
+                {
+                    var5.put(var7, Integer.valueOf(var10));
+                }
+            }
+
+            var3.clear();
+            var4.clear();
+            Iterator var11 = values.keySet().iterator();
+
+            while (var11.hasNext())
+            {
+                Object var12 = var11.next();
+                int var13 = ((Integer)values.get(var12)).intValue();
+
+                if (var13 == 0)
+                {
+                    continue;
+                }
+
+                Integer var14 = (Integer)var5.get(var12);
+                var3.put(var12, Integer.valueOf(var13));
+                var4.put(var12, Integer.valueOf(var13 - (var14 == null ? 0 : var14.intValue())));
+            }
+
+            if (STATS_CHANGED != null)
+            {
+                STATS_CHANGED.setBoolean(var2, true);
+            }
+
+            var2.syncStats();
+            return true;
+        }
+        catch (Exception var15)
+        {
+            KirUtil.log("Could not set the statistics", var15);
+            return false;
+        }
+    }
+//#else
+    private static final Field STATS_MAP = KirUtil.findField(StatFileWriter.class, "field_150875_a");
+
+    /** The integrated server's stats of the host player (from 1.7 the server keeps each player's stats in the world), or null. */
+    public static StatisticsFile serverStats(Minecraft mc)
+    {
+        EntityPlayerMP var1 = hostPlayer(mc);
+        return var1 == null ? null : MinecraftServer.getServer().getConfigurationManager().func_152602_a(var1);
+    }
+
+    /** The host player on the integrated server, or null outside singleplayer. */
+    public static EntityPlayerMP hostPlayer(Minecraft mc)
+    {
+        IntegratedServer var1 = mc.getIntegratedServer();
+
+        if (var1 == null || mc.thePlayer == null || MinecraftServer.getServer() != var1 || var1.getConfigurationManager() == null)
+        {
+            return null;
+        }
+
+        return playerByName(var1, username(mc.thePlayer));
+    }
+
+    /** The seed of the singleplayer world, which tells two worlds of the same folder name apart. */
+    public static long serverSeed(Minecraft mc)
+    {
+        IntegratedServer var1 = mc.getIntegratedServer();
+        return var1 != null && var1.worldServers != null && var1.worldServers.length > 0 && var1.worldServers[0] != null ? var1.worldServers[0].getSeed() : 0L;
+    }
+
+    /**
+     * Sets the host player's stats on the integrated server to values (StatBase to Integer; a stat left out becomes 0)
+     * and saves them to the world, then sends them to the client. The map is written directly, so restoring an
+     * achievement doesn't announce it in chat as earning it does. Server thread.
+     */
+    public static boolean setServerStats(Minecraft mc, EntityPlayerMP player, Map values)
+    {
+        StatisticsFile var3 = MinecraftServer.getServer().getConfigurationManager().func_152602_a(player);
+
+        if (var3 == null || STATS_MAP == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            Map var4 = (Map)STATS_MAP.get(var3);
+            Map var5 = new HashMap();
+            Iterator var6 = var4.keySet().iterator();
+
+            // Everything the player had is sent, so stats that go to 0 go to 0 on the client too.
+            while (var6.hasNext())
+            {
+                var5.put(var6.next(), Integer.valueOf(0));
+            }
+
+            var4.clear();
+            Iterator var7 = values.keySet().iterator();
+
+            while (var7.hasNext())
+            {
+                StatBase var8 = (StatBase)var7.next();
+                int var9 = ((Integer)values.get(var8)).intValue();
+
+                if (var9 != 0)
+                {
+                    TupleIntJsonSerializable var10 = new TupleIntJsonSerializable();
+                    var10.setIntegerValue(var9);
+                    var4.put(var8, var10);
+                }
+
+                var5.put(var8, Integer.valueOf(var9));
+            }
+
+            var3.func_150877_d();
+            var3.func_150883_b();
+
+            // The client's copy first, so achievements coming back don't pop up as newly earned.
+            StatFileWriter var11 = clientStats(mc);
+
+            if (var11 != null)
+            {
+                Iterator var12 = var5.keySet().iterator();
+
+                while (var12.hasNext())
+                {
+                    StatBase var13 = (StatBase)var12.next();
+                    var11.func_150873_a(mc.thePlayer, var13, ((Integer)var5.get(var13)).intValue());
+                }
+            }
+
+            player.playerNetServerHandler.sendPacket(new S37PacketStatistics(var5));
+            return true;
+        }
+        catch (Exception var14)
+        {
+            KirUtil.log("Could not set the statistics", var14);
+            return false;
+        }
+    }
+
+    /** Asks the server for the player's stats, as vanilla's stats screen does when it opens. */
+    public static void requestStats(Minecraft mc)
+    {
+        if (mc.getNetHandler() != null)
+        {
+            mc.getNetHandler().addToSendQueue(new C16PacketClientStatus(C16PacketClientStatus.EnumState.REQUEST_STATS));
+        }
+    }
+//#endif
+
+    /** The screen vanilla's stats screen goes back to. */
+    private static final Field STATS_PARENT = KirUtil.findField(GuiStats.class,
+//#if MC < 1.0
+        "field_27152_a");
+//#elif MC < 1.7
+        "parentGui");
+//#else
+        "field_146549_a");
+//#endif
+
+    /** The screen an open vanilla stats screen returns to, or null. */
+    public static GuiScreen statsParent(GuiStats screen)
+    {
+        try
+        {
+            return STATS_PARENT == null ? null : (GuiScreen)STATS_PARENT.get(screen);
+        }
+        catch (Exception var2)
+        {
+            return null;
+        }
+    }
+
+    /** Vanilla's stats screen over parent. */
+    public static GuiStats newVanillaStats(Minecraft mc, GuiScreen parent)
+    {
+        return new GuiStats(parent, clientStats(mc));
+    }
 }

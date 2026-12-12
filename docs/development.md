@@ -271,6 +271,61 @@ enum, from `FOG_FANCY` on, in every version (`KirCompat.optionsClass()` and the 
 OptiFine running (not installed, or installed in `mods/` on Beta 1.7.3–1.5.2, where the game's classes win), the tab is
 grayed out.
 
+## Statistics screen and stats backups (1.40)
+
+**The screen** (`GuiKirmodStats`) replaces vanilla's stats screen while **Statistics Screen** (Interface tab) is
+Modern, the default: `mod_Kirmod.swapOptionsScreen` swaps an open `GuiStats` for it every frame, keeping the screen
+vanilla's would return to (`KirCompat.statsParent`). It is laid out like Kirmod's other screens, with a sidebar:
+
+- **Overview**: cards for time played, distance, blocks mined, items crafted, mobs killed (and deaths) and
+  achievements, a pie chart of the distances, and one of the most mined, crafted, used (or, from 1.7, killed);
+  clicking its title shows the next. The sidebar has a ring of the achievements earned.
+- **General**: every general stat, grouped (time and sessions, movement with bars, combat, other).
+- **Blocks**, **Items** and (1.7) **Mobs**: tables with icons, sorted by any column (click its header, again to flip),
+  searched from the footer, or shown as a pie chart of the sorted column (Show Chart). Before 1.7 there are no kill
+  stats per mob, so there is no Mobs tab.
+- **Backups**: the stats backups, with Backup Now, Restore, Delete, Open Folder and the backup settings.
+
+"Classic View" opens vanilla's screen over it (`GuiKirmodStats.classicOpen` keeps it from being swapped). From 1.7 the
+server sends the stats when a stats screen asks: the screen asks too (`KirCompat.requestStats`), implements
+`IProgressMeter` (1.7 only, `//#if` on the class line) and says it is loading until they come.
+
+**Whose stats** (`KirStats`): before 1.7 the client keeps one set per launcher user (`.minecraft/stats/stats_USER_unsent.dat`,
+for every world and server); from 1.7 the integrated server keeps the player's in each world (`saves/WORLD/stats/UUID.json`),
+and in multiplayer the server has them, so backups are for singleplayer worlds only. Kirmod's files are in
+`.minecraft/kirmod/stats/PROFILE/`: `user-NAME` before 1.7, `world-FOLDER-SEED` from 1.7 (the seed, so a new world
+with an old one's folder name doesn't get its stats).
+
+**Sealed files.** Each backup and the journal is text (`s:KEY=VALUE` lines, keys from `KirCompat.statKey`: numbers before
+1.7, names from 1.7) ending in an HMAC-SHA256 seal keyed with the profile's folder name. A file that fails its seal is
+never used; a backup that fails is deleted, and the Backups tab says how many were. The seal stops editing with a text
+editor, not someone who reads this source.
+
+**The journal** is the stats as Kirmod last saw them in game: written every 2 seconds when they changed, when the world
+closes (from 1.7) and at exit (a shutdown hook). When the stats are first read (3 seconds after startup before 1.7,
+after a world opens from 1.7) they are compared with it, or with the newest backup if the journal is missing or fails
+its seal:
+
+- higher than the journal by more than a few seconds of play could add (`KirStats.slack`; none for achievements):
+  changed outside the game, **reset** to the journal;
+- lower: lost (Minecraft loses stats in crashes), **restored** from the journal;
+- higher by less than that: play after the journal's last write (a crash), kept.
+
+The stats screen shows a notice saying which happened. Stats earned while playing without Kirmod count as changed
+outside the game. Stats of another Minecraft version sharing `.minecraft` (keys this version doesn't have) are kept in
+the journal and backups as they were.
+
+**Setting the stats** (restore, reset): before 1.7 `KirCompat.setClientStats` rewrites `StatFileWriter`'s two maps (the
+total, and the part not yet sent to Mojang's old stats server, which is what the game saves) by reflection and saves at
+once. From 1.7 `KirCompat.setServerStats` writes the server's `StatisticsFile` map directly (so restored achievements
+aren't announced in chat), saves it, updates the client's copy and sends the stats packet; it runs on the server thread
+(a world tick, `KirModuleStatsBackups.onServerWorldTick`), or from the client while the game is paused (the stats screen pauses it) or after 2 seconds if that hook doesn't run.
+
+**Settings** (Backups tab): **Stats Backup** (Off, 5 min to 2 hours of time played in a world, default 15 min; backs up
+only if the stats changed; switching the module off in Kirmod.cfg turns the journal and the check off too) with a panel
+(Backup Now, Statistics...), and **Keep Stats Backups** (5 to 50 or All automatic ones, default 10; Backup Now ones are
+kept, "Pre-restore" ones up to 5). Restoring backs up the current stats first.
+
 ## Inventory Tweaks and Click Tweaks (1.39)
 
 Both are built into Kirmod's settings since 1.39, as two groups of the **Convenience** tab (two tabs of their own

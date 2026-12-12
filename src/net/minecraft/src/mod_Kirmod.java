@@ -122,6 +122,9 @@ public class mod_Kirmod extends KirBaseMod
     public static final KirModuleBackups AUTO_BACKUP = new KirModuleBackups();
     public static final KirModuleBackupLimit BACKUP_LIMIT = new KirModuleBackupLimit();
     public static final KirModuleBackupIndicator BACKUP_HUD = new KirModuleBackupIndicator();
+    public static final KirModuleStatsBackups STATS_BACKUP = new KirModuleStatsBackups();
+    public static final KirModuleStatsBackupLimit STATS_BACKUP_LIMIT = new KirModuleStatsBackupLimit();
+    public static final KirModuleStatsScreen STATS_SCREEN = new KirModuleStatsScreen();
     public static final KirModuleMenuDarkness MENU_DARKNESS = new KirModuleMenuDarkness();
     public static final KirModuleMenuBlur MENU_BLUR = new KirModuleMenuBlur();
     public static final KirModuleDarkTheme DARK_THEME = new KirModuleDarkTheme();
@@ -209,10 +212,13 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(AUTO_BACKUP);
         registerModule(BACKUP_LIMIT);
         registerModule(BACKUP_HUD);
+        registerModule(STATS_BACKUP);
+        registerModule(STATS_BACKUP_LIMIT);
         registerModule(MENU_DARKNESS);
         registerModule(MENU_BLUR);
         registerModule(DARK_THEME);
         registerModule(DARK_THEME_TINT);
+        registerModule(STATS_SCREEN);
         registerModule(MUSIC_FREQUENCY);
         registerModule(MUSIC_PITCH);
         registerModule(MUSIC_ORDER);
@@ -226,7 +232,7 @@ public class mod_Kirmod extends KirBaseMod
     }
 
     /** Kirmod's own version; omnimcp.json reads it from here for the file name. */
-    public static final String KIRMOD_VERSION = "1.39";
+    public static final String KIRMOD_VERSION = "1.40";
 
     public String getVersion()
     {
@@ -373,10 +379,16 @@ public class mod_Kirmod extends KirBaseMod
             // Keeps the menus dark, also at the main menu where mod_Kirmod's hooks don't run (1.37).
             KirDarkMenus.tick(mc);
 
-            // In a world mod_Kirmod's tick runs the music player; at the main menu only this does (1.36).
+            // In a world mod_Kirmod's tick runs the music player; at the main menu only this does (1.36). The same
+            // for the stats journal and check (1.40): before 1.7 the stats are there at the main menu too.
             if (mc.theWorld == null)
             {
                 KirMusic.update(mc);
+
+                if (STATS_BACKUP.enabled)
+                {
+                    STATS_BACKUP.update(mc);
+                }
             }
         }
         catch (Throwable var2)
@@ -405,13 +417,18 @@ public class mod_Kirmod extends KirBaseMod
         }
     }
 
-    /** Swaps an open vanilla options screen for GuiKirmodOptions (its Kirmod... button), with or without a world. */
+    /**
+     * Swaps an open vanilla options screen for GuiKirmodOptions (its Kirmod... button), with or without a world, and
+     * vanilla's stats screen for Kirmod's (GuiKirmodStats, 1.40) while Statistics Screen is Modern.
+     */
     static void swapOptionsScreen(Minecraft mc)
     {
         if (mc.currentScreen != null && mc.currentScreen.getClass() == GuiOptions.class)
         {
             GuiKirmodOptions.replace(mc, (GuiOptions)mc.currentScreen);
         }
+
+        GuiKirmodStats.swap(mc);
     }
 
     /** The per-frame work while a player exists: from beforeFrame, or from ModLoader's hooks without it. */

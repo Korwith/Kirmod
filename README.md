@@ -4,7 +4,7 @@
 
 **Performance and quality-of-life mod for classic Minecraft, from Beta 1.7.3 to 1.7.10.**
 
-[![Version](https://img.shields.io/badge/Kirmod-1.39-2ea44f?style=for-the-badge)](https://github.com/Korwith/Kirmod/releases)
+[![Version](https://img.shields.io/badge/Kirmod-1.40-2ea44f?style=for-the-badge)](https://github.com/Korwith/Kirmod/releases)
 [![Minecraft](https://img.shields.io/badge/Minecraft-b1.7.3%20→%201.7.10-8250df?style=for-the-badge)](#where-each-one-works)
 [![Versions](https://img.shields.io/badge/Builds-9%20versions-1f6feb?style=for-the-badge)](#one-codebase-nine-versions)
 [![OptiFine](https://img.shields.io/badge/OptiFine-optional-d9822b?style=for-the-badge)](https://github.com/Korwith/OptiArchive)
@@ -73,6 +73,8 @@ Everything is a setting in Kirmod's own searchable settings screen (or `/kirmod`
 | Feature | What it does |
 |:--|:--|
 | **Auto Backup** | Zips your world every 5 min – 2 h while you keep playing, with a progress icon and a backup limit. |
+| **Modern Statistics** | A new Statistics screen: overview cards, pie charts of how you travel and what you mine, craft and kill, sortable and searchable block, item (and 1.7 mob) tables. Classic View, or the setting, brings vanilla's back. |
+| **Stats Backup** | Backs up your statistics and achievements on a timer, sealed so they can't be edited, and restores them in one click. Stats lost in a crash come back; stats edited outside the game are reset. |
 | **Isometric & Panorama Screenshots** | F2 takes an aerial isometric shot, or six title-screen panorama images. |
 | **Music Player** | Frequency, pitch, order, plus Nether and End soundtracks. |
 | **Held Item Name · `/rename`** | Item name above the hotbar, and rename items client-side. |
