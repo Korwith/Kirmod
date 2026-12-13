@@ -731,18 +731,10 @@ public final class KirCompat
     }
 //#endif
 
-//#if MC < 1.5
-    /** new ChunkCache. */
-//#elif MC < 1.7
-    /** new ChunkCache: 1.5 adds how far around the area chunks are taken (vanilla's WorldRenderer: 1). */
-//#endif
+    /** The ChunkCache a chunk is built from: a KirLitChunkCache, which adds Dynamic Lights' light. */
     public static ChunkCache newChunkCache(World world, int x0, int y0, int z0, int x1, int y1, int z1)
     {
-//#if MC < 1.5
-        return new ChunkCache(world, x0, y0, z0, x1, y1, z1);
-//#else
-        return new ChunkCache(world, x0, y0, z0, x1, y1, z1, 1);
-//#endif
+        return new KirLitChunkCache(world, x0, y0, z0, x1, y1, z1);
     }
 
 //#if MC < 1.3
@@ -3798,6 +3790,13 @@ public final class KirCompat
     public static final boolean HAS_END = false;
 //#else
     public static final boolean HAS_END = true;
+//#endif
+
+    /** Whether the version lights the world through a lightmap (from 1.0; Beta 1.7.3 colors by brightness). */
+//#if MC < 1.0
+    public static final boolean HAS_LIGHTMAP = false;
+//#else
+    public static final boolean HAS_LIGHTMAP = true;
 //#endif
 
     /** Whether the title screen has a panorama (from 1.0), which Panorama Screenshots take pictures for. */

@@ -2,18 +2,14 @@
 package net.minecraft.src;
 
 /**
- * ChunkCache with the same constructor in every version, and the chunk workers' own Vec3 pools before 1.7. 1.5 adds
- * how far around the area chunks are taken, which is 1 as in vanilla's WorldRenderer.
+ * Multi-Core Chunks' ChunkCache: the chunk workers' own Vec3 pools before 1.7, and tile entities looked up through
+ * copiedTileEntity. Dynamic Lights' light comes from KirLitChunkCache.
  */
-public class KirChunkCacheBase extends ChunkCache
+public class KirChunkCacheBase extends KirLitChunkCache
 {
     public KirChunkCacheBase(World par1World, int x0, int y0, int z0, int x1, int y1, int z1)
     {
-//#if MC < 1.5
         super(par1World, x0, y0, z0, x1, y1, z1);
-//#else
-        super(par1World, x0, y0, z0, x1, y1, z1, 1);
-//#endif
     }
 
 //#if MC < 1.7

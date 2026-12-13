@@ -646,6 +646,10 @@ public class KirSkins
                 return;
             }
 
+//#if MC >= 1.0
+            KirDynamicLights.lightEntity(par1Entity, par9);
+//#endif
+
             if (!useWideModel(par1Entity))
             {
                 super.doRender(par1Entity, par2, par4, par6, par8, par9);

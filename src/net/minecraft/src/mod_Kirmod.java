@@ -33,6 +33,7 @@ import net.minecraft.client.Minecraft;
  *   - KirModuleBlockOutline    Block Outline (Visuals)
  *   - KirModuleHeldItemName    Held Item Name (Visuals; from InventoryManagerPlus)
  *   - KirModuleItems3D         3D Dropped Items (Visuals; 1.40)
+ *   - KirModuleDynamicLights   Dynamic Lights (Visuals; 1.40; KirDynamicLights, KirLitChunkCache)
  *   - KirModuleBetaLighting    Beta Lighting (Visuals > Overworld)
  *   - KirModuleEndSky          End Overworld Sky (Visuals > End Dimension)
  *   - KirModuleEndWeather      End Weather (Visuals > End Dimension)
@@ -115,6 +116,7 @@ public class mod_Kirmod extends KirBaseMod
     public static final KirModuleBetaLighting BETA_LIGHTING = new KirModuleBetaLighting();
     public static final KirModuleHeldItemName HELD_ITEM_NAME = new KirModuleHeldItemName();
     public static final KirModuleItems3D ITEMS_3D = new KirModuleItems3D();
+    public static final KirModuleDynamicLights DYNAMIC_LIGHTS = new KirModuleDynamicLights();
     public static final KirModuleEndSky END_SKY = new KirModuleEndSky();
     public static final KirModuleEndWeather END_WEATHER = new KirModuleEndWeather();
     public static final KirModuleIsometric ISOMETRIC = new KirModuleIsometric();
@@ -190,6 +192,7 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(BLOCK_OUTLINE);
         registerModule(HELD_ITEM_NAME);
         registerModule(ITEMS_3D);
+        registerModule(DYNAMIC_LIGHTS);
         registerModule(BETA_LIGHTING);
         registerModule(END_SKY);
         registerModule(END_WEATHER);

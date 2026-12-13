@@ -7,10 +7,13 @@ import java.util.List;
 import org.lwjgl.opengl.GL11;
 
 /**
- * A chunk renderer that builds its chunk with KirRenderBlocks while Beta Lighting's smooth lighting is
- * on, and exactly like vanilla otherwise.
+ * A chunk renderer that builds its chunk itself while Beta Lighting's smooth lighting or Dynamic Lights is on
+ * (KirRenderGlobal.buildsChunks), and exactly like vanilla otherwise.
  *
- * updateRenderer() is a copy of vanilla's with `new KirRenderBlocks` in place of `new RenderBlocks`.
+ * updateRenderer() is a copy of vanilla's that reads the chunk through KirCompat.newChunkCache (a KirLitChunkCache,
+ * which adds Dynamic Lights' light) and draws it with KirRenderBlocks while Beta's smooth lighting is on. Before 1.2
+ * WorldRenderer also takes its size (16; updateRenderer is the same as 1.2's for that size); Beta 1.7.3 doesn't count
+ * the bytes drawn.
  * Forge patches this method (render pass and per-block texture hooks, Block.hasTileEntity(metadata) and
  * canRenderInPass), so when Forge is there the copy calls those through reflection, in the same places
  * Forge's version does.
@@ -22,7 +25,9 @@ public class KirWorldRenderer extends WorldRenderer
 {
     private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList");
     private static final Field fieldTileEntities = KirUtil.findField(WorldRenderer.class, "tileEntities");
+//#if MC >= 1.0
     private static final Field fieldBytesDrawn = KirUtil.findField(WorldRenderer.class, "bytesDrawn");
+//#endif
     private static final Field fieldIsInitialized = KirUtil.findField(WorldRenderer.class, "isInitialized");
 
     /** Forge's hooks, all null without Forge. */
@@ -56,12 +61,20 @@ public class KirWorldRenderer extends WorldRenderer
         }
     }
 
+//#if MC < 1.0
+    private static boolean failed = fieldGlRenderList == null || fieldTileEntities == null || fieldIsInitialized == null;
+//#else
     private static boolean failed = fieldGlRenderList == null || fieldTileEntities == null || fieldBytesDrawn == null || fieldIsInitialized == null;
+//#endif
 
     /** Never called: wrap() makes the instance without a constructor. */
     private KirWorldRenderer(World par1World, List par2List, int par3, int par4, int par5, int par6)
     {
+//#if MC < 1.2
+        super(par1World, par2List, par3, par4, par5, 16, par6);
+//#else
         super(par1World, par2List, par3, par4, par5, par6);
+//#endif
     }
 
     /** A KirWorldRenderer with renderer's state, which it replaces; renderer itself if that fails. */
@@ -84,7 +97,7 @@ public class KirWorldRenderer extends WorldRenderer
 
     public void updateRenderer()
     {
-        if (failed || !this.needsUpdate || !mod_Kirmod.BETA_LIGHTING.isSmoothActive())
+        if (failed || !this.needsUpdate || !KirRenderGlobal.buildsChunks())
         {
             super.updateRenderer();
             return;
@@ -97,13 +110,13 @@ public class KirWorldRenderer extends WorldRenderer
         catch (Exception var2)
         {
             failed = true;
-            KirUtil.log("Could not build a chunk with Beta's smooth lighting, using vanilla's", var2);
+            KirUtil.log("Could not build a chunk with Beta's smooth lighting or Dynamic Lights, using vanilla's", var2);
             this.needsUpdate = true;
             super.updateRenderer();
         }
     }
 
-    /** Vanilla's (or Forge's) updateRenderer with KirRenderBlocks. */
+    /** Vanilla's (or Forge's) updateRenderer from a KirLitChunkCache, with KirRenderBlocks for Beta's smooth lighting. */
     private void buildChunk() throws Exception
     {
         Tessellator var1 = Tessellator.instance;
@@ -132,7 +145,7 @@ public class KirWorldRenderer extends WorldRenderer
         if (!KirCompat.isEmptyCache(var13))
         {
             ++chunksUpdated;
-            KirRenderBlocks var14 = new KirRenderBlocks(var13);
+            RenderBlocks var14 = mod_Kirmod.BETA_LIGHTING.isSmoothActive() ? new KirRenderBlocks(var13) : new RenderBlocks(var13);
             int var15 = 0;
 
             for (int var16 = 0; var16 < 2; ++var16)
@@ -222,7 +235,11 @@ public class KirWorldRenderer extends WorldRenderer
                         afterRenderPass.invoke((Object)null, new Object[] {Integer.valueOf(var16)});
                     }
 
+//#if MC < 1.0
+                    var1.draw();
+//#else
                     var15 += var1.draw();
+//#endif
                     GL11.glPopMatrix();
                     GL11.glEndList();
                     KirCompat.setTranslation(var1, 0.0D, 0.0D, 0.0D);
@@ -243,7 +260,9 @@ public class KirWorldRenderer extends WorldRenderer
                 }
             }
 
+//#if MC >= 1.0
             fieldBytesDrawn.setInt(this, var15);
+//#endif
         }
 
         HashSet var28 = new HashSet();

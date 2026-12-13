@@ -10,14 +10,16 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 
 /**
- * mc.renderGlobal swapped for a subclass, for Tile Entity Render Distance, Block Outline and Beta Lighting.
+ * mc.renderGlobal swapped for a subclass, for Tile Entity Render Distance, Block Outline, Beta Lighting and Dynamic
+ * Lights.
  *
  * renderEntities() renders the tile entities itself, with Kirmod's distance instead of vanilla's 64
  * blocks (TileEntityRenderer.renderTileEntity has the 64 built in, and its constructor is private, so it
- * can't be subclassed). drawSelectionBox() draws Block Outline's highlight instead of the black lines.
- * For Beta Lighting, loadRenderers() swaps the chunk renderers for KirWorldRenderers and
- * clipRenderersByFrustum() (the first call of a frame after EntityRenderer updates its lightmap) puts
- * Beta's lightmap in. updateRenderers() hands chunk rebuilds to KirChunkBuilder for Multi-Core Chunks. With all three settings at their defaults it does exactly what vanilla does.
+ * can't be subclassed), and with Dynamic Lights' light on them. drawSelectionBox() draws Block Outline's
+ * highlight instead of the black lines. For Beta Lighting and Dynamic Lights, loadRenderers() swaps the chunk
+ * renderers for KirWorldRenderers; clipRenderersByFrustum() (the first call of a frame after EntityRenderer
+ * updates its lightmap) puts Beta's lightmap in. updateRenderers() hands chunk rebuilds to KirChunkBuilder for
+ * Multi-Core Chunks. With all these settings at their defaults it does exactly what vanilla does.
  *
  * The subclass is made without running RenderGlobal's constructor, which would allocate a second set of
  * GL display lists, and then gets every field of the original (as KirInteraction does with the player
@@ -111,10 +113,48 @@ public class KirRenderGlobal extends KirRenderGlobalBase
         }
     }
 
-    /** Whether loadRenderers can swap in KirWorldRenderers (for Beta Lighting). */
+    /** Whether loadRenderers can swap in KirWorldRenderers (for Beta Lighting and Dynamic Lights). */
     static boolean canSwapWorldRenderers()
     {
         return isAvailable() && !swapFailed && fieldWorldRenderers != null && fieldSortedWorldRenderers != null && fieldWorldRenderersToUpdate != null;
+    }
+
+    /** Whether the chunk renderers should be KirWorldRenderers: Beta Lighting or Dynamic Lights wants them. */
+    static boolean wantsWorldRenderers()
+    {
+        return mod_Kirmod.BETA_LIGHTING.wantsWorldRenderers() || mod_Kirmod.DYNAMIC_LIGHTS.wantsWorldRenderers();
+    }
+
+    /**
+     * Whether a KirWorldRenderer builds its chunk itself now (Beta's smooth lighting or Dynamic Lights); otherwise it
+     * calls vanilla's updateRenderer.
+     */
+    static boolean buildsChunks()
+    {
+        return mod_Kirmod.BETA_LIGHTING.isSmoothActive() || mod_Kirmod.DYNAMIC_LIGHTS.isActive();
+    }
+
+    /**
+     * Reloads the chunk renderers if they aren't KirWorldRenderers and should be, or the other way round (a setting
+     * that needs them was switched, or the renderer was only just installed). Returns whether it reloaded them.
+     * Called by the modules that use them, every frame.
+     */
+    static boolean syncWorldRenderers(Minecraft mc)
+    {
+        if (mc.theWorld == null || !(mc.renderGlobal instanceof KirRenderGlobal))
+        {
+            return false;
+        }
+
+        Boolean var1 = ((KirRenderGlobal)mc.renderGlobal).hasKirWorldRenderers();
+
+        if (var1 != null && var1.booleanValue() != wantsWorldRenderers())
+        {
+            KirUtil.reloadRenderers();
+            return true;
+        }
+
+        return false;
     }
 
     /** Makes an instance of cls without running a constructor; for swapping objects via copyFields. */
@@ -128,7 +168,7 @@ public class KirRenderGlobal extends KirRenderGlobalBase
         KirChunkBuilder.invalidate();
         super.loadRenderers();
 
-        if (mod_Kirmod.BETA_LIGHTING.wantsWorldRenderers() && canSwapWorldRenderers())
+        if (wantsWorldRenderers() && canSwapWorldRenderers())
         {
             this.swapWorldRenderers();
         }
@@ -176,7 +216,7 @@ public class KirRenderGlobal extends KirRenderGlobalBase
         catch (Exception var7)
         {
             swapFailed = true;
-            KirUtil.log("Could not swap the chunk renderers, Beta Lighting's smooth lighting is unavailable", var7);
+            KirUtil.log("Could not swap the chunk renderers, Beta Lighting's smooth lighting and Dynamic Lights are unavailable", var7);
         }
     }
 
@@ -417,6 +457,12 @@ public class KirRenderGlobal extends KirRenderGlobalBase
     {
         int var4 = mod_Kirmod.TILE_ENTITY_DISTANCE.getDistance();
 
+        if (var4 <= 0 && mod_Kirmod.DYNAMIC_LIGHTS.lightsEntities())
+        {
+            // Tile entities are drawn here for Dynamic Lights, at vanilla's distance.
+            var4 = 64;
+        }
+
         if (var4 <= 0)
         {
             this.vanillaRenderEntities(viewer, par2ICamera, par3);
@@ -470,6 +516,9 @@ public class KirRenderGlobal extends KirRenderGlobalBase
             if (KirCompat.tileRenderDistanceSq(var11) < (var13 > 4096.0D ? Math.max(var8, var13) : var8))
             {
                 KirCompat.lightTileEntity(var7, var11);
+//#if MC >= 1.0
+                KirDynamicLights.lightTileEntity(var7, var11);
+//#endif
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                 KirCompat.renderTileEntityAt(var11, partialTicks);
             }

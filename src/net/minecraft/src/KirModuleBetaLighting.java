@@ -139,22 +139,11 @@ public class KirModuleBetaLighting extends KirModule
         this.active = var4;
         this.smoothActive = var4 && KirCompat.smoothLighting(mc.gameSettings);
 
-        if (mc.renderGlobal instanceof KirRenderGlobal)
+        // Switched on or off, or the renderer was only just installed: the chunk renderers are swapped.
+        if (!KirRenderGlobal.syncWorldRenderers(mc) && mc.renderGlobal instanceof KirRenderGlobal && var3 == this.lastWorld && (var6 != this.smoothActive || this.smoothActive && var5 != this.skyDarkness))
         {
-            KirRenderGlobal var7 = (KirRenderGlobal)mc.renderGlobal;
-
-            Boolean var8 = var7.hasKirWorldRenderers();
-
-            if (var3 != null && var8 != null && var8.booleanValue() != var2)
-            {
-                // Switched on or off, or the renderer was only just installed.
-                KirUtil.reloadRenderers();
-            }
-            else if (var3 == this.lastWorld && (var6 != this.smoothActive || this.smoothActive && var5 != this.skyDarkness))
-            {
-                // The baked smooth lighting is out of date.
-                var7.markAllRenderersForUpdate();
-            }
+            // The baked smooth lighting is out of date.
+            ((KirRenderGlobal)mc.renderGlobal).markAllRenderersForUpdate();
         }
 
         this.lastWorld = var3;

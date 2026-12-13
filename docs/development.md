@@ -50,9 +50,9 @@ python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --co
 | `src/` | The code every version shares: nearly all of Kirmod, `KirCompat` and the `Kir*Base` classes included. Where versions differ, a class holds each version's lines between `//#if MC` lines (see below). A class only some versions have is wrapped in one `//#if` (the Integrated Server Off classes: `MC >= 1.3 && MC < 1.7`; the Icon-based block texture modules and `KirIconOverride`: `MC >= 1.5`). |
 | `layers/atlas-textures/` | Code more than one version shares: the block texture modules of the versions before 1.5 (terrain.png tiles drawn by `TextureFX` animations), and those versions' texture pack screen and `KirTexturePacks`. Listed in the `layers.txt` of Beta 1.7.3 to 1.4.7. |
 | `layers/texture-packs/` | The Texture Packs screen of 1.5.2 and later (`GuiKirmodTexturePacks`, `KirPackFiles`, `KirTexturePacks`) and `KirLegacyPack`, which serves the bundled 1.4 packs in those versions' layout (see Texture packs from 1.5). Listed in the `layers.txt` of 1.5.2, 1.6.4 and 1.7.10. |
-| `versions/<minecraft>/src/` | What only that version has: stand-ins that replace a shared class whole (1.7.10's `KirLocalGame`, Beta 1.7.3's Beta Lighting) and classes no other version could share (Beta 1.7.3's `KirWorldRenderer`, `KirRenderBlocks`, `KirSkinModel`). A version's own way of making a call goes in the shared class under `//#if MC`, never in a copy here. |
+| `versions/<minecraft>/src/` | What only that version has: stand-ins that replace a shared class whole (1.7.10's `KirLocalGame`, Beta 1.7.3's Beta Lighting) and classes no other version could share (Beta 1.7.3's `KirRenderBlocks`, `KirSkinModel`). A version's own way of making a call goes in the shared class under `//#if MC`, never in a copy here. |
 | `layers/pre-integrated-server/` | What the versions before 1.3 (Beta 1.7.3, 1.0, 1.1, 1.2.5) share: no integrated server, so singleplayer runs on the client. Kirmod's frame hook is an `EntityRendererProxy` subclass and its world tick hook a `KirTileEntityList` (there is no profiler instance to hook), `KirInteraction`'s player controllers subclass each of `PlayerControllerSP`/`Creative`/`MP`, backups save on the client thread and hold the File IO thread during the copy, `KirTextField` stands in for `GuiTextField` (`renames.txt`), and the modules for what these versions lack say so (Integrated Server, OptiFine Render Fix, Rubies, End Overworld Sky, Multi-Core Chunks). |
-| `layers/pre-1.2/` | What Beta 1.7.3, 1.0 and 1.1 share on top of that: text trimming and wrapping (`KirFont`), `KirBaseMod` (ModLoader's capitalized hooks) and `WorldRenderer`'s older names. |
+| `layers/pre-1.2/` | What Beta 1.7.3, 1.0 and 1.1 share on top of that: text trimming and wrapping (`KirFont`) and `KirBaseMod` (ModLoader's capitalized hooks). |
 | `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in `versions/1.6.4/layers.txt` and `versions/1.7.10/layers.txt`, with its `BaseMod` and `ModLoaderCompat`. |
 | `versions/<minecraft>/omnimcp.json` | MCP pack, ModLoader (`ModLoader-<minecraft>.zip` next to it for 1.4.7 and 1.5.2), patches. |
 | `versions/<minecraft>/optifine.json` | The OptiFine build made for that version, linked from DOWNLOADS.md (never bundled): its file in [OptiArchive](https://github.com/Korwith/OptiArchive), the archive commit it is read from, and its sha256 (`ci/optifine.py --update` picks them). |
@@ -273,6 +273,30 @@ are the static array of options it lays out, and OptiFine's options are the ones
 enum, from `FOG_FANCY` on, in every version (`KirCompat.optionsClass()` and the calls next to it, per version). Without
 OptiFine running (not installed, or installed in `mods/` on Beta 1.7.3–1.5.2, where the game's classes win), the tab is
 grayed out.
+
+## Dynamic Lights (1.40)
+
+Held and dropped light-giving items (any block's own light, plus lava buckets, glowstone dust, blaze rods and powder,
+magma cream), burning entities, blazes, magma cubes and lit TNT light the blocks around them (`KirModuleDynamicLights`,
+Visuals; Off / Fast / Fancy). Nothing is written into the world, and no game class is patched:
+
+- `KirDynamicLights.update` (render thread, every 500 ms or every tick) finds the sources within 128 blocks and
+  publishes them as an unchanging array. A source that moved half a block, changed level or went away has the chunks
+  its light reaches marked for a rebuild (`KirCompat.markBlocksForRenderUpdate`) at its old and new place.
+- Every chunk Kirmod builds is read through `KirLitChunkCache` (`KirCompat.newChunkCache`, and Multi-Core Chunks'
+  `KirChunkCache` extends it). It takes the sources that reach its area when made and raises the block light it
+  reports: `getLightBrightnessForSkyBlocks` from 1.0 (in sixteenths of a level, so the light fades smoothly through
+  the filtered lightmap), `getBrightness`/`getLightBrightness` in Beta 1.7.3.
+- Chunks built on the render thread are built by `KirWorldRenderer`, so while Dynamic Lights is on the chunk renderers
+  are swapped as for Beta Lighting (`KirRenderGlobal.wantsWorldRenderers`/`syncWorldRenderers`, shared by both
+  modules). OptiFine's own chunk renderer (`WorldRenderer.globalChunkOffsetX`) can't be stood in for, so with it the
+  light needs Multi-Core Chunks. `KirWorldRenderer` is one shared file for Beta 1.7.3 to 1.6.4 (1.7.10 keeps its copy).
+- From 1.0 entities are lit through the lightmap: Render Crash Guard's `SafeRender` wrappers (now in place while either
+  setting needs them; errors are caught only with Render Crash Guard on) and Kirmod's local player renderer raise the
+  lightmap coordinates before drawing, and `KirRenderGlobal` draws tile entities itself at vanilla's 64 blocks with the
+  light added. Other players and the first-person hand keep vanilla's light. Beta 1.7.3 lights blocks only.
+- When the OptiFine in the game has its own `DYNAMIC_LIGHTS` option (`KirOptifine.hasOption`), the module is
+  unavailable, so the world is never lit twice. None of the standard builds DOWNLOADS.md links is known to have it.
 
 ## Statistics screen and stats backups (1.40)
 

@@ -66,6 +66,7 @@ Everything is a setting in Kirmod's own searchable settings screen (or `/kirmod`
 | **Global Grass / Foliage Color** | One biome's color everywhere, picked from a palette. |
 | **Block Outline** | Highlight the targeted block console-style instead of the thin black line. |
 | **3D Dropped Items** | Items on the ground drawn one pixel thick and turning, like 1.4+, on every version. Off, with Fancy graphics only, or always. |
+| **Dynamic Lights** | Held and dropped torches, glowstone, lava buckets, burning mobs, blazes and lit TNT light up their surroundings as they move. Fast or Fancy. Steps aside for OptiFine's own Dynamic Lights. |
 | **Dark Theme · Blur · Festive Chests** | A dark coat over every menu, blurred backgrounds, and chests wrapped as presents. |
 | **Texture Packs · Skins · Capes** | Bundled packs (1.3/1.4 packs work on 1.5+ too), skin packs, and capes with `/skin` and `/cape`. |
 
@@ -92,6 +93,7 @@ Most features work on every version. These are the exceptions:
 | OptiFine Render Fix | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
 | End Overworld Sky | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
 | Beta Lighting | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Dynamic Lights | Blocks only | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Held Item Name | Yes | Yes | Yes | Yes | Yes | — | — | — | — |
 | Drag Click | Yes | Yes | Yes | Yes | Yes | Yes | — | — | — |
 

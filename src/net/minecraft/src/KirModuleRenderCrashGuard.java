@@ -21,6 +21,10 @@ import org.lwjgl.opengl.GL11;
  *
  * Player renderers are left unwrapped: ItemRenderer casts the player's renderer to RenderPlayer to draw
  * the first-person arm.
+ *
+ * Dynamic Lights uses the same wrappers to light entities (KirDynamicLights.lightEntity before the real renderer
+ * draws), so they are in place while either setting needs them (syncWrappers); errors are only caught while Render
+ * Crash Guard is on.
  */
 public class KirModuleRenderCrashGuard extends KirModule
 {
@@ -32,9 +36,9 @@ public class KirModuleRenderCrashGuard extends KirModule
     private static long lastLog = 0L;
     private static final Set reported = new HashSet();
 
-    private int frames = 0;
-    private int lastSize = -1;
-    private boolean wrapped = false;
+    private static int frames = 0;
+    private static int lastSize = -1;
+    private static boolean wrapped = false;
 
     public KirModuleRenderCrashGuard()
     {
@@ -68,14 +72,34 @@ public class KirModuleRenderCrashGuard extends KirModule
 
     protected void onValueChanged()
     {
-        this.lastSize = -1;
+        lastSize = -1;
+    }
+
+    /** Whether errors while drawing entities are caught now. */
+    boolean isGuarding()
+    {
+        return this.enabled && this.getValue() == 1;
     }
 
     public void update(Minecraft mc)
     {
-        boolean var2 = this.getValue() == 1;
+        syncWrappers();
+    }
 
-        if (fieldRenderMap == null || !var2 && !this.wrapped || ++this.frames % 40 != 0 && this.lastSize >= 0)
+    /**
+     * Wraps every renderer while Render Crash Guard or Dynamic Lights' entity light needs it, and unwraps them once
+     * neither does. Cheap when nothing changed; called every frame by both modules.
+     */
+    static void syncWrappers()
+    {
+        boolean var2 = mod_Kirmod.RENDER_CRASH_GUARD.isGuarding() || mod_Kirmod.DYNAMIC_LIGHTS.lightsEntities();
+
+        if (var2 != wrapped)
+        {
+            lastSize = -1;
+        }
+
+        if (fieldRenderMap == null || !var2 && !wrapped || ++frames % 40 != 0 && lastSize >= 0)
         {
             return;
         }
@@ -84,7 +108,7 @@ public class KirModuleRenderCrashGuard extends KirModule
         {
             Map var3 = (Map)fieldRenderMap.get(RenderManager.instance);
 
-            if (var2 && var3.size() == this.lastSize)
+            if (var2 && var3.size() == lastSize)
             {
                 return;
             }
@@ -106,13 +130,13 @@ public class KirModuleRenderCrashGuard extends KirModule
                 }
             }
 
-            this.lastSize = var3.size();
-            this.wrapped = var2;
+            lastSize = var3.size();
+            wrapped = var2;
         }
         catch (Exception var7)
         {
             KirUtil.log("Could not wrap the entity renderers", var7);
-            this.lastSize = Integer.MAX_VALUE;
+            lastSize = Integer.MAX_VALUE;
         }
     }
 
@@ -162,7 +186,7 @@ public class KirModuleRenderCrashGuard extends KirModule
         }
     }
 
-    /** A renderer that passes everything to the real one and survives its errors. */
+    /** A renderer that passes everything to the real one, lights its entity for Dynamic Lights and survives its errors. */
     public static class SafeRender extends KirRenderBase
     {
         final Render inner;
@@ -186,6 +210,16 @@ public class KirModuleRenderCrashGuard extends KirModule
 
         public void doRender(Entity par1Entity, double par2, double par4, double par6, float par8, float par9)
         {
+//#if MC >= 1.0
+            KirDynamicLights.lightEntity(par1Entity, par9);
+//#endif
+
+            if (!mod_Kirmod.RENDER_CRASH_GUARD.isGuarding())
+            {
+                this.inner.doRender(par1Entity, par2, par4, par6, par8, par9);
+                return;
+            }
+
             int var10 = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH);
 
             try
@@ -200,6 +234,12 @@ public class KirModuleRenderCrashGuard extends KirModule
 
         public void doRenderShadowAndFire(Entity par1Entity, double par2, double par4, double par6, float par8, float par9)
         {
+            if (!mod_Kirmod.RENDER_CRASH_GUARD.isGuarding())
+            {
+                this.inner.doRenderShadowAndFire(par1Entity, par2, par4, par6, par8, par9);
+                return;
+            }
+
             int var10 = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH);
 
             try

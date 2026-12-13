@@ -84,6 +84,34 @@ public final class KirOptifine
         return installed.booleanValue();
     }
 
+    /** Whether OptiFine is running and has the option of that name (its options enum constant, DYNAMIC_LIGHTS say). */
+    public static boolean hasOption(String name)
+    {
+        if (!isInstalled())
+        {
+            return false;
+        }
+
+        try
+        {
+            Object[] var1 = KirCompat.optionsClass().getEnumConstants();
+
+            for (int var2 = 0; var2 < var1.length; ++var2)
+            {
+                if (name.equals(((Enum)var1[var2]).name()))
+                {
+                    return true;
+                }
+            }
+        }
+        catch (Throwable var3)
+        {
+            KirUtil.log("Could not read the game's options", var3);
+        }
+
+        return false;
+    }
+
     /** The ordinal of OptiFine's first option, or -1 without OptiFine. */
     private static int firstOptionOrdinal()
     {

@@ -7,13 +7,14 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 
 /**
- * A chunk renderer that builds its chunk with KirRenderBlocks while Beta Lighting's smooth lighting is on, and exactly
- * like vanilla otherwise (Minecraft 1.7.10 copy).
+ * A chunk renderer that builds its chunk itself while Beta Lighting's smooth lighting or Dynamic Lights is on
+ * (KirRenderGlobal.buildsChunks), and exactly like vanilla otherwise (Minecraft 1.7.10 copy).
  *
- * updateRenderer is a copy of 1.7.10's with `new KirRenderBlocks` in place of `new RenderBlocks`. It opens and closes
+ * updateRenderer is a copy of 1.7.10's that reads the chunk through KirCompat.newChunkCache (a KirLitChunkCache, which
+ * adds Dynamic Lights' light) and draws it with KirRenderBlocks while Beta's smooth lighting is on. It opens and closes
  * each pass with vanilla's own preRenderBlocks and postRenderBlocks, so the water pass keeps the vertex state 1.7 sorts
  * its faces by as the viewer moves (updateRendererSort). Forge patches this method; under Forge the copy is not used
- * and Beta's smooth lighting is unavailable.
+ * and Beta's smooth lighting is unavailable (Dynamic Lights then lights only chunks Multi-Core Chunks builds).
  *
  * KirRenderGlobal.loadRenderers makes these from the vanilla renderers without a constructor, which would allocate GL
  * display lists, by copying every field.
@@ -63,7 +64,7 @@ public class KirWorldRenderer extends WorldRenderer
 
     public void updateRenderer(EntityLivingBase par1EntityLivingBase)
     {
-        if (failed || !this.needsUpdate || !mod_Kirmod.BETA_LIGHTING.isSmoothActive())
+        if (failed || !this.needsUpdate || !KirRenderGlobal.buildsChunks())
         {
             super.updateRenderer(par1EntityLivingBase);
             return;
@@ -76,7 +77,7 @@ public class KirWorldRenderer extends WorldRenderer
         catch (Exception var3)
         {
             failed = true;
-            KirUtil.log("Could not build a chunk with Beta's smooth lighting, using vanilla's", var3);
+            KirUtil.log("Could not build a chunk with Beta's smooth lighting or Dynamic Lights, using vanilla's", var3);
             this.needsUpdate = true;
             super.updateRenderer(par1EntityLivingBase);
         }
@@ -112,7 +113,7 @@ public class KirWorldRenderer extends WorldRenderer
         if (!var15.extendedLevelsInChunkCache())
         {
             ++chunksUpdated;
-            KirRenderBlocks var16 = new KirRenderBlocks(var15);
+            RenderBlocks var16 = mod_Kirmod.BETA_LIGHTING.isSmoothActive() ? new KirRenderBlocks(var15) : new RenderBlocks(var15);
             fieldBytesDrawn.setInt(this, 0);
             fieldVertexState.set(this, (Object)null);
 
