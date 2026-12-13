@@ -65,6 +65,7 @@ Everything is a setting in Kirmod's own searchable settings screen (or `/kirmod`
 | **End Overworld Sky** | Gives the End a blue sky, sun, moon, clouds and (optionally) rain. |
 | **Global Grass / Foliage Color** | One biome's color everywhere, picked from a palette. |
 | **Block Outline** | Highlight the targeted block console-style instead of the thin black line. |
+| **3D Dropped Items** | Items on the ground drawn one pixel thick and turning, like 1.4+, on every version. Off, with Fancy graphics only, or always. |
 | **Dark Theme · Blur · Festive Chests** | A dark coat over every menu, blurred backgrounds, and chests wrapped as presents. |
 | **Texture Packs · Skins · Capes** | Bundled packs (1.3/1.4 packs work on 1.5+ too), skin packs, and capes with `/skin` and `/cape`. |
 

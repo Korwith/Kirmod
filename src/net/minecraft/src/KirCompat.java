@@ -3813,6 +3813,103 @@ public final class KirCompat
 //#else
     public static final boolean HAS_ITEM_NBT = true;
 //#endif
+
+    /* ------------------------------------------------------------------ 3D Dropped Items (1.40, KirModuleItems3D) */
+
+    /**
+     * Whether RenderItem can draw dropped items as thick 3D sprites itself (from 1.4, with Fancy graphics). Before 1.4
+     * KirModuleItems3D draws them; from 1.4 it only tells vanilla's renderer which way to draw them.
+     */
+//#if MC < 1.4
+    public static final boolean VANILLA_3D_DROPPED_ITEMS = false;
+//#else
+    public static final boolean VANILLA_3D_DROPPED_ITEMS = true;
+//#endif
+
+//#if MC < 1.4
+    /** EntityItem's stack (a field before 1.4). */
+    public static ItemStack entityItemStack(EntityItem entity)
+    {
+        return entity.item;
+    }
+
+    /** The random start of an EntityItem's bobbing and spinning (MCP names it from 1.3). */
+    public static float entityItemHoverStart(EntityItem entity)
+    {
+//#if MC < 1.3
+        return entity.field_804_d;
+//#else
+        return entity.hoverStart;
+//#endif
+    }
+
+    /**
+     * What a dropped item's color is multiplied by for the light it is in: Beta 1.7.3 has no lightmap, so the
+     * entity's brightness; from 1.0 the lightmap lights it and this is 1.
+     */
+    public static float entityItemBrightness(EntityItem entity, float partialTicks)
+    {
+//#if MC < 1.0
+        return entity.getEntityBrightness(partialTicks);
+//#else
+        return 1.0F;
+//#endif
+    }
+
+    /**
+     * How many layers an item is drawn in: 2 for potions (bottle and liquid; 1.0 drew them specially, 1.1 made it
+     * Item.requiresMultipleRenderPasses), 1 for everything else.
+     */
+    public static int itemRenderPasses(ItemStack stack)
+    {
+//#if MC < 1.0
+        return 1;
+//#elif MC < 1.1
+        return stack.itemID == itemID(Item.potion) ? 2 : 1;
+//#elif MC < 1.3
+        return stack.getItem().func_46058_c() ? 2 : 1;
+//#else
+        return stack.getItem().requiresMultipleRenderPasses() ? 2 : 1;
+//#endif
+    }
+
+    /** The items.png (or terrain.png) index of one layer of an item (see itemRenderPasses), as RenderItem draws it. */
+    public static int itemIconForPass(ItemStack stack, int pass)
+    {
+//#if MC < 1.0
+        return stack.getIconIndex();
+//#elif MC < 1.1
+        return itemRenderPasses(stack) == 2 && pass == 0 ? 141 : stack.getIconIndex();
+//#elif MC < 1.3
+        return itemRenderPasses(stack) == 2 ? stack.getItem().func_46057_a(stack.getItemDamage(), pass) : stack.getIconIndex();
+//#else
+        return itemRenderPasses(stack) == 2 ? stack.getItem().getIconFromDamageForRenderPass(stack.getItemDamage(), pass) : stack.getIconIndex();
+//#endif
+    }
+
+    /** The color (0xRRGGBB) one layer of an item is tinted with: dyed leather, potion liquid, spawn egg spots... */
+    public static int itemColorForPass(ItemStack stack, int pass)
+    {
+//#if MC < 1.1
+        return pass == 0 ? stack.getItem().getColorFromDamage(stack.getItemDamage()) : 0xFFFFFF;
+//#else
+        return stack.getItem().getColorFromDamage(stack.getItemDamage(), pass);
+//#endif
+    }
+
+    /** Whether an item shimmers with the enchantment glint (from 1.0). */
+    public static boolean itemHasGlint(ItemStack stack)
+    {
+//#if MC < 1.0
+        return false;
+//#elif MC < 1.2
+        return stack.func_40713_r();
+//#else
+        return stack.hasEffect();
+//#endif
+    }
+//#endif
+
     /* ------------------------------------------------------------------ Statistics (1.40, KirStats) */
 
     /** Whether each singleplayer world keeps its own stats on the server, with kill stats per mob (from 1.7). */

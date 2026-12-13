@@ -153,6 +153,9 @@ nestable, with conditions on `MC`, the version being built:
   1.4.7 has only 19 free terrain.png sprites (1.3.2: 32) and the Legacy tiles need 28, so Legacy Storage Blocks
   is unavailable on 1.4.7 (`KirTerrainSprites`: a module that can't get all its sprites stands aside instead of
   ModLoader stopping the game). Held Item Name is unavailable from 1.4, whose HUD shows the name itself.
+  3D Dropped Items draws dropped items itself before 1.4 (`KirModuleItems3D.Renderer`, a copy of 1.5's
+  `renderDroppedItem`); from 1.4 vanilla draws them in 3D with Fancy graphics, and Kirmod's renderer only sets
+  `fancyGraphics` while vanilla's `RenderItem` draws a dropped item, so the setting picks flat, Fancy-only or always 3D.
 - **1.5.2**: MCP 7.51 and ModLoader 1.5.2. Everything for 1.4.7, plus: the Legacy chest, storage block and
   sticky piston textures as icons of their own, the Textures group, Ruby Ore and the Ruby item and block drawn
   into vanilla's icons (`KirIconOverride`), trapped chests, hoppers, comparators and daylight sensors that Tile
