@@ -1,10 +1,11 @@
+//#if MC < 1.2.4
 package net.minecraft.src;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * FontRenderer.trimStringToWidth and listFormattedStringToWidth for the versions before 1.2, whose FontRenderer has
+ * FontRenderer.trimStringToWidth and listFormattedStringToWidth for the versions before 1.2.4, whose FontRenderer has
  * neither (KirCompat.trimToWidth and wrapToWidth call these). Works on getStringWidth, so colour codes take no room;
  * a wrapped line starts with the colour and format codes in effect where the last one ended, as from 1.2.
  */
@@ -113,3 +114,4 @@ public final class KirFont
         return var1;
     }
 }
+//#endif

@@ -1055,7 +1055,11 @@ public class GuiKirmodCapes extends GuiScreen
         var4.rotationYaw = var4.prevRotationYaw = this.previewYaw;
         KirCompat.setHeadYaw(var4, new float[] {this.previewYaw, this.previewYaw});
         var4.rotationPitch = var4.prevRotationPitch = 0.0F;
+//#if MC < a1.2
+        GL11.glTranslatef(0.0F, var4.field_632_aO, 0.0F);
+//#else
         GL11.glTranslatef(0.0F, var4.yOffset, 0.0F);
+//#endif
         RenderManager.instance.playerViewY = 180.0F;
         KirCompat.renderEntity(var4, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F);
         var4.renderYawOffset = var5;
@@ -1096,7 +1100,9 @@ public class GuiKirmodCapes extends GuiScreen
         GL11.glTranslatef(0.0F, 0.0F, 0.03125F);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         KirCompat.bindTexture(this.mc, texture);
+//#if MC >= b1.0
         capeModel.renderCloak(0.0625F);
+//#endif
         GL11.glPopMatrix();
         RenderHelper.disableStandardItemLighting();
         GL11.glPopAttrib();

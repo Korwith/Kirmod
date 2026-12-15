@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 /**
@@ -75,3 +76,4 @@ public class KirModuleIsometricDistance extends KirModule
         return (this.getValue() + 1) * STEP;
     }
 }
+//#endif

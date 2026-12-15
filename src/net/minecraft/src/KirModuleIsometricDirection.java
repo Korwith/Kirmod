@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 /**
@@ -43,3 +44,4 @@ public class KirModuleIsometricDirection extends KirModule
         return OFFSETS[this.getValue()];
     }
 }
+//#endif

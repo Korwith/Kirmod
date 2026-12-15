@@ -32,7 +32,11 @@ public class KirRenderGlobal extends KirRenderGlobalBase
     private static final Field fieldSortedWorldRenderers = KirUtil.findField(RenderGlobal.class, "sortedWorldRenderers");
     private static final Field fieldWorldRenderersToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate");
     /** World.worldAccesses: the world's listeners, the renderer among them (protected from 1.7). */
+//#if MC < a1.2
+    private static final Field fieldWorldAccesses = KirUtil.findField(World.class, "field_1032_s");
+//#else
     private static final Field fieldWorldAccesses = KirUtil.findField(World.class, "worldAccesses");
+//#endif
 
     /** sun.misc.Unsafe and its allocateInstance(Class), which makes an object without a constructor. */
     private static Object unsafe;
@@ -471,8 +475,13 @@ public class KirRenderGlobal extends KirRenderGlobalBase
 
         // Vanilla renders nothing for a couple of frames after loading renderers.
         boolean var5 = this.getStartupCounter() > 0;
+//#if MC < b1.0
+        List var6 = this.field_1458_a;
+        this.field_1458_a = Collections.EMPTY_LIST;
+//#else
         List var6 = this.tileEntities;
         this.tileEntities = Collections.EMPTY_LIST;
+//#endif
 
         try
         {
@@ -480,7 +489,11 @@ public class KirRenderGlobal extends KirRenderGlobalBase
         }
         finally
         {
+//#if MC < b1.0
+            this.field_1458_a = var6;
+//#else
             this.tileEntities = var6;
+//#endif
         }
 
         if (!var5)

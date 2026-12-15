@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import net.minecraft.client.Minecraft;
@@ -73,3 +74,4 @@ public class KirModulePanorama extends KirModule
         KirCamera.updatePanorama(mc, this.getValue() == 1);
     }
 }
+//#endif

@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import net.minecraft.client.Minecraft;
@@ -213,3 +214,4 @@ public class KirPieChart
         return 16;
     }
 }
+//#endif

@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 /**
@@ -210,3 +211,4 @@ public class KirInvTweaksRule implements Comparable
         return SLOT;
     }
 }
+//#endif

@@ -24,7 +24,11 @@ import org.lwjgl.opengl.GL11;
 public class KirWorldRenderer extends WorldRenderer
 {
     private static final Field fieldGlRenderList = KirUtil.findField(WorldRenderer.class, "glRenderList");
+//#if MC < b1.0
+    private static final Field fieldTileEntities = KirUtil.findField(WorldRenderer.class, "field_1737_F");
+//#else
     private static final Field fieldTileEntities = KirUtil.findField(WorldRenderer.class, "tileEntities");
+//#endif
 //#if MC >= 1.0
     private static final Field fieldBytesDrawn = KirUtil.findField(WorldRenderer.class, "bytesDrawn");
 //#endif
@@ -95,11 +99,15 @@ public class KirWorldRenderer extends WorldRenderer
         return beforeRenderPass != null;
     }
 
+//#if MC < b1.0
+    public void func_1198_a()
+//#else
     public void updateRenderer()
+//#endif
     {
         if (failed || !this.needsUpdate || !KirRenderGlobal.buildsChunks())
         {
-            super.updateRenderer();
+            this.vanillaUpdate();
             return;
         }
 
@@ -112,8 +120,17 @@ public class KirWorldRenderer extends WorldRenderer
             failed = true;
             KirUtil.log("Could not build a chunk with Beta's smooth lighting or Dynamic Lights, using vanilla's", var2);
             this.needsUpdate = true;
-            super.updateRenderer();
+            this.vanillaUpdate();
         }
+    }
+
+    private void vanillaUpdate()
+    {
+//#if MC < b1.0
+        super.func_1198_a();
+//#else
+        super.updateRenderer();
+//#endif
     }
 
     /** Vanilla's (or Forge's) updateRenderer from a KirLitChunkCache, with KirRenderBlocks for Beta's smooth lighting. */
@@ -123,12 +140,21 @@ public class KirWorldRenderer extends WorldRenderer
         int var2 = fieldGlRenderList.getInt(this);
         List var3 = (List)fieldTileEntities.get(this);
         this.needsUpdate = false;
+//#if MC < b1.0
+        int var4 = this.field_1761_c;
+        int var5 = this.field_1760_d;
+        int var6 = this.field_1759_e;
+        int var7 = this.field_1761_c + 16;
+        int var8 = this.field_1760_d + 16;
+        int var9 = this.field_1759_e + 16;
+//#else
         int var4 = this.posX;
         int var5 = this.posY;
         int var6 = this.posZ;
         int var7 = this.posX + 16;
         int var8 = this.posY + 16;
         int var9 = this.posZ + 16;
+//#endif
 
         for (int var10 = 0; var10 < 2; ++var10)
         {
@@ -181,7 +207,11 @@ public class KirWorldRenderer extends WorldRenderer
                                     }
 
                                     var1.startDrawingQuads();
+//#if MC < b1.0
+                                    KirCompat.setTranslation(var1, (double)(-this.field_1761_c), (double)(-this.field_1760_d), (double)(-this.field_1759_e));
+//#else
                                     KirCompat.setTranslation(var1, (double)(-this.posX), (double)(-this.posY), (double)(-this.posZ));
+//#endif
                                 }
 
                                 Block var25 = KirCompat.block(var23);

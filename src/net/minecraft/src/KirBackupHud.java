@@ -211,7 +211,7 @@ public class KirBackupHud extends Gui
     {
         int var1 = KirBackups.getState();
 
-        if (var1 == KirBackups.IDLE || mc.theWorld == null || mc.gameSettings.hideGUI || mc.currentScreen instanceof GuiKirmod || mc.currentScreen instanceof GuiKirmodBackups)
+        if (var1 == KirBackups.IDLE || mc.theWorld == null || KirCompat.hideGUI(mc) || mc.currentScreen instanceof GuiKirmod || mc.currentScreen instanceof GuiKirmodBackups)
         {
             return;
         }

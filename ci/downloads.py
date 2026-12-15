@@ -98,7 +98,7 @@ def optifine_cell(versions_dir, mc):
 
 
 def mc_label(mc):
-    return 'Beta ' + mc[1:] if mc.startswith('b') else mc
+    return {'a': 'Alpha ', 'b': 'Beta '}.get(mc[:1], '') + (mc[1:] if mc[:1] in 'ab' else mc)
 
 
 def latest(arts):

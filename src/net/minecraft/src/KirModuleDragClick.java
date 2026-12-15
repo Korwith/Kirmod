@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import net.minecraft.client.Minecraft;
@@ -87,3 +88,4 @@ public class KirModuleDragClick extends KirModule
         return var8 != null && KirInventoryDrag.onClick(mc, var8, slot, button, player, this.getValue() == 2, !this.hasRmbTweak(), var7);
     }
 }
+//#endif

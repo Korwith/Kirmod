@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import java.io.File;
@@ -421,3 +422,4 @@ public class KirInvTweaksTree
         }
     }
 }
+//#endif

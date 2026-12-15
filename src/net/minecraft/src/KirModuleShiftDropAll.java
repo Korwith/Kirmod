@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import net.minecraft.client.Minecraft;
@@ -60,3 +61,4 @@ public class KirModuleShiftDropAll extends KirModule
         return var7 != null && KirInventoryClicks.dropAll(mc, var7, player);
     }
 }
+//#endif

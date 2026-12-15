@@ -66,7 +66,7 @@ def parse_tag(tag):
 
 
 def mc_label(mc):
-    return 'Beta ' + mc[1:] if mc.startswith('b') else mc
+    return {'a': 'Alpha ', 'b': 'Beta '}.get(mc[:1], '') + (mc[1:] if mc[:1] in 'ab' else mc)
 
 
 def request(method, path, body=None, content_type=None, token=None, tries=4):

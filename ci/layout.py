@@ -66,7 +66,7 @@ def fail(msg):
 
 
 def versions():
-    """The versions, oldest first (b1.7.3 before 1.0; see optifine.version_key)."""
+    """The versions, oldest first (a1.2.6 before b1.7.3 before 1.0; see optifine.version_key)."""
     return sorted((v for v in os.listdir(VERSIONS) if os.path.isfile(os.path.join(VERSIONS, v, 'omnimcp.json'))),
                   key=optifine.version_key)
 
@@ -104,13 +104,13 @@ def read_list(path):
 
 
 DIRECTIVE = re.compile(r'^\s*//#(if|elif|else|endif)\b(.*)$')
-CONDITION_TERM = re.compile(r'^MC\s*(==|!=|>=|<=|>|<)\s*(b?\d+(?:\.\d+)*)$')
+CONDITION_TERM = re.compile(r'^MC\s*(==|!=|>=|<=|>|<)\s*([ab]?\d+(?:\.\d+)*)$')
 
 
 def condition_true(version, cond, where):
     """
     Evaluates a //#if condition for a version: terms "MC <op> <version>" (op one of == != >= <= > <), joined by &&
-    (binding tighter) and ||. Versions compare as Minecraft versions (optifine.version_key: b1.7.3 before 1.0, and
+    (binding tighter) and ||. Versions compare as Minecraft versions (optifine.version_key: a1.2.6 before b1.7.3 before 1.0, and
     1.5 before 1.5.2, so "MC >= 1.5" is true for 1.5.2 and "MC < 1.5" is false for it).
     """
     key = optifine.version_key(version)
@@ -211,6 +211,8 @@ def load_mappings(version, packages=None):
     with gzip.open(os.path.join(VERSIONS, version, 'mappings.tsv.gz'), 'rt', encoding='utf-8') as fh:
         for line in fh:
             kind, cls, name, desc, obf = line.rstrip('\n').split('\t')
+            if kind == 'A':
+                continue  # aliases, for member_renames only
             if kind == 'C':
                 classes[cls] = obf
                 if packages is not None and desc != '-':
@@ -289,20 +291,122 @@ PACKAGE_LINE = re.compile(r'^package\s+[\w.]+\s*;[ \t]*\n', re.M)
 CODE_NOISE = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 
 
+# What member renames leave alone besides comments and text: import lines, and qualified names of the JDK and the
+# libraries (java.awt.image.BufferedImage: "image" is a field name in some Minecraft versions).
+MEMBER_NOISE = re.compile(CODE_NOISE.pattern + r'|^\s*import\s+[\w.*]+\s*;|\b(?:java|javax|org|sun|paulscode|com)(?:\.\w+)+',
+                          re.S | re.M)
+
+
+def member_renames(version, other):
+    """
+    The member names to rename for "members <other>" in versions/<version>/renames.txt: Kirmod's sources name a vanilla
+    field or method as Minecraft <other>'s MCP does (b1.7.3's entityRenderer), and this version's MCP calls the same
+    member otherwise (a1.2.6's field_9243_r, unnamed there). Members are matched by their searge name (field_9243_r is
+    that field in most MCP versions), which both versions' mappings.tsv.gz carry, or by an alias (an "A" line: the
+    searge name a later MCP gave a member it renumbered, see ci/extract_mappings.py). A name is left out (and listed in
+    the second value) when it would be ambiguous as a whole word: it stands for members that get different names here,
+    or for members of which some have no match in a class this version has, or it is already the name of another
+    member of this version.
+    """
+    def groups(v):
+        out, classes = {}, set()
+        with gzip.open(os.path.join(VERSIONS, v, 'mappings.tsv.gz'), 'rt', encoding='utf-8') as fh:
+            for line in fh:
+                kind, cls, name, desc, obf = line.rstrip('\n').split('\t')
+                if kind == 'C':
+                    classes.add(cls)
+                elif kind == 'A':
+                    key = ('F', cls, '-', obf) if desc == 'F' else ('M', cls, desc, obf)
+                    out.setdefault(key, [set(), set()])[1].add(name)
+                else:
+                    out.setdefault((kind, cls, desc, obf), [set(), set()])[0].add(name)
+        return out, classes
+
+    def searge_of(names):
+        return {n for n in names if re.match(r'^(field|func)_\d+_', n)}
+
+    theirs, _ = groups(other)
+    ours, our_classes = groups(version)
+    our_names, by_searge = set(), {}
+    for (kind, cls, desc, obf), (names, aliases) in ours.items():
+        our_names.update(names)
+        named = sorted(names - searge_of(names))
+        source = named[0] if named else sorted(searge_of(names))[0]
+        for s in searge_of(names) | aliases:
+            by_searge.setdefault(s, set()).add(source)
+    wanted, unmatched = {}, set()
+    for (kind, cls, desc, obf), (names, _) in theirs.items():
+        found = set()
+        for s in searge_of(names):
+            found |= by_searge.get(s, set())
+        for name in names - searge_of(names):
+            if found:
+                wanted.setdefault(name, set()).update(found)
+            elif cls in our_classes:
+                unmatched.add(name)
+    pairs, skipped = {}, []
+    for name, new in sorted(wanted.items()):
+        if new == {name}:
+            continue
+        if len(new) != 1 or name in our_names or name in unmatched:
+            skipped.append(name)
+            continue
+        pairs[name] = new.pop()
+    return pairs, skipped
+
+
 def rename_types(version, src):
     """
     Renames vanilla classes in every source as versions/<version>/renames.txt says, one "<name> <new name>" a line:
     shared code names a class as most versions call it (Vec3), and a version that calls it otherwise (Vec3D before
     1.3) lists it here. Whole words only, so Vec3Pool or vec3() are left alone.
+
+    A line "members <version>" renames vanilla fields and methods too (see member_renames): Kirmod's sources are written
+    with that version's MCP names, and this version's MCP names many of the same members otherwise or not at all. These
+    renames apply to code only, not to comments or text, except a string literal that is just the name (what
+    KirUtil.findField and the like are given). A line "keep <name>" leaves a name out of them: one Kirmod also calls on
+    a class that isn't Minecraft's (Class.getResourceAsStream, the sound library's getPitch). "package -": see
+    default_package.
     """
-    pairs = [line.split() for line in read_list(os.path.join(VERSIONS, version, 'renames.txt'))]
-    for pair in pairs:
+    pairs = []
+    members = {}
+    keep = set()
+    for line in read_list(os.path.join(VERSIONS, version, 'renames.txt')):
+        pair = line.split()
+        if len(pair) == 2 and pair[0] == 'members':
+            members, _ = member_renames(version, pair[1])
+            continue
+        if len(pair) == 2 and pair[0] == 'keep':
+            keep.add(pair[1])
+            continue
+        if len(pair) == 2 and pair[0] == 'package':
+            continue  # see default_package
         if len(pair) != 2:
             fail('versions/%s/renames.txt: "%s" is not "<name> <new name>"' % (version, ' '.join(pair)))
-    if not pairs:
+        pairs.append(pair)
+    for name in keep:
+        members.pop(name, None)
+    if not pairs and not members:
         return 0
-    pattern = re.compile(r'\b(%s)\b' % '|'.join(re.escape(a) for a, _ in pairs))
     table = dict(pairs)
+    pattern = re.compile(r'\b(%s)\b' % '|'.join(re.escape(a) for a, _ in pairs)) if pairs else None
+    word = re.compile(r'\b[A-Za-z_]\w*\b')
+
+    def code_rename(text):
+        return word.sub(lambda m: members.get(m.group(0), m.group(0)), text)
+
+    def member_rename(text):
+        out, at = [], 0
+        for m in MEMBER_NOISE.finditer(text):
+            out.append(code_rename(text[at:m.start()]))
+            noise = m.group(0)
+            if noise.startswith('"') and noise[1:-1] in members:
+                noise = '"%s"' % members[noise[1:-1]]
+            out.append(noise)
+            at = m.end()
+        out.append(code_rename(text[at:]))
+        return ''.join(out)
+
     changed = 0
     for base, _, files in os.walk(src):
         for name in files:
@@ -311,7 +415,9 @@ def rename_types(version, src):
             path = os.path.join(base, name)
             with open(path, encoding='utf-8') as fh:
                 text = fh.read()
-            new = pattern.sub(lambda m: table[m.group(1)], text)
+            new = pattern.sub(lambda m: table[m.group(1)], text) if pattern else text
+            if members:
+                new = member_rename(new)
             if new != text:
                 with open(path, 'w', encoding='utf-8', newline='\n') as fh:
                     fh.write(new)
@@ -368,6 +474,63 @@ def fix_imports(version, src):
                 with open(path, 'w', encoding='utf-8', newline='\n') as fh:
                     fh.write(new)
                 changed += 1
+    return changed
+
+
+def default_package(version, src):
+    """
+    For a version whose MCP leaves every class in the default package (RevEng, Alpha 1.1.2: "package -" in its
+    renames.txt), where Java can't name them from net.minecraft.src: moves the sources there, without their package
+    line and their imports of Minecraft's classes. They are reobfuscated into the default package all the same, as on
+    every version before 1.3.
+    """
+    if ['package', '-'] not in [line.split() for line in read_list(os.path.join(VERSIONS, version, 'renames.txt'))]:
+        return 0
+    moved = 0
+    for base, _, files in list(os.walk(src)):
+        for name in files:
+            path = os.path.join(base, name)
+            if not name.endswith('.java') or base == src:
+                continue
+            with open(path, encoding='utf-8') as fh:
+                text = fh.read()
+            text = PACKAGE_LINE.sub('', text, count=1)
+            text = re.sub(r'^import\s+net\.minecraft\.(?:src|client)\.\w+\s*;[ \t]*\n', '', text, flags=re.M)
+            target = os.path.join(src, name)
+            if os.path.exists(target):
+                fail('%s: two sources would be %s' % (version, name))
+            with open(target, 'w', encoding='utf-8', newline='\n') as fh:
+                fh.write(text)
+            os.remove(path)
+            moved += 1
+    for base, dirs, files in sorted(os.walk(src), key=lambda x: -len(x[0])):
+        if base != src and not os.listdir(base):
+            os.rmdir(base)
+    return moved
+
+
+def ascii_sources(src):
+    """
+    Writes every character past ASCII in the sources as a Java unicode escape (\\u00a7 for the section sign): javac
+    reads the escape the same in any source encoding, and MCP 2.x compiles with ISO-8859-1, which would misread
+    Kirmod's UTF-8. The compiled classes are the same either way.
+    """
+    changed = 0
+    for base, _, files in os.walk(src):
+        for name in files:
+            if not name.endswith('.java'):
+                continue
+            path = os.path.join(base, name)
+            with open(path, encoding='utf-8') as fh:
+                text = fh.read()
+            if text.isascii():
+                continue
+            new = ''.join(c if ord(c) < 128 else ''.join('\\u%04x' % u for u in (
+                [ord(c)] if ord(c) < 0x10000 else [0xd800 + ((ord(c) - 0x10000) >> 10), 0xdc00 + ((ord(c) - 0x10000) & 0x3ff)]))
+                for c in text)
+            with open(path, 'w', encoding='ascii', newline='\n') as fh:
+                fh.write(new)
+            changed += 1
     return changed
 
 
@@ -509,13 +672,17 @@ def main():
     rename_types(args.version, os.path.join(out, 'src'))
     fix_imports(args.version, os.path.join(out, 'src'))
     nf, nm = make_names(args.version, os.path.join(out, 'src'), args.lenient_names)
+    ascii_sources(os.path.join(out, 'src'))
+    if default_package(args.version, os.path.join(out, 'src')):
+        cfg['exclude'] = [e[len('net/minecraft/src/'):] if e.startswith('net/minecraft/src/') else e
+                          for e in cfg.get('exclude') or []]
     add_tree_items(args.version, out)
     export_textures(args.version, out)
     def rel(path):
         """A path of versions/<version>/omnimcp.json, relative to the build's config."""
         return os.path.relpath(os.path.join(vdir, path), out)
 
-    for key in ('libraries', 'patches'):
+    for key in ('libraries', 'patches', 'names'):
         if key in cfg:
             cfg[key] = {side: [rel(p) for p in v] if isinstance(v, list) else rel(v) for side, v in cfg[key].items()}
     if 'jar_mods' in cfg:

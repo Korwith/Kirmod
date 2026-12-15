@@ -1,3 +1,4 @@
+//#if MC >= a1.2
 package net.minecraft.src;
 
 import java.io.File;
@@ -151,7 +152,7 @@ public class GuiKirmodTexturePacks extends GuiScreen
         this.controlList.add(new GuiButton(BROWSE_ID, this.width - 8 - 124, var2, 60, 20, "Browse..."));
         this.controlList.add(new GuiButton(IMPORT_ID, this.width - 8 - 60, var2, 60, 20, "Import"));
         this.controlList.add(new GuiButton(FOLDER_ID, this.width / 2 - 154, this.height - 26, 150, 20, "Open Texture Pack Folder"));
-        this.controlList.add(new GuiButton(DONE_ID, this.width / 2 + 4, this.height - 26, 150, 20, StringTranslate.getInstance().translateKey("gui.done")));
+        this.controlList.add(new GuiButton(DONE_ID, this.width / 2 + 4, this.height - 26, 150, 20, KirCompat.doneText()));
         KirTexturePacks.refreshCustom(this.mc);
         this.customDirStamp = this.getCustomDirStamp();
         this.buildTiles();
@@ -898,3 +899,4 @@ public class GuiKirmodTexturePacks extends GuiScreen
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
     }
 }
+//#endif

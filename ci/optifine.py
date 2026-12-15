@@ -42,9 +42,9 @@ STANDARD = re.compile(r'^(?P<beta>beta_)?OptiFine_(?P<mc>[\d.]+)_HD_(?P<letter>[
 
 
 def version_key(version):
-    """Sorts Minecraft versions: b1.7.3 before 1.0, then releases by number."""
-    beta = version.startswith('b')
-    return (0 if beta else 1, [int(x) for x in re.findall(r'\d+', version)])
+    """Sorts Minecraft versions: alpha (a1.2.6) before beta (b1.7.3) before 1.0, then by number."""
+    stage = {'a': 0, 'b': 1}.get(version[:1], 2)
+    return (stage, [int(x) for x in re.findall(r'\d+', version)])
 
 
 def fail(msg):
@@ -195,7 +195,8 @@ def main():
     for version in versions():
         cfg = load(version)
         line = '%-7s %s' % (version, cfg['file'] if cfg else '(none)')
-        if commit:
+        if commit and cfg:
+            # A version with no pin has no OptiFine at all (Alpha: OptiFine starts with Beta 1.3).
             newest = newest_standard(archive_files(commit, version), version)
             if cfg and newest and newest != cfg['file']:
                 line += '  -> newer in OptiArchive: %s (python3 ci/optifine.py --update %s)' % (newest, version)

@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import net.minecraft.client.Minecraft;
@@ -65,3 +66,4 @@ public class KirModuleMassShiftClick extends KirModule
         return this.getValue() == 1 && shift && slot >= 0 && KirInventoryClicks.moveAll(mc, var7, slot, player);
     }
 }
+//#endif

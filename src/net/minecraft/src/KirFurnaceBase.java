@@ -15,15 +15,27 @@ public class KirFurnaceBase extends TileEntityFurnace
     private static final Method CAN_SMELT = KirUtil.findMethod(TileEntityFurnace.class, "func_145948_k");
 //#endif
 
+//#if MC < b1.0
+    /** The furnace's times, private in Alpha. */
+    private static final java.lang.reflect.Field BURN_TIME = KirUtil.findField(TileEntityFurnace.class, "furnaceBurnTime");
+    private static final java.lang.reflect.Field COOK_TIME = KirUtil.findField(TileEntityFurnace.class, "furnaceCookTime");
+
+//#endif
     static boolean isAvailable()
     {
+//#if MC < b1.0
+        return CAN_SMELT != null && BURN_TIME != null && COOK_TIME != null;
+//#else
         return CAN_SMELT != null;
+//#endif
     }
 
     /** Ticks the fuel in the furnace still burns. */
     protected int burnTime()
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        return KirUtil.getInt(BURN_TIME, this, 0);
+//#elif MC < 1.7
         return this.furnaceBurnTime;
 //#else
         return this.field_145956_a;
@@ -32,7 +44,9 @@ public class KirFurnaceBase extends TileEntityFurnace
 
     protected void setBurnTime(int ticks)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        KirUtil.setInt(BURN_TIME, this, ticks);
+//#elif MC < 1.7
         this.furnaceBurnTime = ticks;
 //#else
         this.field_145956_a = ticks;
@@ -42,7 +56,9 @@ public class KirFurnaceBase extends TileEntityFurnace
     /** Ticks the item being smelted has cooked; 200 smelts it. */
     protected int cookTime()
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        return KirUtil.getInt(COOK_TIME, this, 0);
+//#elif MC < 1.7
         return this.furnaceCookTime;
 //#else
         return this.field_145961_j;
@@ -51,7 +67,9 @@ public class KirFurnaceBase extends TileEntityFurnace
 
     protected void setCookTime(int ticks)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        KirUtil.setInt(COOK_TIME, this, ticks);
+//#elif MC < 1.7
         this.furnaceCookTime = ticks;
 //#else
         this.field_145961_j = ticks;
@@ -83,7 +101,9 @@ public class KirFurnaceBase extends TileEntityFurnace
     /** Whether this is the client's copy of the furnace. */
     protected boolean isClientSide()
     {
-//#if MC < 1.2
+//#if MC < a1.2
+        return KirCompat.isRemote(this.world);
+//#elif MC < 1.2
         return KirCompat.isRemote(this.worldObj);
 //#elif MC < 1.7
         return this.worldObj.isRemote;
@@ -94,7 +114,9 @@ public class KirFurnaceBase extends TileEntityFurnace
 
     protected int tileX()
     {
-//#if MC < 1.7
+//#if MC < a1.2
+        return this.x;
+//#elif MC < 1.7
         return this.xCoord;
 //#else
         return this.field_145851_c;
@@ -103,7 +125,9 @@ public class KirFurnaceBase extends TileEntityFurnace
 
     protected int tileY()
     {
-//#if MC < 1.7
+//#if MC < a1.2
+        return this.y;
+//#elif MC < 1.7
         return this.yCoord;
 //#else
         return this.field_145848_d;
@@ -112,7 +136,9 @@ public class KirFurnaceBase extends TileEntityFurnace
 
     protected int tileZ()
     {
-//#if MC < 1.7
+//#if MC < a1.2
+        return this.z;
+//#elif MC < 1.7
         return this.zCoord;
 //#else
         return this.field_145849_e;

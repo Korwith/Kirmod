@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import java.awt.Graphics2D;
@@ -685,3 +686,4 @@ public class KirCamera
         }
     }
 }
+//#endif

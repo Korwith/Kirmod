@@ -28,17 +28,22 @@ public class KirLitChunkCache extends ChunkCache
         super(par1World, x0, y0, z0, x1, y1, z1, 1);
 //#endif
         this.lights = KirDynamicLights.sourcesNear(x0, y0, z0, x1, y1, z1);
-//#if MC < 1.0
+//#if MC < a1.2
+        // One world, its light table a static of World's.
+        this.brightnessTable = World.field_1042_i;
+//#elif MC < 1.0
         this.brightnessTable = KirCompat.provider(par1World).lightBrightnessTable;
 //#endif
     }
 
 //#if MC < 1.0
+//#if MC >= b1.0
     public float getBrightness(int par1, int par2, int par3, int par4)
     {
         float var5 = super.getBrightness(par1, par2, par3, par4);
         return this.lights == null ? var5 : Math.max(var5, KirDynamicLights.brightnessAt(this.lights, this.brightnessTable, par1, par2, par3));
     }
+//#endif
 
     public float getLightBrightness(int par1, int par2, int par3)
     {

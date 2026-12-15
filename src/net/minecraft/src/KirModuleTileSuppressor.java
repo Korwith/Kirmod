@@ -77,7 +77,11 @@ public class KirModuleTileSuppressor extends KirModule
     {
         TileEntity var5 = y <= MAX_Y ? KirCompat.tileEntityAt(world, x, y, z) : null;
 
+//#if MC < b1.0
+        if (var5 == null || this.shouldTickTileEntity(var5) || var5 instanceof TileEntitySign || var5 instanceof TileEntityMobSpawner || KirCompat.isEndPortal(var5) || KirCompat.hasNothingToOpen(var5))
+//#else
         if (var5 == null || this.shouldTickTileEntity(var5) || var5 instanceof TileEntitySign || var5 instanceof TileEntityMobSpawner || var5 instanceof TileEntityPiston || KirCompat.isEndPortal(var5) || KirCompat.hasNothingToOpen(var5))
+//#endif
         {
             return null;
         }

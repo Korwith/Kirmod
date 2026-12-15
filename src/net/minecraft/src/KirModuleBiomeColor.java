@@ -1,3 +1,4 @@
+//#if MC >= a1.2
 package net.minecraft.src;
 
 import java.lang.reflect.Field;
@@ -377,3 +378,4 @@ public abstract class KirModuleBiomeColor extends KirModule
         return true;
     }
 }
+//#endif

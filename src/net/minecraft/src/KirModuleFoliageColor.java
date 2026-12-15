@@ -1,3 +1,4 @@
+//#if MC >= a1.2
 package net.minecraft.src;
 
 /**
@@ -43,3 +44,4 @@ public class KirModuleFoliageColor extends KirModuleBiomeColor
         return KirCompat.block(18);
     }
 }
+//#endif

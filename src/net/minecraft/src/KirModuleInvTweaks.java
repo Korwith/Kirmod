@@ -1,5 +1,16 @@
 package net.minecraft.src;
 
+//#if MC < b1.0
+/**
+ * Alpha has no Inventory Tweaks (its inventory screens move stacks themselves: there is no container to click through,
+ * and no shift-click), so the tab is left out; the settings screen still names its category.
+ */
+public class KirModuleInvTweaks
+{
+    /** The tab, in Kirmod's own section of the sidebar. */
+    public static final String CATEGORY = "Inventory Tweaks";
+}
+//#else
 import java.io.File;
 import net.minecraft.client.Minecraft;
 
@@ -337,3 +348,4 @@ public class KirModuleInvTweaks extends KirModule
         }
     }
 }
+//#endif

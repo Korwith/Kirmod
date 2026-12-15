@@ -271,8 +271,10 @@ public class KirBackups
 
     /* ------------------------------------------------------------------ The world being played */
 
+//#if MC >= b1.0
     /** SaveHandler.saveDirectory: the world's folder. */
     private static final Field fieldSaveDirectory = KirUtil.findField(SaveHandler.class, "saveDirectory");
+//#endif
 
     /** The singleplayer world being played (the client's own world before 1.3), or null. */
     private static World getWorld(Minecraft mc)
@@ -286,12 +288,17 @@ public class KirBackups
     {
         try
         {
+//#if MC < b1.0
+            // Alpha's world keeps its own folder (saves/World1).
+            return world.field_9432_t == null ? null : world.field_9432_t.getName();
+//#else
             Object var1 = world.saveHandler;
 
             if (var1 instanceof SaveHandler && fieldSaveDirectory != null)
             {
                 return ((File)fieldSaveDirectory.get(var1)).getName();
             }
+//#endif
         }
         catch (Exception var2)
         {
@@ -312,7 +319,17 @@ public class KirBackups
     public static String getPlayedWorldName(Minecraft mc)
     {
         World var1 = getWorld(mc);
-        return var1 == null ? null : var1.getWorldInfo().getWorldName();
+        return var1 == null ? null : worldName(var1);
+    }
+
+    /** A world's name (Alpha's worlds are named by their folder: World1 to World5). */
+    private static String worldName(World world)
+    {
+//#if MC < b1.0
+        return world.field_9431_w;
+//#else
+        return world.getWorldInfo().getWorldName();
+//#endif
     }
 
     /** Why "Backup Now" can't be used right now, or null if it can. */
@@ -395,7 +412,7 @@ public class KirBackups
             var3 = getWorld(mc);
             automatic = auto;
             worldFolder = getFolder(var3);
-            worldName = var3.getWorldInfo().getWorldName();
+            worldName = worldName(var3);
             startedAt = System.currentTimeMillis();
             finishedAt = 0L;
             bytesDone = 0L;

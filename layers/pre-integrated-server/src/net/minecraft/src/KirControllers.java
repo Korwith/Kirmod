@@ -72,7 +72,10 @@ final class KirControllers
         public ItemStack windowClick(int par1, int par2, int par3, boolean par4, EntityPlayer par5EntityPlayer)
 //#endif
         {
-//#if MC < 1.0
+//#if MC < b1.0
+            // Alpha's controller has no inventory clicks (its screens move stacks themselves): never called.
+            return null;
+//#elif MC < 1.0
             return KirInteraction.windowClick(this.game, par1, par2, par3, par4 ? KirCompat.CLICK_SHIFT : KirCompat.CLICK_PICKUP, par5EntityPlayer) ? null : super.func_27174_a(par1, par2, par3, par4, par5EntityPlayer);
 //#else
             return KirInteraction.windowClick(this.game, par1, par2, par3, par4 ? KirCompat.CLICK_SHIFT : KirCompat.CLICK_PICKUP, par5EntityPlayer) ? null : super.windowClick(par1, par2, par3, par4, par5EntityPlayer);
@@ -144,7 +147,10 @@ final class KirControllers
         public ItemStack windowClick(int par1, int par2, int par3, boolean par4, EntityPlayer par5EntityPlayer)
 //#endif
         {
-//#if MC < 1.0
+//#if MC < b1.0
+            // Alpha's controller has no inventory clicks (its screens move stacks themselves): never called.
+            return null;
+//#elif MC < 1.0
             return KirInteraction.windowClick(this.game, par1, par2, par3, par4 ? KirCompat.CLICK_SHIFT : KirCompat.CLICK_PICKUP, par5EntityPlayer) ? null : super.func_27174_a(par1, par2, par3, par4, par5EntityPlayer);
 //#else
             return KirInteraction.windowClick(this.game, par1, par2, par3, par4 ? KirCompat.CLICK_SHIFT : KirCompat.CLICK_PICKUP, par5EntityPlayer) ? null : super.windowClick(par1, par2, par3, par4, par5EntityPlayer);

@@ -21,7 +21,7 @@ public class KirTextures
      */
     static void registerAnimations(Minecraft mc)
     {
-        ModLoader.addAnimation(KirTexturePacks.getTickFX(mc));
+        ModLoader.addAnimation(KirAnimations.getTickFX(mc));
 
         if (mod_Kirmod.CHEST_MODELS.isEnabled() && KirModuleChests.chestTop >= 0)
         {
@@ -38,10 +38,12 @@ public class KirTextures
             ModLoader.addAnimation(KirModuleRubies.getTilesFX(mc));
         }
 
+//#if MC >= b1.0
         if (mod_Kirmod.STICKY_PISTONS.isEnabled() && KirModuleStickyPistons.hasTiles())
         {
             ModLoader.addAnimation(KirModuleStickyPistons.getTilesFX(mc));
         }
+//#endif
 
         // The Textures group and Ruby Ore, drawn over vanilla's own tiles (1.37).
         if (KirModuleTexture.anyEnabled())

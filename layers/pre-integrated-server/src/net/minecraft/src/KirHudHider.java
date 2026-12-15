@@ -29,6 +29,12 @@ public class KirHudHider extends GuiIngame
         GL11.glEnable(GL11.GL_ALPHA_TEST);
     }
 
+//#if MC < b1.0
+    public void func_555_a()
+    {
+        this.hud.func_555_a();
+    }
+//#else
     public void updateTick()
     {
         this.hud.updateTick();
@@ -38,6 +44,7 @@ public class KirHudHider extends GuiIngame
     {
         this.hud.clearChatMessages();
     }
+//#endif
 
     public void addChatMessage(String par1Str)
     {
@@ -49,8 +56,11 @@ public class KirHudHider extends GuiIngame
         this.hud.setRecordPlayingMessage(par1Str);
     }
 
+//#if MC >= b1.0
+
     public void addChatMessageTranslate(String par1Str)
     {
         this.hud.addChatMessageTranslate(par1Str);
     }
+//#endif
 }

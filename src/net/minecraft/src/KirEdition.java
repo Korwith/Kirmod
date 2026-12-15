@@ -20,14 +20,19 @@ public final class KirEdition
     public static final String MC_ID = KirNames.MC_VERSION;
 
     /** The Minecraft version as players know it, for text: "Beta 1.7.3", "1.2.5", "1.3.2". */
-    public static final String MC_VERSION = MC_ID.startsWith("b") ? "Beta " + MC_ID.substring(1) : MC_ID;
+    public static final String MC_VERSION = MC_ID.startsWith("b") ? "Beta " + MC_ID.substring(1) : (MC_ID.startsWith("a") ? "Alpha " + MC_ID.substring(1) : MC_ID);
 
     /**
      * Whether this build has Kirmod's Texture Packs screen and bundled packs: every version but Lite. The bundled
      * packs are 1.4 packs (terrain.png atlases); from Minecraft 1.5, whose packs are single images (and resource
      * packs from 1.6), KirLegacyPack serves them in the version's own layout.
      */
+//#if MC < a1.2
+    // Texture packs came with Alpha 1.2.2.
+    public static final boolean TEXTURE_PACKS = false;
+//#else
     public static final boolean TEXTURE_PACKS = !LITE;
+//#endif
 
     private KirEdition()
     {

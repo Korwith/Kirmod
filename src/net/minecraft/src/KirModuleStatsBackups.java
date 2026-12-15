@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import java.util.List;
@@ -185,3 +186,4 @@ public class KirModuleStatsBackups extends KirModule
         return false;
     }
 }
+//#endif

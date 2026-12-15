@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import org.lwjgl.input.Keyboard;
@@ -87,3 +88,4 @@ public class GuiKirInvTweaksHelp extends GuiScreen
         this.drawString(this.mc.fontRenderer, KirCompat.trimToWidth(this.mc.fontRenderer, keys, Math.max(20, this.width - split - 10)), split, y, color);
     }
 }
+//#endif

@@ -564,7 +564,11 @@ public class GuiKirmod extends KirScreenBase
                 if (var2 == KirPlugin.KIRMOD && !KirOptifine.isInstalled() && !var3.contains(KirModule.CATEGORY_OPTIFINE_TAB))
                 {
                     var3 = new ArrayList(var3);
+//#if MC < b1.0
+                    int var5 = var3.indexOf(getTopCategory(mod_Kirmod.MULTICORE_CHUNKS.getCategory()));
+//#else
                     int var5 = var3.indexOf(getTopCategory(mod_Kirmod.PANORAMA.getCategory()));
+//#endif
                     var3.add(var5 < 0 ? var3.size() : var5 + 1, KirModule.CATEGORY_OPTIFINE_TAB);
                 }
 
@@ -1290,10 +1294,12 @@ public class GuiKirmod extends KirScreenBase
         {
             case TEXTURE_PACKS_ID:
                 // Picking a pack there reloads the textures (KirTexturePacks.select()).
+//#if MC >= a1.2
                 if (KirEdition.TEXTURE_PACKS)
                 {
                     KirTexturePacks.openScreen(this.mc, this);
                 }
+//#endif
 
                 break;
 

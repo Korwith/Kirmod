@@ -1035,7 +1035,11 @@ public class GuiKirmodSkins extends GuiScreen
         var4.rotationYaw = var4.prevRotationYaw = this.previewYaw;
         KirCompat.setHeadYaw(var4, new float[] {this.previewYaw, this.previewYaw});
         var4.rotationPitch = var4.prevRotationPitch = 0.0F;
+//#if MC < a1.2
+        GL11.glTranslatef(0.0F, var4.field_632_aO, 0.0F);
+//#else
         GL11.glTranslatef(0.0F, var4.yOffset, 0.0F);
+//#endif
         RenderManager.instance.playerViewY = 180.0F;
         KirCompat.renderEntity(var4, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F);
         var4.renderYawOffset = var5;

@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import java.util.ArrayList;
@@ -287,3 +288,4 @@ public class KirInventoryDrag
         GL11.glPopAttrib();
     }
 }
+//#endif

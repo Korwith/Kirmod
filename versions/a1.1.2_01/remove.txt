@@ -1,0 +1,2 @@
+# Kirmod's bundled texture packs: Alpha 1.1.2 has no texture packs (they came with Alpha 1.2.2).
+resources/kirmod/texturepacks

@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import java.text.NumberFormat;
@@ -1866,3 +1867,4 @@ public class GuiKirmodStats extends KirScreenBase implements IProgressMeter
         GL11.glScissor(x * var6, this.mc.displayHeight - (y + height) * var6, Math.max(0, width) * var6, Math.max(0, height) * var6);
     }
 }
+//#endif

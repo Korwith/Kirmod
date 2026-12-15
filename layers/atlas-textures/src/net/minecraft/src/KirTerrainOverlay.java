@@ -72,7 +72,7 @@ public class KirTerrainOverlay extends TextureFX
             INSTANCE.written[var1] = null;
         }
 
-        return KirTexturePacks.readdAnimation(mc, INSTANCE);
+        return KirAnimations.readdAnimation(mc, INSTANCE);
     }
 
     /** The image to draw over a tile right now, or null for the pack's own. */

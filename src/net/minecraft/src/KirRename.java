@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import java.util.HashMap;
@@ -154,3 +155,4 @@ public class KirRename
         });
     }
 }
+//#endif

@@ -21,7 +21,8 @@
 
 | Minecraft | How |
 |:--|:--|
-| **Beta 1.7.3 · 1.0 · 1.1 · 1.2.5 · 1.3.2 · 1.4.7 · 1.5.2** | Install Risugami's ModLoader, then drop the Kirmod zip in `.minecraft/mods/`. |
+| **Alpha 1.1.2_01 · Alpha 1.2.6** | Install Risugami's ModLoader for that version, then add the Kirmod zip as a **jar mod** too: Alpha's ModLoader only loads mods inside the game jar. A trimmed build: see [what Alpha leaves out](docs/porting-alpha.md#alpha-126-what-is-left-out). |
+| **Beta 1.7.3 · 1.0 · 1.1 · 1.2.3 · 1.2.5 · 1.3.2 · 1.4.7 · 1.5.2** | Install Risugami's ModLoader, then drop the Kirmod zip in `.minecraft/mods/`. |
 | **1.6.4 · 1.7.10** | Install the zip as a **jar mod** (MultiMC/Prism: *Edit instance → Version → Add to Minecraft.jar*). It brings its own small ModLoader. |
 
 - [![Kirmod](https://img.shields.io/badge/Kirmod-full-2ea44f?style=flat-square)](https://github.com/Korwith/Kirmod/tree/downloads) the full mod, with bundled texture packs, skin packs and capes.
@@ -86,16 +87,23 @@ Everything is a setting in Kirmod's own searchable settings screen (or `/kirmod`
 
 Most features work on every version. These are the exceptions:
 
-| Feature | b1.7.3 | 1.0 | 1.1 | 1.2.5 | 1.3.2 | 1.4.7 | 1.5.2 | 1.6.4 | 1.7.10 |
-|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| Multi-Core Chunks | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
-| Integrated Server Off | — | — | — | — | Yes | Yes | Yes | Yes | Not yet |
-| OptiFine Render Fix | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
-| End Overworld Sky | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
-| Beta Lighting | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Dynamic Lights | Blocks only | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Held Item Name | Yes | Yes | Yes | Yes | Yes | — | — | — | — |
-| Drag Click | Yes | Yes | Yes | Yes | Yes | Yes | — | — | — |
+| Feature | a1.1.2_01 | a1.2.6 | b1.7.3 | 1.0 | 1.1 | 1.2.3 | 1.2.5 | 1.3.2 | 1.4.7 | 1.5.2 | 1.6.4 | 1.7.10 |
+|:--|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Multi-Core Chunks | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| Integrated Server Off | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Not yet |
+| OptiFine Render Fix | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| End Overworld Sky | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| Beta Lighting | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Dynamic Lights | Blocks only | Blocks only | Blocks only | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Held Item Name | — | — | Yes | Yes | Yes | Yes | Yes | Yes | — | — | — | — |
+| Drag Click | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | — | — | — |
+| Inventory Tweaks · Mass Shift-Click · Shift-Drop All | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Modern Statistics · Stats Backup | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Isometric & Panorama Screenshots | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Capes | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| OptiFine tab | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Global Grass / Foliage Color | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Texture Packs (screen and bundled packs) | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 
 **Yes**: works · **—**: not needed or not possible there (vanilla already does it, or the version lacks it) · **Not yet**: not ported yet
 
@@ -120,7 +128,7 @@ The old chunk stays on screen until the new one is ready, so nothing flickers, a
 
 ---
 
-## One codebase, nine versions
+## One codebase, twelve versions
 
 Kirmod is written once. `ci/layout.py` assembles each version's sources, and [MCPCommit](https://github.com/Korwith/MCPCommit), our build tool, turns them into a mod.
 
@@ -140,7 +148,7 @@ flowchart TB
 
 - **Layout:** stacks `src/`, `layers/` and the version's folder, keeps the lines meant for the version (`//#if MC >= 1.5` blocks, so a class that differs between versions is still one file), and writes an `omnimcp.json` recipe. A reflected name the version lacks fails the build.
 - **MCPCommit:** downloads that version's MCP and jar, decompiles, adds Kirmod, recompiles and reobfuscates.
-- **CI:** every push builds all **9 versions × 2 editions in parallel** and updates the [downloads branch](https://github.com/Korwith/Kirmod/tree/downloads).
+- **CI:** every push builds all **12 versions × 2 editions in parallel** and updates the [downloads branch](https://github.com/Korwith/Kirmod/tree/downloads).
 
 Local build (MCPCommit cloned next to this repo, Python 3.8+, JDK 8):
 

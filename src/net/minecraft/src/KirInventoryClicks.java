@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import java.util.List;
@@ -315,3 +316,4 @@ public class KirInventoryClicks
         return -1;
     }
 }
+//#endif

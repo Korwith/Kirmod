@@ -197,7 +197,11 @@ public final class KirOptifine
     {
         if (name == null)
         {
+//#if MC < b1.0
+            return null;
+//#else
             return GuiVideoSettings.class;
+//#endif
         }
 
         try

@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import java.io.BufferedReader;
@@ -1080,3 +1081,4 @@ public class KirStats
         return KIND_AUTO.equals(kind) ? "Auto" : (KIND_SAFETY.equals(kind) ? "Pre-restore" : "Manual");
     }
 }
+//#endif

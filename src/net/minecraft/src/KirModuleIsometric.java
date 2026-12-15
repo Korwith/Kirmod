@@ -1,5 +1,15 @@
 package net.minecraft.src;
 
+//#if MC < b1.0
+/**
+ * Alpha has no isometric or panorama screenshots: the game always draws from the player (there is no view entity to
+ * point at a camera), so the Camera tab is left out; the settings screen still names its category.
+ */
+public class KirModuleIsometric
+{
+    public static final String CATEGORY_CAMERA = "Camera";
+}
+//#else
 import net.minecraft.client.Minecraft;
 
 /**
@@ -45,3 +55,4 @@ public class KirModuleIsometric extends KirModule
         KirCamera.updateIsometric(mc, this.getValue() == 1 && !(mod_Kirmod.PANORAMA.isEnabled() && mod_Kirmod.PANORAMA.isAvailable() && mod_Kirmod.PANORAMA.getValue() == 1));
     }
 }
+//#endif

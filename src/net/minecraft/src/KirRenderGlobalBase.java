@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 
 /**
  * RenderGlobal with its block outline under the same name in every version: a subclass overrides drawBlockSelection
- * and calls vanillaDrawBlockSelection for vanilla's outline. Before 1.2 RenderGlobal.clipRenderersByFrustum is spelled
+ * and calls vanillaDrawBlockSelection for vanilla's outline. Before 1.2.4 RenderGlobal.clipRenderersByFrustum is spelled
  * clipRenderersByFrustrum: bridged below.
  */
 public class KirRenderGlobalBase extends RenderGlobal
@@ -59,14 +59,18 @@ public class KirRenderGlobalBase extends RenderGlobal
 
     protected final boolean vanillaUpdateRenderers(Entity viewer, boolean all)
     {
-//#if MC < 1.6
+//#if MC < b1.0
+        return super.updateRenderers((EntityPlayer)viewer, all);
+//#elif MC < 1.6
         return super.updateRenderers((EntityLiving)viewer, all);
 //#else
         return super.updateRenderers((EntityLivingBase)viewer, all);
 //#endif
     }
 
-//#if MC < 1.6
+//#if MC < b1.0
+    public boolean updateRenderers(EntityPlayer par1, boolean par2)
+//#elif MC < 1.6
     public boolean updateRenderers(EntityLiving par1, boolean par2)
 //#else
     public boolean updateRenderers(EntityLivingBase par1, boolean par2)
@@ -83,14 +87,18 @@ public class KirRenderGlobalBase extends RenderGlobal
 
     protected final int vanillaSortAndRender(Entity viewer, int pass, double partialTicks)
     {
-//#if MC < 1.6
+//#if MC < b1.0
+        return super.sortAndRender((EntityPlayer)viewer, pass, partialTicks);
+//#elif MC < 1.6
         return super.sortAndRender((EntityLiving)viewer, pass, partialTicks);
 //#else
         return super.sortAndRender((EntityLivingBase)viewer, pass, partialTicks);
 //#endif
     }
 
-//#if MC < 1.6
+//#if MC < b1.0
+    public int sortAndRender(EntityPlayer par1, int par2, double par3)
+//#elif MC < 1.6
     public int sortAndRender(EntityLiving par1, int par2, double par3)
 //#else
     public int sortAndRender(EntityLivingBase par1, int par2, double par3)
@@ -122,15 +130,15 @@ public class KirRenderGlobalBase extends RenderGlobal
     {
         this.kirRenderEntities(par1, par2, par3);
     }
-//#if MC < 1.2
+//#if MC < 1.2.4
 
-    /** RenderGlobal.clipRenderersByFrustrum (clipRenderersByFrustum from 1.2), which the game calls: passed to the 1.2 name. */
+    /** RenderGlobal.clipRenderersByFrustrum (clipRenderersByFrustum from 1.2.4), which the game calls: passed to the 1.2.4 name. */
     public void clipRenderersByFrustrum(ICamera par1ICamera, float par2)
     {
         this.clipRenderersByFrustum(par1ICamera, par2);
     }
 
-    /** What a subclass overrides, under the 1.2 name; vanilla's frustum clipping. */
+    /** What a subclass overrides, under the 1.2.4 name; vanilla's frustum clipping. */
     public void clipRenderersByFrustum(ICamera par1ICamera, float par2)
     {
         super.clipRenderersByFrustrum(par1ICamera, par2);

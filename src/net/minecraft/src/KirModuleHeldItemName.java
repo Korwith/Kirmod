@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 import java.lang.reflect.Field;
@@ -166,3 +167,4 @@ public class KirModuleHeldItemName extends KirModule
         GL11.glDisable(GL11.GL_BLEND);
     }
 }
+//#endif

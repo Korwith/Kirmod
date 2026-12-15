@@ -1,0 +1,14 @@
+{
+  "name": "mod_Kirmod",
+  "version": {"file": "src/mod_Kirmod.java", "regex": "KIRMOD_VERSION = \"([^\"]+)\""},
+  "minecraft": "a1.1.2",
+  "mcp": "revengpack16",
+  "sides": ["client"],
+  "patches": {"client": "patches/client"},
+  "libraries": {"client": "libraries"},
+  "names": {"client": "names.txt"},
+  "exclude": ["Tessellator"],
+  "filename": "{name}-{version}-mca1.1.2_01.zip",
+  "java": 8,
+  "sources_zip": false
+}

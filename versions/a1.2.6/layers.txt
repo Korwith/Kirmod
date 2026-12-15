@@ -1,0 +1,11 @@
+# Shared folders laid over src/ before this version's own (see ci/layout.py).
+layers/atlas-textures
+# What the versions before the integrated server (1.3) share.
+layers/pre-integrated-server
+# What the versions before 1.2 share (old chunk arrays, older GUI and renderer calls).
+layers/pre-1.2
+# What the versions before 1.0 share (no lightmap, plain chests, Beta's player model): Beta 1.7.3 and Alpha 1.2.6.
+layers/pre-1.0
+# What Alpha needs on top: Kirmod's own ModLoader hooks (KirModLoader, KirBaseMod, KirFrameHook) and the stand-ins for
+# the features Alpha can't have.
+layers/alpha

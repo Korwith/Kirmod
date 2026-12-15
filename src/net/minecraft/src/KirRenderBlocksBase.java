@@ -35,9 +35,16 @@ public class KirRenderBlocksBase extends RenderBlocks
     /** Draws one face of block with its texture; true if it was a grass side, which gets the overlay on top. */
     protected boolean drawFace(Block block, int side, int x, int y, int z)
     {
+//#if MC < b1.0
+        // Alpha has no grass side overlay (it came with Beta 1.2's fancy grass); blockAccess is private.
+        int var6 = block.getBlockTexture(KirCompat.renderBlocksWorld(this), x, y, z, side);
+        this.drawFace(block, side, x, y, z, var6);
+        return false;
+//#else
         int var6 = block.getBlockTexture(this.blockAccess, x, y, z, side);
         this.drawFace(block, side, x, y, z, var6);
         return side >= 2 && fancyGrass && var6 == 3 && !this.hasOverride();
+//#endif
     }
 
     /** The grass side overlay, which takes the biome color, over the face drawFace just drew. */

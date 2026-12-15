@@ -99,6 +99,7 @@ public final class KirCompat
 //#endif
     }
 
+//#if MC >= b1.0
     /** EntityPlayer.craftingInventory (openContainer from 1.4): the open container, or the inventory's. */
     public static Container openContainer(EntityPlayer player)
     {
@@ -117,7 +118,9 @@ public final class KirCompat
         player.openContainer = container;
 //#endif
     }
+//#endif
 
+//#if MC >= a1.2
     /** WorldProvider.worldType (dimensionId from 1.4): 0 overworld, -1 Nether, 1 End. */
     public static int dimension(WorldProvider provider)
     {
@@ -136,7 +139,9 @@ public final class KirCompat
         provider.dimensionId = dimension;
 //#endif
     }
+//#endif
 
+//#if MC >= b1.0
 //#if MC < 1.7
     /**
      * An inventory click: PlayerControllerMP.windowClick with a click mode (CLICK_PICKUP, CLICK_SHIFT...).
@@ -159,6 +164,7 @@ public final class KirCompat
         return controller.windowClick(windowId, slot, button, mode, player);
 //#endif
     }
+//#endif
 
 //#if MC < 1.0
     /** Item stacks carry no NBT data in Beta 1.7.3: always equal. */
@@ -326,7 +332,9 @@ public final class KirCompat
     /** The name an item stack shows (the first line of its tooltip). */
     public static String itemName(ItemStack stack, EntityPlayer player)
     {
-//#if MC < 1.0
+//#if MC < b1.0
+        return "";
+//#elif MC < 1.0
         return StringTranslate.getInstance().translateNamedKey(stack.getItemName()).trim();
 //#elif MC < 1.1
         return (String)stack.func_40712_q().get(0);
@@ -337,6 +345,7 @@ public final class KirCompat
 //#endif
     }
 
+//#if MC >= a1.2
 //#if MC < 1.0
     /** ColorizerFoliage.func_28152_a: the foliage colormap. */
 //#elif MC < 1.7
@@ -344,7 +353,9 @@ public final class KirCompat
 //#endif
     public static void setFoliageColors(int[] colors)
     {
-//#if MC < 1.0
+//#if MC < b1.0
+        setColormap(ColorizerFoliage.class, colors);
+//#elif MC < 1.0
         ColorizerFoliage.func_28152_a(colors);
 //#elif MC < 1.4
         ColorizerFoliage.getFoilageBiomeColorizer(colors);
@@ -352,11 +363,12 @@ public final class KirCompat
         ColorizerFoliage.setFoliageBiomeColorizer(colors);
 //#endif
     }
+//#endif
 
 //#if MC < 1.1
     /** Nothing: the chat of Minecraft 1.0 keeps no history of the lines sent (from 1.2). */
-//#elif MC < 1.2
-    /** Nothing: the chat of Minecraft 1.1 keeps no history of the lines sent (from 1.2). */
+//#elif MC < 1.2.4
+    /** Nothing: the chat of Minecraft 1.1 to 1.2.3 keeps no history of the lines sent (from 1.2.4). */
 //#elif MC < 1.3
     /** GuiIngame.func_50013_c: adds a line to the chat input's history (GuiNewChat.addToSentMessages from 1.4). */
 //#endif
@@ -426,7 +438,9 @@ public final class KirCompat
     /** World.lightningFlash (lastLightningBolt from 1.4): ticks left of the sky's lightning flash. */
     public static void setLightningFlash(World world, int ticks)
     {
-//#if MC < 1.0
+//#if MC < b1.0
+        // No weather before Beta 1.5: no lightning.
+//#elif MC < 1.0
         world.field_27172_i = ticks;
 //#elif MC < 1.4
         world.lightningFlash = ticks;
@@ -438,7 +452,10 @@ public final class KirCompat
     /** EntityPlayer.inventorySlots (inventoryContainer from 1.4): the player's own inventory container. */
     public static Container inventoryContainer(EntityPlayer player)
     {
-//#if MC < 1.4
+//#if MC < b1.0
+        // Alpha's inventory screens hold their slots themselves: the player has no container.
+        return null;
+//#elif MC < 1.4
         return player.inventorySlots;
 //#else
         return player.inventoryContainer;
@@ -566,7 +583,9 @@ public final class KirCompat
     /** ItemStack.onBlockDestroyed (func_150999_a, which takes the Block from 1.7): wears the tool that broke a block. */
     public static void onBlockDestroyed(ItemStack stack, World world, int blockId, int x, int y, int z, EntityPlayer player)
     {
-//#if MC < 1.3
+//#if MC < b1.0
+        stack.hitBlock(blockId, x, y, z);
+//#elif MC < 1.3
         stack.onDestroyBlock(blockId, x, y, z, player);
 //#elif MC < 1.4
         stack.func_77941_a(world, blockId, x, y, z, player);
@@ -577,6 +596,7 @@ public final class KirCompat
 //#endif
     }
 
+//#if MC >= b1.0
     /** Container.updateCraftingResults (detectAndSendChanges from 1.4): sends what changed to the watchers. */
     public static void detectAndSendChanges(Container container)
     {
@@ -586,6 +606,7 @@ public final class KirCompat
         container.detectAndSendChanges();
 //#endif
     }
+//#endif
 
     /** Tile entities Tile Suppressor must never freeze: machinery that redstone or the player relies on. */
     public static boolean mustKeepTicking(TileEntity tileEntity)
@@ -710,7 +731,9 @@ public final class KirCompat
     public static void setShownCape(EntityPlayer player, Object cape)
     {
 //#endif
-//#if MC < 1.5
+//#if MC < b1.0
+        // Alpha draws no capes.
+//#elif MC < 1.5
         player.playerCloakUrl = (String)cape;
 //#elif MC < 1.6
         player.cloakUrl = (String)cape;
@@ -763,7 +786,10 @@ public final class KirCompat
      */
     public static Class optionsClass()
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        // Alpha's options are numbered, with no enum (and there is no OptiFine for Alpha).
+        return null;
+//#elif MC < 1.7
         return EnumOptions.class;
 //#else
         return GameSettings.Options.class;
@@ -772,7 +798,9 @@ public final class KirCompat
 
     public static boolean isFloatOption(Object option)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        return false;
+//#elif MC < 1.7
         return ((EnumOptions)option).getEnumFloat();
 //#else
         return ((GameSettings.Options)option).getEnumFloat();
@@ -782,7 +810,9 @@ public final class KirCompat
     /** The option's text, as its button shows it ("Fog: Fancy"). */
     public static String optionText(GameSettings settings, Object option)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        return "";
+//#elif MC < 1.7
         return settings.getKeyBinding((EnumOptions)option);
 //#else
         return settings.getKeyBinding((GameSettings.Options)option);
@@ -792,7 +822,9 @@ public final class KirCompat
     /** The option's next value, as a click on its button gives. */
     public static void cycleOption(GameSettings settings, Object option)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        // Never called: optionsClass is null.
+//#elif MC < 1.7
         settings.setOptionValue((EnumOptions)option, 1);
 //#else
         settings.setOptionValue((GameSettings.Options)option, 1);
@@ -806,7 +838,9 @@ public final class KirCompat
 //#endif
     public static float optionFloat(GameSettings settings, Object option)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        return 0.0F;
+//#elif MC < 1.7
         return settings.getOptionFloatValue((EnumOptions)option);
 //#else
         GameSettings.Options var2 = (GameSettings.Options)option;
@@ -817,7 +851,9 @@ public final class KirCompat
     /** Sets a slider option's value, 0 to 1, as its slider does (to the option's range, snapped to its steps). */
     public static void setOptionFloat(GameSettings settings, Object option, float value)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        // Never called: optionsClass is null.
+//#elif MC < 1.7
         settings.setOptionFloatValue((EnumOptions)option, value);
 //#else
         GameSettings.Options var3 = (GameSettings.Options)option;
@@ -825,10 +861,22 @@ public final class KirCompat
 //#endif
     }
 
+    /** Whether F1 hides the HUD (GameSettings.hideGUI; Alpha has no F1). */
+    public static boolean hideGUI(Minecraft mc)
+    {
+//#if MC < b1.0
+        return false;
+//#else
+        return mc.gameSettings.hideGUI;
+//#endif
+    }
+
     /** Whether smooth lighting is on (0 off, 1 minimum, 2 maximum). */
     public static boolean smoothLighting(GameSettings settings)
     {
-//#if MC < 1.5
+//#if MC < b1.0
+        return false;
+//#elif MC < 1.5
         return settings.ambientOcclusion;
 //#else
         return settings.ambientOcclusion != 0;
@@ -930,7 +978,9 @@ public final class KirCompat
 //#if MC < 1.6
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, mc.renderEngine.getTexture("/gui/items.png"));
 //#endif
-//#if MC < 1.5
+//#if MC < b1.0
+        return tileUV(item.getIconIndex(new ItemStack(item.shiftedIndex, 1, damage)));
+//#elif MC < 1.5
         return tileUV(item.getIconFromDamage(damage));
 //#elif MC >= 1.6
         mc.getTextureManager().bindTexture(TextureMap.locationItemsTexture);
@@ -1066,7 +1116,17 @@ public final class KirCompat
     /** A translated message with its arguments filled in, as the game's commands say them. */
     public static String translate(String key, Object ... args)
     {
-//#if MC < 1.6
+//#if MC < b1.0
+        // Alpha has no translations: the key, then its arguments.
+        StringBuilder var2 = new StringBuilder(key);
+
+        for (int var3 = 0; var3 < args.length; ++var3)
+        {
+            var2.append(var3 == 0 ? ": " : ", ").append(args[var3]);
+        }
+
+        return var2.toString();
+//#elif MC < 1.6
         return StringTranslate.getInstance().translateKeyFormat(key, args);
 //#else
         return StatCollector.translateToLocalFormatted(key, args);
@@ -1098,7 +1158,7 @@ public final class KirCompat
     public static float health(EntityLivingBase entity)
 //#endif
     {
-//#if MC < 1.2
+//#if MC < 1.2.4
         return (float)entity.health;
 //#elif MC < 1.6
         return (float)entity.getHealth();
@@ -1125,7 +1185,9 @@ public final class KirCompat
     /** Points the view at entity (Minecraft.renderViewEntity: an EntityLiving, an EntityLivingBase from 1.6). */
     public static void setViewEntity(Minecraft mc, Entity entity)
     {
-//#if MC < 1.6
+//#if MC < b1.0
+        // Alpha always draws from the player: nothing to point.
+//#elif MC < 1.6
         mc.renderViewEntity = (EntityLiving)entity;
 //#else
         mc.renderViewEntity = (EntityLivingBase)entity;
@@ -1224,7 +1286,9 @@ public final class KirCompat
     /** Whether the game's textures can be read and bound yet. */
     public static boolean texturesReady(Minecraft mc)
     {
-//#if MC < 1.6
+//#if MC < a1.2
+        return mc.renderEngine != null;
+//#elif MC < 1.6
         return mc.renderEngine != null && mc.texturePackList != null;
 //#else
         return mc.getTextureManager() != null && mc.getResourceManager() != null;
@@ -1295,7 +1359,11 @@ public final class KirCompat
     {
         try
         {
-//#if MC < 1.3
+//#if MC < a1.2
+            return RenderEngine.class.getResourceAsStream(path);
+//#elif MC < b1.0
+            return mc.texturePackList.selectedTexturePack.func_6481_a(path);
+//#elif MC < 1.3
             return mc.texturePackList.selectedTexturePack.getResourceAsStream(path);
 //#elif MC < 1.6
             return mc.texturePackList.getSelectedTexturePack().getResourceAsStream(path);
@@ -1338,7 +1406,10 @@ public final class KirCompat
     /** The selected resource packs (their names, in order), to notice a change (compare with equals). */
     public static Object selectedPack(Minecraft mc)
     {
-//#if MC < 1.3
+//#if MC < a1.2
+        // No texture packs before Alpha 1.2.2.
+        return "";
+//#elif MC < 1.3
         return mc.texturePackList.selectedTexturePack;
 //#elif MC < 1.6
         return mc.texturePackList.getSelectedTexturePack();
@@ -1727,7 +1798,9 @@ public final class KirCompat
     public static void setShownCape(EntityPlayer player, Object cape)
 //#endif
     {
-//#if MC < 1.6
+//#if MC < b1.0
+        return target != null && target.typeOfHit == 0;
+//#elif MC < 1.6
         return target != null && target.typeOfHit == EnumMovingObjectType.TILE;
 //#else
         if (!(player instanceof AbstractClientPlayer))
@@ -1832,7 +1905,9 @@ public final class KirCompat
         if (mc.getSoundHandler() != null)
 //#endif
         {
-//#if MC < 1.7
+//#if MC < b1.0
+            mc.sndManager.func_336_b(name, x, y, z, volume, pitch);
+//#elif MC < 1.7
             mc.sndManager.playSound(name, x, y, z, volume, pitch);
 //#else
             mc.getSoundHandler().playSound(new PositionedSoundRecord(new ResourceLocation(name), volume, pitch, x, y, z));
@@ -1903,7 +1978,7 @@ public final class KirCompat
 
     public static int buttonWidth(GuiButton button)
     {
-//#if MC < 1.2
+//#if MC < 1.2.4
         return button.width;
 //#elif MC < 1.3
         return button.field_52008_a;
@@ -1916,7 +1991,7 @@ public final class KirCompat
 
     public static int buttonHeight(GuiButton button)
     {
-//#if MC < 1.2
+//#if MC < 1.2.4
         return button.height;
 //#elif MC < 1.3
         return button.field_52007_b;
@@ -2067,7 +2142,9 @@ public final class KirCompat
     /** The player's name (EntityPlayer.username; getCommandSenderName from 1.7). */
     public static String username(EntityPlayer player)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        return player.field_771_i;
+//#elif MC < 1.7
         return player.username;
 //#else
         return player.getCommandSenderName();
@@ -2076,7 +2153,9 @@ public final class KirCompat
 
     public static int entityId(Entity entity)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        return entity.field_620_ab;
+//#elif MC < 1.7
         return entity.entityId;
 //#else
         return entity.getEntityId();
@@ -2085,7 +2164,9 @@ public final class KirCompat
 
     public static void setEntityId(Entity entity, int id)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        entity.field_620_ab = id;
+//#elif MC < 1.7
         entity.entityId = id;
 //#else
         entity.setEntityId(id);
@@ -2117,7 +2198,9 @@ public final class KirCompat
     /** The GUI scale of the window as it is (from 1.7 ScaledResolution takes the Minecraft). */
     public static ScaledResolution scaledResolution(Minecraft mc)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        return new ScaledResolution(mc.displayWidth, mc.displayHeight);
+//#elif MC < 1.7
         return new ScaledResolution(mc.gameSettings, mc.displayWidth, mc.displayHeight);
 //#else
         return new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
@@ -2127,7 +2210,9 @@ public final class KirCompat
     /** The GUI scale for a window of width x height. */
     public static ScaledResolution scaledResolution(Minecraft mc, int width, int height)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        return new ScaledResolution(width, height);
+//#elif MC < 1.7
         return new ScaledResolution(mc.gameSettings, width, height);
 //#else
         return new ScaledResolution(mc, width, height);
@@ -2138,10 +2223,24 @@ public final class KirCompat
     private static final Field CHAT_INPUT = KirUtil.findField(GuiChat.class, "field_146415_a");
 //#endif
 
+//#if MC < b1.0
+    /** GuiChat.message, private in Alpha. */
+    private static final Field CHAT_MESSAGE = KirUtil.findField(GuiChat.class, "message");
+
+//#endif
     /** The text typed in the chat screen (its text field). */
     public static String chatText(GuiChat chat)
     {
-//#if MC < 1.2
+//#if MC < b1.0
+        try
+        {
+            return CHAT_MESSAGE == null ? "" : (String)CHAT_MESSAGE.get(chat);
+        }
+        catch (Exception var2)
+        {
+            return "";
+        }
+//#elif MC < 1.2.4
         return chat.message;
 //#elif MC < 1.3
         return chat.field_50064_a.getText();
@@ -2203,6 +2302,7 @@ public final class KirCompat
 //#endif
     }
 
+//#if MC >= b1.0
     /** A container screen's container (GuiContainer.inventorySlots; field_147002_h in 1.7's MCP). */
     public static Container containerOf(GuiContainer gui)
     {
@@ -2212,6 +2312,7 @@ public final class KirCompat
         return gui.field_147002_h;
 //#endif
     }
+//#endif
 
 //#if MC < 1.0
     /** Where a container screen's panel is: Beta 1.7.3 works it out from xSize when it draws. */
@@ -2225,7 +2326,9 @@ public final class KirCompat
 //#endif
     public static int guiLeft(GuiContainer gui)
     {
-//#if MC < 1.0
+//#if MC < a1.2
+        return (gui.width - gui.xSize_ee) / 2;
+//#elif MC < 1.0
         return (gui.width - gui.xSize) / 2;
 //#elif MC < 1.1
         return gui.field_40216_e;
@@ -2238,7 +2341,9 @@ public final class KirCompat
 
     public static int guiTop(GuiContainer gui)
     {
-//#if MC < 1.0
+//#if MC < a1.2
+        return (gui.height - gui.ySize_ee) / 2;
+//#elif MC < 1.0
         return (gui.height - gui.ySize) / 2;
 //#elif MC < 1.1
         return gui.field_40215_f;
@@ -2251,7 +2356,9 @@ public final class KirCompat
 
     public static int guiWidth(GuiContainer gui)
     {
-//#if MC < 1.7
+//#if MC < a1.2
+        return gui.xSize_ee;
+//#elif MC < 1.7
         return gui.xSize;
 //#else
         return KirUtil.getInt(GUI_WIDTH, gui, 176);
@@ -2268,6 +2375,7 @@ public final class KirCompat
      * GuiContainerCreative, so it is told by the screen showing it.
      */
 //#endif
+//#if MC >= b1.0
     public static boolean isCreativeContainer(Container container)
     {
 //#if MC < 1.0
@@ -2279,6 +2387,7 @@ public final class KirCompat
         return var1 instanceof GuiContainerCreative && containerOf((GuiContainer)var1) == container;
 //#endif
     }
+//#endif
 
 //#if MC < 1.3
     /** Whether the slot is one of the creative inventory's, which wraps the real slot (from 1.3): never before. */
@@ -2331,7 +2440,9 @@ public final class KirCompat
     /** Drops the stack from the player as if thrown (EntityPlayer.dropPlayerItemWithRandomChoice from 1.7). */
     public static void dropItem(EntityPlayer player, ItemStack stack)
     {
-//#if MC < 1.7
+//#if MC == 1.2.3
+        player.func_48153_a(stack);
+//#elif MC < 1.7
         player.dropPlayerItem(stack);
 //#else
         player.dropPlayerItemWithRandomChoice(stack, false);
@@ -2343,7 +2454,9 @@ public final class KirCompat
     /** Saves a screenshot of the frame under dir/screenshots/name; returns the game's message about it. */
     public static String saveScreenshot(Minecraft mc, File dir, String name)
     {
-//#if MC < 1.0
+//#if MC < a1.2
+        return "Alpha 1.1.2 can't save screenshots";
+//#elif MC < 1.0
         return ScreenShotHelper.saveScreenshot(dir, mc.displayWidth, mc.displayHeight);
 //#elif MC < 1.3
         return ScreenShotHelper.func_35879_a(dir, name, mc.displayWidth, mc.displayHeight);
@@ -2355,7 +2468,11 @@ public final class KirCompat
 //#endif
     }
 
+//#if MC < b1.0
+    private static final Field ITEM_RENDERER = KirUtil.findField(EntityRenderer.class, "field_1395_a");
+//#else
     private static final Field ITEM_RENDERER = KirUtil.findField(EntityRenderer.class, "itemRenderer");
+//#endif
 
     /** Swaps the renderer of the held item (EntityRenderer.itemRenderer; final from 1.7). */
     public static void setItemRenderer(Minecraft mc, ItemRenderer renderer)
@@ -2504,13 +2621,25 @@ public final class KirCompat
 //#endif
     {
 //#if MC < 1.3
+//#if MC < a1.2
+        int var8 = stack.itemDmg;
+//#elif MC < b1.0
+        int var8 = stack.itemDamage;
+//#else
         int var8 = stack.getItemDamage();
+//#endif
         int var9 = stack.stackSize;
         boolean var10 = stack.useItem(player, world, x, y, z, side);
 
         if (creative)
         {
+//#if MC < a1.2
+            stack.itemDmg = var8;
+//#elif MC < b1.0
+            stack.itemDamage = var8;
+//#else
             stack.setItemDamage(var8);
+//#endif
             stack.stackSize = var9;
         }
 
@@ -2534,7 +2663,9 @@ public final class KirCompat
     public static void sendSlot(EntityPlayerMP player, int window, int slot, ItemStack stack)
 //#endif
     {
-//#if MC < 1.3
+//#if MC < b1.0
+        return world.worldTime;
+//#elif MC < 1.3
         return world.getWorldTime();
 //#elif MC < 1.7
         netHandler(player).sendPacketToPlayer(new Packet103SetSlot(window, slot, stack));
@@ -2553,6 +2684,7 @@ public final class KirCompat
 //#endif
     }
 
+//#if MC >= a1.2
     /* Biomes. */
 
 //#if MC < 1.0
@@ -2577,7 +2709,11 @@ public final class KirCompat
                         var1[var2].setAccessible(true);
                         Object var3 = var1[var2].get((Object)null);
 
+//#if MC < b1.0
+                        if (var3 != null && var3 != BiomeGenBase.hell && !var0.contains(var3))
+//#else
                         if (var3 != null && var3 != BiomeGenBase.hell && var3 != BiomeGenBase.sky && !var0.contains(var3))
+//#endif
                         {
                             var0.add(var3);
                         }
@@ -2647,6 +2783,8 @@ public final class KirCompat
         return ColorizerGrass.getGrassColor(var1[0], var1[1] * var1[0]);
 //#elif MC < 1.2
         return biome == BiomeGenBase.swampland ? 0x8EB971 : ColorizerGrass.getGrassColor((double)clamp01(biome.temperature), (double)clamp01(biome.rainfall));
+//#elif MC < 1.2.4
+        return biome.func_48415_j();
 //#elif MC < 1.7
         return biome.getBiomeGrassColor();
 //#else
@@ -2668,6 +2806,8 @@ public final class KirCompat
     private static float clamp01(float value)
     {
         return value < 0.0F ? 0.0F : (value > 1.0F ? 1.0F : value);
+//#elif MC < 1.2.4
+        return biome.func_48412_k();
 //#elif MC < 1.7
         return biome.getBiomeFoliageColor();
 //#else
@@ -2703,7 +2843,10 @@ public final class KirCompat
 //#elif MC >= 1.7
         chunk.func_150804_b(false);
 //#endif
+//#endif
+//#if MC >= a1.2
     }
+//#endif
 
     /** The render distance in blocks (GameSettings.renderDistanceChunks from 1.7). */
     public static int renderDistanceBlocks(GameSettings settings)
@@ -2718,7 +2861,9 @@ public final class KirCompat
     /** A tile entity's place (TileEntity.xCoord, yCoord, zCoord; field_145851_c, _d, _e in 1.7's MCP). */
     public static int tileX(TileEntity tileEntity)
     {
-//#if MC < 1.7
+//#if MC < a1.2
+        return tileEntity.x;
+//#elif MC < 1.7
         return tileEntity.xCoord;
 //#else
         return tileEntity.field_145851_c;
@@ -2727,7 +2872,9 @@ public final class KirCompat
 
     public static int tileY(TileEntity tileEntity)
     {
-//#if MC < 1.7
+//#if MC < a1.2
+        return tileEntity.y;
+//#elif MC < 1.7
         return tileEntity.yCoord;
 //#else
         return tileEntity.field_145848_d;
@@ -2736,7 +2883,9 @@ public final class KirCompat
 
     public static int tileZ(TileEntity tileEntity)
     {
-//#if MC < 1.7
+//#if MC < a1.2
+        return tileEntity.z;
+//#elif MC < 1.7
         return tileEntity.zCoord;
 //#else
         return tileEntity.field_145849_e;
@@ -2951,7 +3100,9 @@ public final class KirCompat
     /** WorldRenderer.updateRenderer, which takes the viewer from 1.7 (it sorts the water's faces for them). */
     public static void updateRenderer(WorldRenderer renderer, Entity viewer)
     {
-//#if MC < 1.7
+//#if MC < b1.0
+        renderer.func_1198_a();
+//#elif MC < 1.7
         renderer.updateRenderer();
 //#else
         renderer.updateRenderer((EntityLivingBase)viewer);
@@ -3048,7 +3199,7 @@ public final class KirCompat
     /** The longest start of text that fits in width pixels (FontRenderer.trimStringToWidth). */
     public static String trimToWidth(FontRenderer font, String text, int width)
     {
-//#if MC < 1.2
+//#if MC < 1.2.4
         return KirFont.trim(font, text, width);
 //#elif MC < 1.3
         return font.func_50107_a(text, width);
@@ -3060,7 +3211,7 @@ public final class KirCompat
     /** text broken into lines of at most width pixels, colour codes carried over (FontRenderer.listFormattedStringToWidth). */
     public static java.util.List wrapToWidth(FontRenderer font, String text, int width)
     {
-//#if MC < 1.2
+//#if MC < 1.2.4
         return KirFont.wrap(font, text, width);
 //#elif MC < 1.3
         return font.func_50108_c(text, width);
@@ -3079,7 +3230,8 @@ public final class KirCompat
 //#endif
     }
 
-    /** The world's provider (World.provider; worldProvider before 1.3). */
+//#if MC >= a1.2
+    /** The world's provider (World.provider; worldProvider before 1.3). Alpha 1.1.2 has one world: no providers. */
     public static WorldProvider provider(World world)
     {
 //#if MC < 1.3
@@ -3088,6 +3240,7 @@ public final class KirCompat
         return world.provider;
 //#endif
     }
+//#endif
 
     /** The class of this client's own player entity, which only it uses (EntityClientPlayerMP from 1.3). */
     public static Class localPlayerClass()
@@ -3292,10 +3445,10 @@ public final class KirCompat
 
     /* Added for the versions before 1.2 (which have them otherwise or not at all). */
 
-    /** Gui.drawRect: fills a rectangle with an ARGB color (an instance method before 1.2). */
+    /** Gui.drawRect: fills a rectangle with an ARGB color (an instance method before 1.2.4). */
     public static void drawRect(int x1, int y1, int x2, int y2, int color)
     {
-//#if MC < 1.2
+//#if MC < 1.2.4
         if (x1 < x2)
         {
             int var5 = x1;
@@ -3328,10 +3481,43 @@ public final class KirCompat
 //#endif
     }
 
+//#if MC < 1.5
+    /** The game's "Done" button text (Alpha has no translations). */
+    public static String doneText()
+    {
+//#if MC < b1.0
+        return "Done";
+//#else
+        return StringTranslate.getInstance().translateKey("gui.done");
+//#endif
+    }
+
+//#endif
+//#if MC < b1.0
+    /** RenderBlocks.blockAccess, private in Alpha. */
+    private static final Field RENDER_BLOCKS_WORLD = KirUtil.findField(RenderBlocks.class, "blockAccess");
+
+    /** The world a RenderBlocks draws from. */
+    public static IBlockAccess renderBlocksWorld(RenderBlocks renderer)
+    {
+        try
+        {
+            return (IBlockAccess)RENDER_BLOCKS_WORLD.get(renderer);
+        }
+        catch (Exception var2)
+        {
+            return null;
+        }
+    }
+
+//#endif
+
     /** A yes/no question screen that answers parent.confirmClicked(yes, id). */
     public static GuiScreen yesNo(GuiScreen parent, String question, String detail, int id)
     {
-//#if MC < 1.2
+//#if MC < b1.0
+        return new GuiYesNo(parent, question, detail, id);
+//#elif MC < 1.2.4
         StringTranslate var4 = StringTranslate.getInstance();
         return new GuiYesNo(parent, question, detail, var4.translateKey("gui.yes"), var4.translateKey("gui.no"), id);
 //#elif MC < 1.7
@@ -3367,9 +3553,9 @@ public final class KirCompat
 //#endif
     public static void setLightmapCoords(float u, float v)
     {
-//#if MC >= 1.0 && MC < 1.2
+//#if MC >= 1.0 && MC < 1.2.4
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapEnabled, u, v);
-//#elif MC >= 1.2
+//#elif MC >= 1.2.4
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, u, v);
 //#endif
     }
@@ -3377,9 +3563,9 @@ public final class KirCompat
     /** Switches the client texture unit to the lightmap's (true) or the default one (false). */
     public static void clientTextureLightmap(boolean lightmap)
     {
-//#if MC >= 1.0 && MC < 1.2
+//#if MC >= 1.0 && MC < 1.2.4
         OpenGlHelper.setClientActiveTexture(lightmap ? OpenGlHelper.lightmapEnabled : OpenGlHelper.lightmapDisabled);
-//#elif MC >= 1.2
+//#elif MC >= 1.2.4
         OpenGlHelper.setClientActiveTexture(lightmap ? OpenGlHelper.lightmapTexUnit : OpenGlHelper.defaultTexUnit);
 //#endif
     }
@@ -3389,6 +3575,8 @@ public final class KirCompat
     {
 //#if MC < 1.2
         return Block.isBlockContainer[block.blockID];
+//#elif MC < 1.2.4
+        return block.func_48205_p();
 //#else
         return block.hasTileEntity();
 //#endif
@@ -3397,7 +3585,7 @@ public final class KirCompat
     /** Tessellator.setTranslation: the offset added to every vertex. */
     public static void setTranslation(Tessellator tessellator, double x, double y, double z)
     {
-//#if MC < 1.2
+//#if MC < 1.2.4
         tessellator.setTranslationD(x, y, z);
 //#else
         tessellator.setTranslation(x, y, z);
@@ -3413,6 +3601,8 @@ public final class KirCompat
     {
 //#if MC < 1.2
         return new float[0];
+//#elif MC < 1.2.4
+        return new float[] {((EntityLiving)entity).prevRotationYaw2, ((EntityLiving)entity).prevRotationYaw3};
 //#elif MC < 1.6
         return new float[] {((EntityLiving)entity).rotationYawHead, ((EntityLiving)entity).prevRotationYawHead};
 //#else
@@ -3422,7 +3612,10 @@ public final class KirCompat
 
     public static void setHeadYaw(Entity entity, float[] yaw)
     {
-//#if MC >= 1.2 && MC < 1.6
+//#if MC >= 1.2 && MC < 1.2.4
+        ((EntityLiving)entity).prevRotationYaw2 = yaw[0];
+        ((EntityLiving)entity).prevRotationYaw3 = yaw[1];
+//#elif MC >= 1.2.4 && MC < 1.6
         ((EntityLiving)entity).rotationYawHead = yaw[0];
         ((EntityLiving)entity).prevRotationYawHead = yaw[1];
 //#elif MC >= 1.6
@@ -3431,6 +3624,7 @@ public final class KirCompat
 //#endif
     }
 
+//#if MC >= a1.2
 //#if MC < 1.2
     /** A biome like jungle for previews: swampland (jungles come with 1.2). */
 //#else
@@ -3440,10 +3634,13 @@ public final class KirCompat
     {
 //#if MC < 1.2
         return BiomeGenBase.swampland;
+//#elif MC < 1.2.4
+        return BiomeGenBase.field_48416_w;
 //#else
         return BiomeGenBase.jungle;
 //#endif
     }
+//#endif
 
     /** Reads a gzipped NBT file (CompressedStreamTools.readCompressed). */
 //#if MC < 1.3
@@ -3587,6 +3784,7 @@ public final class KirCompat
 
     /* Added for Beta 1.7.3, which has these otherwise or not at all. */
 
+//#if MC >= b1.0
     /** A container's slots (Container.inventorySlots). */
     public static java.util.List slots(Container container)
     {
@@ -3596,6 +3794,7 @@ public final class KirCompat
         return container.inventorySlots;
 //#endif
     }
+//#endif
 
     /** Whether the screen is the creative inventory (GuiContainerCreative). */
     public static boolean isCreativeScreen(GuiScreen screen)
@@ -3616,6 +3815,7 @@ public final class KirCompat
 //#endif
     }
 
+//#if MC >= b1.0
     public static boolean isEnchantingContainer(Container container)
     {
 //#if MC < 1.0
@@ -3633,6 +3833,7 @@ public final class KirCompat
         return container instanceof ContainerBrewingStand;
 //#endif
     }
+//#endif
 
 //#if MC < 1.0
     /** Item.isDamagable (isDamageable from 1.0). */
@@ -3641,22 +3842,58 @@ public final class KirCompat
 //#endif
     public static boolean isDamageable(Item item)
     {
-//#if MC < 1.0
+//#if MC < b1.0
+        return item.getMaxDamage() > 0;
+//#elif MC < 1.0
         return item.isDamagable();
 //#else
         return item.isDamageable();
 //#endif
     }
 
+//#if MC < b1.0 && MC >= a1.2
+    /**
+     * Alpha's colorizers read grass.png and foliage.png once into a private static array, with no setter: the new
+     * colormap is copied into that array.
+     */
+    private static void setColormap(Class colorizer, int[] colors)
+    {
+        java.lang.reflect.Field[] var2 = colorizer.getDeclaredFields();
+
+        for (int var3 = 0; var3 < var2.length; ++var3)
+        {
+            if (var2[var3].getType() == int[].class && java.lang.reflect.Modifier.isStatic(var2[var3].getModifiers()))
+            {
+                try
+                {
+                    var2[var3].setAccessible(true);
+                    int[] var4 = (int[])var2[var3].get((Object)null);
+                    System.arraycopy(colors, 0, var4, 0, Math.min(colors.length, var4.length));
+                }
+                catch (Exception var5)
+                {
+                    KirUtil.log("Could not set the colormap of " + colorizer.getName(), var5);
+                }
+
+                return;
+            }
+        }
+    }
+
+//#endif
+//#if MC >= a1.2
     /** ColorizerGrass.setGrassBiomeColorizer: the grass colormap. */
     public static void setGrassColors(int[] colors)
     {
-//#if MC < 1.0
+//#if MC < b1.0
+        setColormap(ColorizerGrass.class, colors);
+//#elif MC < 1.0
         ColorizerGrass.func_28181_a(colors);
 //#else
         ColorizerGrass.setGrassBiomeColorizer(colors);
 //#endif
     }
+//#endif
 
 //#if MC < 1.0
     /** EntityRenderer.func_905_b (setupOverlayRendering from 1.0). */
@@ -3758,7 +3995,13 @@ public final class KirCompat
     /** TileEntity.isInvalid: removed from the world. */
     public static boolean isInvalid(TileEntity tileEntity)
     {
-//#if MC < 1.0
+//#if MC < a1.2
+        // Alpha's tile entities have no removed flag: one is gone when the world has another (or none) there.
+        return tileEntity.world == null || tileEntity.world.getBlockTileEntity(tileEntity.x, tileEntity.y, tileEntity.z) != tileEntity;
+//#elif MC < b1.0
+        // Alpha's tile entities have no removed flag: one is gone when the world has another (or none) there.
+        return tileEntity.worldObj == null || tileEntity.worldObj.getBlockTileEntity(tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord) != tileEntity;
+//#elif MC < 1.0
         return tileEntity.func_31006_g();
 //#else
         return tileEntity.isInvalid();
@@ -3889,7 +4132,9 @@ public final class KirCompat
     /** The color (0xRRGGBB) one layer of an item is tinted with: dyed leather, potion liquid, spawn egg spots... */
     public static int itemColorForPass(ItemStack stack, int pass)
     {
-//#if MC < 1.1
+//#if MC < b1.0
+        return 0xFFFFFF;
+//#elif MC < 1.1
         return pass == 0 ? stack.getItem().getColorFromDamage(stack.getItemDamage()) : 0xFFFFFF;
 //#else
         return stack.getItem().getColorFromDamage(stack.getItemDamage(), pass);
@@ -3909,7 +4154,8 @@ public final class KirCompat
     }
 //#endif
 
-    /* ------------------------------------------------------------------ Statistics (1.40, KirStats) */
+//#if MC >= b1.0
+    /* ------------------------------------------------------------------ Statistics (1.40, KirStats; none in Alpha) */
 
     /** Whether each singleplayer world keeps its own stats on the server, with kill stats per mob (from 1.7). */
 //#if MC < 1.7
@@ -4243,4 +4489,5 @@ public final class KirCompat
     {
         return new GuiStats(parent, clientStats(mc));
     }
+//#endif
 }

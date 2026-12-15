@@ -100,7 +100,10 @@ public class mod_Kirmod extends KirBaseMod
     public static final KirModuleFestiveChests FESTIVE_CHESTS = new KirModuleFestiveChests();
     public static final KirModuleStorageBlocks STORAGE_BLOCKS = new KirModuleStorageBlocks();
     public static final KirModuleRubies RUBIES = new KirModuleRubies();
+//#if MC >= b1.0
+    // Alpha has no pistons (they came with Beta 1.7).
     public static final KirModuleStickyPistons STICKY_PISTONS = new KirModuleStickyPistons();
+//#endif
     public static final KirModuleTexture ORE_OUTLINES = KirModuleTexture.oreOutlines();
     public static final KirModuleTexture GRASS_TEXTURE = KirModuleTexture.grass();
     public static final KirModuleTexture COBBLESTONE_TEXTURE = KirModuleTexture.cobblestone();
@@ -110,25 +113,37 @@ public class mod_Kirmod extends KirBaseMod
     public static final KirModule END_STONE_TEXTURE = KirCompat.HAS_END ? KirModuleTexture.endStone() : KirModuleTexture.endStone().unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " has no End (it came with 1.0), so this is off.");
     public static final KirModuleTexture GRAVEL_TEXTURE = KirModuleTexture.gravel();
     public static final KirModuleTexture GLOWSTONE_TEXTURE = KirModuleTexture.glowstone();
+//#if MC >= a1.2
+    // Alpha 1.1.2 has no biomes: grass and leaves are one color.
     public static final KirModuleGrassColor GRASS_COLOR = new KirModuleGrassColor();
     public static final KirModuleFoliageColor FOLIAGE_COLOR = new KirModuleFoliageColor();
+//#endif
     public static final KirModuleBlockOutline BLOCK_OUTLINE = new KirModuleBlockOutline();
     public static final KirModuleBetaLighting BETA_LIGHTING = new KirModuleBetaLighting();
+//#if MC >= b1.0
+    // Alpha's items have no names.
     public static final KirModuleHeldItemName HELD_ITEM_NAME = new KirModuleHeldItemName();
+//#endif
     public static final KirModuleItems3D ITEMS_3D = new KirModuleItems3D();
     public static final KirModuleDynamicLights DYNAMIC_LIGHTS = new KirModuleDynamicLights();
     public static final KirModuleEndSky END_SKY = new KirModuleEndSky();
     public static final KirModuleEndWeather END_WEATHER = new KirModuleEndWeather();
+//#if MC >= b1.0
+    // Alpha can't point the view at a camera (KirModuleIsometric).
     public static final KirModuleIsometric ISOMETRIC = new KirModuleIsometric();
     public static final KirModuleIsometricDirection ISOMETRIC_DIRECTION = new KirModuleIsometricDirection();
     public static final KirModuleIsometricDistance ISOMETRIC_DISTANCE = new KirModuleIsometricDistance();
     public static final KirModule PANORAMA = KirCompat.HAS_TITLE_PANORAMA ? new KirModulePanorama() : new KirModulePanorama().unavailableBecause("Minecraft " + KirEdition.MC_VERSION + "'s title screen has no panorama (it came with 1.0), so these pictures have no use.");
+//#endif
     public static final KirModuleBackups AUTO_BACKUP = new KirModuleBackups();
     public static final KirModuleBackupLimit BACKUP_LIMIT = new KirModuleBackupLimit();
     public static final KirModuleBackupIndicator BACKUP_HUD = new KirModuleBackupIndicator();
+//#if MC >= b1.0
+    // Alpha has no statistics (they came with Beta 1.5): these are left out there.
     public static final KirModuleStatsBackups STATS_BACKUP = new KirModuleStatsBackups();
     public static final KirModuleStatsBackupLimit STATS_BACKUP_LIMIT = new KirModuleStatsBackupLimit();
     public static final KirModuleStatsScreen STATS_SCREEN = new KirModuleStatsScreen();
+//#endif
     public static final KirModuleMenuDarkness MENU_DARKNESS = new KirModuleMenuDarkness();
     public static final KirModuleMenuBlur MENU_BLUR = new KirModuleMenuBlur();
     public static final KirModuleDarkTheme DARK_THEME = new KirModuleDarkTheme();
@@ -146,10 +161,12 @@ public class mod_Kirmod extends KirBaseMod
     public static final KirModuleOptifineRenderFix OPTIFINE_RENDER_FIX = new KirModuleOptifineRenderFix();
     public static final KirModuleMultiCoreChunks MULTICORE_CHUNKS = new KirModuleMultiCoreChunks();
 
-    /** Click Tweaks (1.39; the Kirmod Inventory plugin before). */
+//#if MC >= b1.0
+    /** Click Tweaks (1.39; the Kirmod Inventory plugin before). Left out on Alpha, whose inventory has no container. */
     public static final KirModuleMassShiftClick MASS_SHIFT_CLICK = new KirModuleMassShiftClick();
     public static final KirModuleShiftDropAll SHIFT_DROP_ALL = new KirModuleShiftDropAll();
     public static final KirModuleDragClick DRAG_CLICK = new KirModuleDragClick();
+//#endif
 
     private static final List modules = new ArrayList();
     private static final Properties config = new Properties();
@@ -177,7 +194,9 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(FESTIVE_CHESTS);
         registerModule(STORAGE_BLOCKS);
         registerModule(RUBIES);
+//#if MC >= b1.0
         registerModule(STICKY_PISTONS);
+//#endif
         registerModule(ORE_OUTLINES);
         registerModule(GRASS_TEXTURE);
         registerModule(COBBLESTONE_TEXTURE);
@@ -187,21 +206,28 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(END_STONE_TEXTURE);
         registerModule(GRAVEL_TEXTURE);
         registerModule(GLOWSTONE_TEXTURE);
+//#if MC >= a1.2
         registerModule(GRASS_COLOR);
         registerModule(FOLIAGE_COLOR);
+//#endif
         registerModule(BLOCK_OUTLINE);
+//#if MC >= b1.0
         registerModule(HELD_ITEM_NAME);
+//#endif
         registerModule(ITEMS_3D);
         registerModule(DYNAMIC_LIGHTS);
         registerModule(BETA_LIGHTING);
         registerModule(END_SKY);
         registerModule(END_WEATHER);
+//#if MC >= b1.0
         registerModule(ISOMETRIC);
         registerModule(ISOMETRIC_DIRECTION);
         registerModule(ISOMETRIC_DISTANCE);
         registerModule(PANORAMA);
+//#endif
         registerModule(OPTIFINE_RENDER_FIX);
         registerModule(MULTICORE_CHUNKS);
+//#if MC >= b1.0
         // Inventory Tweaks before Click Tweaks: its click shortcuts get a click first (1.39).
         registerModule(KirModuleInvTweaks.MAIN);
         registerModule(KirModuleInvTweaks.MIDDLE_CLICK);
@@ -215,16 +241,21 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(SHIFT_DROP_ALL);
         registerModule(DRAG_CLICK);
         registerOwnKey(KirModuleInvTweaks.CATEGORY, KirInvTweaks.SORT_KEY, "Sorts your inventory by the rules (Inventory Tweaks). Hold it a second for the next ruleset; with a number key, picks that ruleset.");
+//#endif
         registerModule(AUTO_BACKUP);
         registerModule(BACKUP_LIMIT);
         registerModule(BACKUP_HUD);
+//#if MC >= b1.0
         registerModule(STATS_BACKUP);
         registerModule(STATS_BACKUP_LIMIT);
+//#endif
         registerModule(MENU_DARKNESS);
         registerModule(MENU_BLUR);
         registerModule(DARK_THEME);
         registerModule(DARK_THEME_TINT);
+//#if MC >= b1.0
         registerModule(STATS_SCREEN);
+//#endif
         registerModule(MUSIC_FREQUENCY);
         registerModule(MUSIC_PITCH);
         registerModule(MUSIC_ORDER);
@@ -284,7 +315,9 @@ public class mod_Kirmod extends KirBaseMod
         KEYS.clear();
 
         registerMainCommand();
+//#if MC >= b1.0
         KirRename.registerCommands();
+//#endif
 
         if (!KirEdition.LITE)
         {
@@ -292,10 +325,12 @@ public class mod_Kirmod extends KirBaseMod
             KirSkins.registerCommand();
         }
 
+//#if MC >= a1.2
         if (KirEdition.TEXTURE_PACKS)
         {
             KirTexturePacks.registerCommand();
         }
+//#endif
     }
 
     /**
@@ -376,7 +411,9 @@ public class mod_Kirmod extends KirBaseMod
     {
         try
         {
+//#if MC >= a1.2
             KirTexturePacks.update(mc);
+//#endif
             KirLocalGame.install(mc);
 
             // Where the frame hook is missing, this is what adds the Kirmod button at the main menu.
@@ -390,11 +427,13 @@ public class mod_Kirmod extends KirBaseMod
             if (mc.theWorld == null)
             {
                 KirMusic.update(mc);
+//#if MC >= b1.0
 
                 if (STATS_BACKUP.enabled)
                 {
                     STATS_BACKUP.update(mc);
                 }
+//#endif
             }
         }
         catch (Throwable var2)
@@ -434,7 +473,9 @@ public class mod_Kirmod extends KirBaseMod
             GuiKirmodOptions.replace(mc, (GuiOptions)mc.currentScreen);
         }
 
+//#if MC >= b1.0
         GuiKirmodStats.swap(mc);
+//#endif
     }
 
     /** The per-frame work while a player exists: from beforeFrame, or from ModLoader's hooks without it. */
@@ -477,7 +518,9 @@ public class mod_Kirmod extends KirBaseMod
             KirSkins.update(mc);
         }
 
+//#if MC >= a1.2
         KirTexturePacks.update(mc);
+//#endif
 
         try
         {
@@ -964,7 +1007,11 @@ public class mod_Kirmod extends KirBaseMod
 
         try
         {
+//#if MC < b1.0
+            return null;
+//#else
             return KirCompat.windowClick(mc.playerController, windowId, slot, button, mode, player);
+//#endif
         }
         finally
         {

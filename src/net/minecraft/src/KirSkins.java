@@ -616,8 +616,13 @@ public class KirSkins
 
         public PlayerRenderer()
         {
+//#if MC < b1.0
+            // RenderLiving.mainModel (Alpha's MCP misnames it).
+            this.vanillaModel = this.unusedRenderBlocks;
+//#else
             this.vanillaModel = this.mainModel;
-            this.wideModel = new KirSkinModel((ModelBiped)this.mainModel);
+//#endif
+            this.wideModel = new KirSkinModel((ModelBiped)this.vanillaModel);
         }
 
         private static boolean useWideModel(Entity entity)
@@ -632,7 +637,11 @@ public class KirSkins
          */
         public void doRenderShadowAndFire(Entity par1Entity, double par2, double par4, double par6, float par8, float par9)
         {
+//#if MC < b1.0
+            if (true)
+//#else
             if (!KirCamera.hidesPlayer(par1Entity))
+//#endif
             {
                 super.doRenderShadowAndFire(par1Entity, par2, par4, par6, par8, par9);
             }
@@ -640,11 +649,13 @@ public class KirSkins
 
         public void doRender(Entity par1Entity, double par2, double par4, double par6, float par8, float par9)
         {
+//#if MC >= b1.0
             if (KirCamera.hidesPlayer(par1Entity))
             {
                 // A panorama is being taken from inside this player's head.
                 return;
             }
+//#endif
 
 //#if MC >= 1.0
             KirDynamicLights.lightEntity(par1Entity, par9);
@@ -656,7 +667,11 @@ public class KirSkins
                 return;
             }
 
+//#if MC < b1.0
+            this.unusedRenderBlocks = this.wideModel;
+//#else
             this.mainModel = this.wideModel;
+//#endif
 
             try
             {
@@ -664,7 +679,11 @@ public class KirSkins
             }
             finally
             {
+//#if MC < b1.0
+                this.unusedRenderBlocks = this.vanillaModel;
+//#else
                 this.mainModel = this.vanillaModel;
+//#endif
             }
         }
 
@@ -676,7 +695,11 @@ public class KirSkins
                 return;
             }
 
+//#if MC < b1.0
+            this.wideModel.field_1244_k = 0.0F;
+//#else
             this.wideModel.onGround = 0.0F;
+//#endif
             KirCompat.setRotationAngles(this.wideModel, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, player);
             this.wideModel.renderRightArm(0.0625F);
         }

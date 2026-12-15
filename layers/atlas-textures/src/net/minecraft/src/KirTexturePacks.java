@@ -1,3 +1,4 @@
+//#if MC >= a1.2
 package net.minecraft.src;
 
 import java.io.BufferedReader;
@@ -54,16 +55,12 @@ public class KirTexturePacks
     public static final String CATEGORY_BUILTIN = "Built-in";
     public static final String CATEGORY_OTHER = "Other";
 
-    private static final Field fieldTextureList = KirUtil.findField(RenderEngine.class, "textureList");
     private static final boolean hasForge = classExists("cpw.mods.fml.client.TextureFXManager");
 
     private static List builtins;
 
     /** Terrain resolution (16, 32, 64...) per pack, read from its terrain.png once. */
     private static final Map resolutions = new HashMap();
-
-    /** The tick hook; see TickFX. */
-    private static final TickFX tickFX = new TickFX();
 
     /** The pack update() last saw selected, to notice changes. */
 //#if MC < 1.4
@@ -126,7 +123,11 @@ public class KirTexturePacks
 //#endif
         }
 
+//#if MC < b1.0
+        public InputStream func_6481_a(String par1Str)
+//#else
         public InputStream getResourceAsStream(String par1Str)
+//#endif
         {
 //#if MC < 1.1
             InputStream var2 = KirTexturePacks.class.getResourceAsStream(PACK_DIR + this.field_6488_d.substring(ID_PREFIX.length()) + par1Str);
@@ -137,7 +138,11 @@ public class KirTexturePacks
 //#else
             InputStream var2 = KirTexturePacks.class.getResourceAsStream(PACK_DIR + this.getTexturePackID().substring(ID_PREFIX.length()) + par1Str);
 //#endif
+//#if MC < b1.0
+            return var2 != null ? var2 : super.func_6481_a(par1Str);
+//#else
             return var2 != null ? var2 : super.getResourceAsStream(par1Str);
+//#endif
         }
 
         /** The whole second line of pack.txt; vanilla cuts both lines to 34 characters. */
@@ -712,50 +717,6 @@ public class KirTexturePacks
         mc.displayGuiScreen(new GuiKirmodTexturePacks(parent));
     }
 
-    /** The tick hook, added through ModLoader.addAnimation(); see mod_Kirmod.registerAnimation(). */
-    static TextureFX getTickFX(Minecraft mc)
-    {
-        return readdAnimation(mc, tickFX);
-    }
-
-    /**
-     * Takes an animation that is added through ModLoader.addAnimation() out of RenderEngine's list and
-     * returns it. ModLoader adds its animations again on every texture pack change, so the old copy goes
-     * first.
-     */
-    static TextureFX readdAnimation(Minecraft mc, TextureFX fx)
-    {
-        List var2 = getTextureList(mc.renderEngine);
-
-        if (var2 != null)
-        {
-            ArrayList var3 = new ArrayList(var2);
-            var3.removeAll(Collections.singleton(fx));
-            setTextureList(mc.renderEngine, var3);
-        }
-
-        return fx;
-    }
-
-    /**
-     * An animation that animates nothing: tileSize 0 makes RenderEngine (and Forge's) write no tile. It
-     * binds terrain.png like a block animation would, since Forge looks up the bound texture's size.
-     */
-    static class TickFX extends TextureFX
-    {
-        TickFX()
-        {
-            super(0);
-            this.tileSize = 0;
-            this.tileImage = 0;
-        }
-
-        public void onTick()
-        {
-            mod_Kirmod.menuTick(ModLoader.getMinecraftInstance());
-        }
-    }
-
     /* ------------------------------------------------------------------ HD packs without Forge */
 
     /**
@@ -769,7 +730,7 @@ public class KirTexturePacks
     static boolean syncHD(Minecraft mc, ITexturePack pack)
 //#endif
     {
-        if (hasForge || fieldTextureList == null)
+        if (hasForge || KirAnimations.fieldTextureList == null)
         {
             return false;
         }
@@ -796,7 +757,7 @@ public class KirTexturePacks
      */
     private static boolean wrapAnimations(Minecraft mc, boolean all)
     {
-        List var2 = getTextureList(mc.renderEngine);
+        List var2 = KirAnimations.getTextureList(mc.renderEngine);
 
         if (var2 == null)
         {
@@ -831,7 +792,7 @@ public class KirTexturePacks
             var5.add(var8 > 16 ? new HDTextureFX(var7, var8) : var7);
         }
 
-        setTextureList(mc.renderEngine, var5);
+        KirAnimations.setTextureList(mc.renderEngine, var5);
         return true;
     }
 
@@ -901,30 +862,6 @@ public class KirTexturePacks
         }
     }
 
-    private static List getTextureList(RenderEngine renderEngine)
-    {
-        try
-        {
-            return fieldTextureList == null ? null : (List)fieldTextureList.get(renderEngine);
-        }
-        catch (IllegalAccessException var2)
-        {
-            return null;
-        }
-    }
-
-    private static void setTextureList(RenderEngine renderEngine, List list)
-    {
-        try
-        {
-            fieldTextureList.set(renderEngine, list);
-        }
-        catch (Exception var3)
-        {
-            KirUtil.log("Could not update the texture animations", var3);
-        }
-    }
-
     /* ------------------------------------------------------------------ Helpers */
 
     /** The width of an image in a pack, read from its header only; 0 if it can't be read. */
@@ -936,7 +873,11 @@ public class KirTexturePacks
     {
         try
         {
+//#if MC < b1.0
+            InputStream var2 = pack.func_6481_a(path);
+//#else
             InputStream var2 = pack.getResourceAsStream(path);
+//#endif
 
             if (var2 == null)
             {
@@ -986,7 +927,11 @@ public class KirTexturePacks
     {
         try
         {
+//#if MC < b1.0
+            InputStream var2 = pack.func_6481_a("/pack.txt");
+//#else
             InputStream var2 = pack.getResourceAsStream("/pack.txt");
+//#endif
 
             if (var2 != null)
             {
@@ -1097,3 +1042,4 @@ public class KirTexturePacks
         return var1.toString();
     }
 }
+//#endif

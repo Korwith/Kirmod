@@ -1094,7 +1094,12 @@ public class KirMusic
 
     private static int getDimension(Minecraft mc)
     {
+//#if MC < a1.2
+        // No Nether before Alpha 1.2.
+        return 0;
+//#else
         return mc.thePlayer != null && mc.theWorld != null ? mc.thePlayer.dimension : 0;
+//#endif
     }
 
     /* ------------------------------------------------------------------ Playback */

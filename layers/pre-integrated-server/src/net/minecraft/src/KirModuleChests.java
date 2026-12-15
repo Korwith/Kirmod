@@ -304,7 +304,7 @@ public class KirModuleChests extends KirModule
                 this.iconIndex = ((Integer)((Object[])this.tiles.get(0))[0]).intValue();
             }
 
-            return KirTexturePacks.readdAnimation(mc, this);
+            return KirAnimations.readdAnimation(mc, this);
         }
 
         /** True to draw each tile's alternate image (the festive one, for chests). */

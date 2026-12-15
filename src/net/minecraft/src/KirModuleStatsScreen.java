@@ -1,3 +1,4 @@
+//#if MC >= b1.0
 package net.minecraft.src;
 
 /**
@@ -39,3 +40,4 @@ public class KirModuleStatsScreen extends KirModule
         return this.isEnabled() && this.getValue() == 0;
     }
 }
+//#endif

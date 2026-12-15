@@ -213,7 +213,11 @@ public final class KirDynamicLights
         }
 
 //#endif
+//#if MC < b1.0
+        if (entity.fire > 0 || entity instanceof EntityTNTPrimed)
+//#else
         if (entity.isBurning() || entity instanceof EntityTNTPrimed)
+//#endif
         {
             return 15;
         }
@@ -230,10 +234,12 @@ public final class KirDynamicLights
         }
 
 //#if MC < 1.6
+//#if MC >= a1.2
         if (entity instanceof EntityLiving)
         {
             return itemLight(((EntityLiving)entity).getHeldItem());
         }
+//#endif
 //#else
         if (entity instanceof EntityLivingBase)
         {
@@ -378,7 +384,7 @@ public final class KirDynamicLights
             return;
         }
 
-//#if MC < 1.2
+//#if MC < 1.2.4
         int var4 = entity.getEntityBrightnessForRender(partialTicks);
 //#else
         int var4 = entity.getBrightnessForRender(partialTicks);
