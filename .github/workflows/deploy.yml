@@ -14,6 +14,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch supersedes a running build (tags and the main branch's downloads job never cancel).
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/heads/main' }}
+
 jobs:
   versions:
     runs-on: ubuntu-latest
@@ -41,6 +46,8 @@ jobs:
   build:
     needs: versions
     runs-on: ubuntu-latest
+    # A cold build (decompile with wine) takes up to ~15 min; anything past this is a hung download or wine.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
