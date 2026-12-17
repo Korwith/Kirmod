@@ -94,7 +94,7 @@ Most features work on every version. These are the exceptions:
 | OptiFine Render Fix | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes | — | — |
 | End Overworld Sky | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Render Crash Guard | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Legacy Storage Blocks | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Not yet | Not yet |
+| Legacy Storage Blocks | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Classic Textures: Bricks · Cobblestone | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Classic Textures: Grass · Mob Spawner · Gravel · Glowstone | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Classic Textures: Wool | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
@@ -115,8 +115,8 @@ Most features work on every version. These are the exceptions:
 On 1.8.8 and 1.8.9, Minecraft already builds chunks on several threads, sends chunks out to your whole render distance,
 draws dropped items in 3D and no longer ticks signs, so Multi-Core Chunks, OptiFine Render Fix, 3D Dropped Items and Sign
 Ticking have nothing to do there. Beta Lighting brings Beta's grey light and stepped nights, but smooth lighting keeps
-1.8's corners (**Light only**). Legacy chest models, Legacy Storage Blocks and Sticky Piston Sides need block models of
-their own on 1.8 and are not ported yet; Festive Chests works. OptiFine for 1.8 only came as Ultra builds, so
+1.8's corners (**Light only**). Legacy chests, Legacy Storage Blocks and Sticky Piston Sides come as block models of their
+own on 1.8, so switching one of them reloads the game's resources (as F3 + T does), which takes a moment. OptiFine for 1.8 only came as Ultra builds, so
 DOWNLOADS.md links the newest Ultra build there (elsewhere Kirmod never pins Ultra, whose multi-core chunk loading
 clashes with Multi-Core Chunks; on 1.8 Kirmod has none, so OptiFine's runs). With it installed the OptiFine tab shows
 its settings, but that hasn't been tried on 1.8 yet.

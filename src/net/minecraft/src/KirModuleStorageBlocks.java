@@ -9,7 +9,8 @@ package net.minecraft.src;
  * From 1.5 (layers/atlas-textures has the one before): the tiles are icons (kirmod_storage_iron_top and so on,
  * exported to textures/blocks/ by ci/layout.py), registered when the texture map is stitched; with Rubies on, the
  * emerald block uses the ruby ones (kirmod_ruby_ruby_top...). Rubies' plain Ruby Block is drawn into vanilla's
- * emerald block icon by KirIconOverride.
+ * emerald block icon by KirIconOverride. From 1.8, where blocks are drawn from models, the blocks stay vanilla's and
+ * their block models (models/block/iron_block.json...) are replaced by ones with those tiles, which KirBlockModels serves.
  */
 public class KirModuleStorageBlocks extends KirModule
 {
@@ -54,12 +55,37 @@ public class KirModuleStorageBlocks extends KirModule
         return this.getValue() == 1 && this.available && this.enabled;
     }
 
+    /** From 1.8 KirBlockModels loads the models again, which redraws the world. */
     protected void onValueChanged()
     {
+//#if MC < 1.8
         KirUtil.reloadRenderers();
+//#endif
     }
 
-//#if MC < 1.8
+//#if MC >= 1.8
+    public void install()
+    {
+        this.available = KirBlockModels.install();
+    }
+
+    /** For KirBlockModels: a storage block's Legacy model (the ruby tiles on the emerald block when ruby), or null. */
+    static String model(String path, boolean ruby)
+    {
+        String[] var2 = new String[] {"iron", "gold", "diamond", "emerald"};
+
+        for (int var3 = 0; var3 < var2.length; ++var3)
+        {
+            if (path.equals("models/block/" + var2[var3] + "_block.json"))
+            {
+                String var4 = ruby && var3 == 3 ? "blocks/kirmod_ruby_ruby_" : "blocks/kirmod_storage_" + var2[var3] + "_";
+                return "{\"parent\":\"block/cube_bottom_top\",\"textures\":{\"top\":\"" + var4 + "top\",\"side\":\"" + var4 + "side\",\"bottom\":\"" + var4 + "bottom\"}}";
+            }
+        }
+
+        return null;
+    }
+//#else
     public void install()
     {
         try

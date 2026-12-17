@@ -22,9 +22,11 @@ import net.minecraft.client.Minecraft;
  * (kirmod_festive_*), so Festive Chests switches between them without stitching again. Trapped chests (new in 1.5)
  * use the chest's tiles: Legacy Minecraft had none.
  *
- * From 1.8 blocks are drawn from models, and Legacy chests (which need their own models, joining double chests) are
- * not ported yet: Chest Models is unavailable there (mod_Kirmod.markUnsupported), and only the renderers, which Festive
- * Chests needs, are put in (installRenderers, from KirModuleFestiveChests.install).
+ * From 1.8 blocks are drawn from models: the chest blocks are swapped for ones drawn from a model (render type 3) while
+ * Legacy chests are on, and KirBlockModels serves the models, one per facing and per side a double chest's other half
+ * is on (the chest's JOIN, worked out in getActualState), with the same tiles as before (chestTile), and item models of
+ * the same. The renderers are put in by Festive Chests too (installRenderers, from KirModuleFestiveChests.install),
+ * which needs them whether or not this module is enabled.
  */
 public class KirModuleChests extends KirModule
 {
@@ -112,19 +114,30 @@ public class KirModuleChests extends KirModule
         return this.available;
     }
 
-    /** True when chests render as plain textured cubes. */
+    /** True when chests render as plain textured cubes (from 1.8: when their models are loaded). */
     public boolean useLegacyChests()
     {
 //#if MC < 1.8
         return this.getValue() == 1 && this.available && this.enabled && plainIcons[TOP] != null;
 //#else
-        return false;
+        return KirBlockModels.legacyChests;
 //#endif
     }
 
+//#if MC >= 1.8
+    /** Whether Legacy chests are on; KirBlockModels loads their models, and then useLegacyChests says so. */
+    public boolean wantsLegacyChests()
+    {
+        return this.getValue() == 1 && this.available && this.enabled;
+    }
+
+//#endif
+    /** From 1.8 KirBlockModels loads the models again, which redraws the world. */
     protected void onValueChanged()
     {
+//#if MC < 1.8
         KirUtil.reloadRenderers();
+//#endif
     }
 
 //#if MC >= 1.8
@@ -157,7 +170,34 @@ public class KirModuleChests extends KirModule
     public void install()
     {
 //#if MC >= 1.8
-        this.available = installRenderers();
+        if (!installRenderers() || !KirBlockModels.install())
+        {
+            return;
+        }
+
+        try
+        {
+            boolean var1 = addChest(Blocks.chest, new KirBlockChest(0));
+            boolean var2 = addChest(Blocks.trapped_chest, new KirBlockChest(1));
+            boolean var3 = addChest(Blocks.ender_chest, new KirBlockEnderChest());
+            this.available = var1 && var2 && var3;
+        }
+        catch (Exception var4)
+        {
+            KirUtil.log("Could not install legacy chests", var4);
+        }
+    }
+
+    /** Swaps a chest block for Kirmod's and has KirBlockModels draw it from the Legacy models while they are on. */
+    private static boolean addChest(Block original, Block replacement) throws IllegalAccessException
+    {
+        if (!KirUtil.replaceBlock(original, replacement))
+        {
+            return false;
+        }
+
+        KirBlockModels.addChest(replacement, new StateNames(replacement instanceof KirBlockEnderChest));
+        return true;
     }
 //#else
         if (fieldSpecialRenderers == null)
@@ -209,9 +249,8 @@ public class KirModuleChests extends KirModule
     {
         for (int var1 = 0; var1 < TILES.length; ++var1)
         {
-            boolean var2 = var1 >= DOUBLE_TOP_WEST && var1 <= DOUBLE_TOP_SOUTH;
-            plainIcons[var1] = register.registerIcon("kirmod_" + TILES[var2 ? TOP : var1]);
-            festiveIcons[var1] = register.registerIcon("kirmod_festive_" + TILES[var1]);
+            plainIcons[var1] = register.registerIcon(tileName(var1, false));
+            festiveIcons[var1] = register.registerIcon(tileName(var1, true));
         }
     }
 
@@ -429,6 +468,23 @@ public class KirModuleChests extends KirModule
                 super.renderTileEntityAt(par1TileEntity, par2, par4, par6, par8);
             }
         }
+//#else
+        public void renderTileEntityAt(TileEntityChest par1TileEntityChest, double par2, double par4, double par6, float par8, int par9)
+        {
+            if (!mod_Kirmod.CHEST_MODELS.useLegacyChests())
+            {
+                super.renderTileEntityAt(par1TileEntityChest, par2, par4, par6, par8, par9);
+            }
+            else
+            {
+                drawLegacyDamage(this, par2, par4, par6, par1TileEntityChest.adjacentChestXPos != null ? 2 : 1, par1TileEntityChest.adjacentChestZPos != null ? 2 : 1, par9);
+            }
+        }
+
+        static ResourceLocation destroyStage(int stage)
+        {
+            return DESTROY_STAGES[stage];
+        }
 //#endif
 
 //#if MC < 1.6
@@ -458,6 +514,18 @@ public class KirModuleChests extends KirModule
             if (!mod_Kirmod.CHEST_MODELS.useLegacyChests())
             {
                 super.renderTileEntityAt(par1TileEntity, par2, par4, par6, par8);
+            }
+        }
+//#else
+        public void renderTileEntityAt(TileEntityEnderChest par1TileEntityEnderChest, double par2, double par4, double par6, float par8, int par9)
+        {
+            if (!mod_Kirmod.CHEST_MODELS.useLegacyChests())
+            {
+                super.renderTileEntityAt(par1TileEntityEnderChest, par2, par4, par6, par8, par9);
+            }
+            else
+            {
+                drawLegacyDamage(this, par2, par4, par6, 1, 1, par9);
             }
         }
 //#endif
@@ -573,28 +641,281 @@ public class KirModuleChests extends KirModule
             var9 = 1;
         }
 
+        return chestTile(var7, var8, var9, side);
+    }
+//#endif
+
+    /**
+     * The icon (from 1.8 the texture under blocks/) of a Legacy tile: kirmod_festive_* when festive, otherwise kirmod_*,
+     * whose double chest tops are the single chest's.
+     */
+    private static String tileName(int index, boolean festive)
+    {
+        return festive ? "kirmod_festive_" + TILES[index] : "kirmod_" + TILES[index >= DOUBLE_TOP_WEST && index <= DOUBLE_TOP_SOUTH ? TOP : index];
+    }
+
+    /**
+     * The Legacy tile of one side (0 the bottom, 1 the top, 2 to 5 north, south, west, east) of a chest whose front is on
+     * side facing, with the other half of its double chest dx, dz away (both 0 for a single chest).
+     */
+    private static int chestTile(int facing, int dx, int dz, int side)
+    {
         if (side < 2)
         {
             // Top and bottom: the half on the side away from the other chest.
-            return var8 != 0 ? (var8 < 0 ? DOUBLE_TOP_EAST : DOUBLE_TOP_WEST) : (var9 < 0 ? DOUBLE_TOP_SOUTH : (var9 > 0 ? DOUBLE_TOP_NORTH : TOP));
+            return dx != 0 ? (dx < 0 ? DOUBLE_TOP_EAST : DOUBLE_TOP_WEST) : (dz < 0 ? DOUBLE_TOP_SOUTH : (dz > 0 ? DOUBLE_TOP_NORTH : TOP));
         }
 
-        if (var8 == 0 && var9 == 0)
+        if (dx == 0 && dz == 0)
         {
-            return side == var7 ? FRONT : SIDE;
+            return side == facing ? FRONT : SIDE;
         }
 
         // The ends of a double chest use the single chest side.
-        if (var8 != 0 ? side == 4 || side == 5 : side == 2 || side == 3)
+        if (dx != 0 ? side == 4 || side == 5 : side == 2 || side == 3)
         {
             return SIDE;
         }
 
         // Direction to the right of someone looking at this face from outside.
-        int var10 = side == 3 ? 1 : (side == 2 ? -1 : 0);
-        int var11 = side == 4 ? 1 : (side == 5 ? -1 : 0);
-        boolean var12 = var8 * var10 + var9 * var11 < 0;
-        return side == var7 ? (var12 ? DOUBLE_FRONT_RIGHT : DOUBLE_FRONT_LEFT) : (var12 ? DOUBLE_BACK_RIGHT : DOUBLE_BACK_LEFT);
+        int var4 = side == 3 ? 1 : (side == 2 ? -1 : 0);
+        int var5 = side == 4 ? 1 : (side == 5 ? -1 : 0);
+        boolean var6 = dx * var4 + dz * var5 < 0;
+        return side == facing ? (var6 ? DOUBLE_FRONT_RIGHT : DOUBLE_FRONT_LEFT) : (var6 ? DOUBLE_BACK_RIGHT : DOUBLE_BACK_LEFT);
+    }
+//#if MC >= 1.8
+
+    /** The horizontal facings by name, in the order of their side numbers (2 to 5). */
+    private static final String[] FACINGS = new String[] {"north", "south", "west", "east"};
+
+    /** Where a double chest's other half is, by KirBlockChest.JOIN: none, west, east, north, south (x and z). */
+    private static final int[] JOIN_X = new int[] {0, -1, 1, 0, 0};
+    private static final int[] JOIN_Z = new int[] {0, 0, 0, -1, 1};
+
+    /**
+     * Names the Legacy model of each chest block state for the game (while Legacy chests are on): the variant
+     * "north_0" (facing and JOIN) of the block state file kirmod_legacy_chest, or "north" of kirmod_legacy_ender_chest.
+     */
+    static class StateNames extends StateMapperBase
+    {
+        private final boolean ender;
+
+        StateNames(boolean ender)
+        {
+            this.ender = ender;
+        }
+
+        protected ModelResourceLocation getModelResourceLocation(IBlockState state)
+        {
+            if (this.ender)
+            {
+                return new ModelResourceLocation("minecraft:kirmod_legacy_ender_chest", ((EnumFacing)state.getValue(BlockEnderChest.FACING)).getName());
+            }
+
+            return new ModelResourceLocation("minecraft:kirmod_legacy_chest", ((EnumFacing)state.getValue(BlockChest.FACING)).getName() + "_" + state.getValue(KirBlockChest.JOIN));
+        }
+    }
+
+    /**
+     * For KirBlockModels: the Legacy block states, block models (kirmod_chest_<facing>_<join>, kirmod_ender_chest_<facing>,
+     * a full block with a tile per side) and the item models of chests, trapped chests and ender chests; null for another path.
+     */
+    static String model(String path, boolean festive)
+    {
+        if (path.equals("blockstates/kirmod_legacy_chest.json") || path.equals("blockstates/kirmod_legacy_ender_chest.json"))
+        {
+            boolean var2 = path.indexOf("ender") >= 0;
+            StringBuilder var3 = new StringBuilder();
+
+            for (int var4 = 0; var4 < FACINGS.length; ++var4)
+            {
+                for (int var5 = 0; var5 < (var2 ? 1 : JOIN_X.length); ++var5)
+                {
+                    String var6 = var2 ? FACINGS[var4] : FACINGS[var4] + "_" + var5;
+                    var3.append(var3.length() > 0 ? "," : "").append('"').append(var6).append("\":{\"model\":\"").append(var2 ? "kirmod_ender_chest_" : "kirmod_chest_").append(var6).append("\"}");
+                }
+            }
+
+            return "{\"variants\":{" + var3 + "}}";
+        }
+
+        if (path.startsWith("models/block/kirmod_chest_") || path.startsWith("models/block/kirmod_ender_chest_"))
+        {
+            boolean var7 = path.startsWith("models/block/kirmod_ender_chest_");
+            String[] var8 = path.substring(path.lastIndexOf('/') + 1, path.length() - 5).split("_");
+            int var9 = indexOf(FACINGS, var8[var7 ? 3 : 2]);
+            int var10 = var7 ? 0 : (var8.length > 3 && var8[3].length() == 1 ? var8[3].charAt(0) - '0' : -1);
+
+            if (var9 < 0 || var10 < 0 || var10 >= JOIN_X.length)
+            {
+                return null;
+            }
+
+            String[] var11 = new String[6];
+
+            for (int var12 = 0; var12 < 6; ++var12)
+            {
+                int var13 = var7 ? (var12 < 2 ? ENDER_TOP : (var12 == var9 + 2 ? ENDER_FRONT : ENDER_SIDE)) : chestTile(var9 + 2, JOIN_X[var10], JOIN_Z[var10], var12);
+                var11[var12] = tileName(var13, festive);
+            }
+
+            return KirBlockModels.cube(tileName(var7 ? ENDER_SIDE : SIDE, festive), var11);
+        }
+
+        if (path.equals("models/item/chest.json") || path.equals("models/item/trapped_chest.json"))
+        {
+            return KirBlockModels.itemOf("block/kirmod_chest_north_0");
+        }
+
+        return path.equals("models/item/ender_chest.json") ? KirBlockModels.itemOf("block/kirmod_ender_chest_north") : null;
+    }
+
+    private static int indexOf(String[] names, String name)
+    {
+        for (int var2 = 0; var2 < names.length; ++var2)
+        {
+            if (names[var2].equals(name))
+            {
+                return var2;
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * The chest and trapped chest (1.8): drawn from the Legacy models while they are loaded, as a full block, with no
+     * side drawn between the halves of a double chest; JOIN says where the other half is (only in the state the game
+     * draws, from getActualState; a chest is kept in the world by its facing alone).
+     */
+    public static class KirBlockChest extends BlockChest
+    {
+        public static final PropertyInteger JOIN = PropertyInteger.create("kirmod_join", 0, 4);
+
+        public KirBlockChest(int par1)
+        {
+            super(par1);
+        }
+
+        protected BlockState createBlockState()
+        {
+            return new BlockState(this, new IProperty[] {FACING, JOIN});
+        }
+
+        public int getRenderType()
+        {
+            return mod_Kirmod.CHEST_MODELS.useLegacyChests() ? 3 : super.getRenderType();
+        }
+
+        public IBlockState getActualState(IBlockState par1IBlockState, IBlockAccess par2IBlockAccess, BlockPos par3BlockPos)
+        {
+            if (!mod_Kirmod.CHEST_MODELS.useLegacyChests())
+            {
+                return par1IBlockState;
+            }
+
+            int var4 = par2IBlockAccess.getBlockState(par3BlockPos.west()).getBlock() == this ? 1 : (par2IBlockAccess.getBlockState(par3BlockPos.east()).getBlock() == this ? 2 : (par2IBlockAccess.getBlockState(par3BlockPos.north()).getBlock() == this ? 3 : (par2IBlockAccess.getBlockState(par3BlockPos.south()).getBlock() == this ? 4 : 0)));
+            return par1IBlockState.withProperty(JOIN, Integer.valueOf(var4));
+        }
+
+        public void setBlockBoundsBasedOnState(IBlockAccess par1IBlockAccess, BlockPos par2BlockPos)
+        {
+            if (mod_Kirmod.CHEST_MODELS.useLegacyChests())
+            {
+                this.setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
+            }
+            else
+            {
+                super.setBlockBoundsBasedOnState(par1IBlockAccess, par2BlockPos);
+            }
+        }
+
+        public boolean shouldSideBeRendered(IBlockAccess par1IBlockAccess, BlockPos par2BlockPos, EnumFacing par3EnumFacing)
+        {
+            return mod_Kirmod.CHEST_MODELS.useLegacyChests() && par1IBlockAccess.getBlockState(par2BlockPos).getBlock() == this ? false : super.shouldSideBeRendered(par1IBlockAccess, par2BlockPos, par3EnumFacing);
+        }
+    }
+
+    /** The ender chest (1.8): drawn from the Legacy models while they are loaded, as a full block. */
+    public static class KirBlockEnderChest extends BlockEnderChest
+    {
+        /** Vanilla's bounds (smaller than a block), which BlockEnderChest only sets once. */
+        private final double[] vanillaBounds = new double[] {this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ};
+
+        public KirBlockEnderChest()
+        {
+            super();
+        }
+
+        public int getRenderType()
+        {
+            return mod_Kirmod.CHEST_MODELS.useLegacyChests() ? 3 : super.getRenderType();
+        }
+
+        public void setBlockBoundsBasedOnState(IBlockAccess par1IBlockAccess, BlockPos par2BlockPos)
+        {
+            if (mod_Kirmod.CHEST_MODELS.useLegacyChests())
+            {
+                this.setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
+            }
+            else
+            {
+                this.setBlockBounds((float)this.vanillaBounds[0], (float)this.vanillaBounds[1], (float)this.vanillaBounds[2], (float)this.vanillaBounds[3], (float)this.vanillaBounds[4], (float)this.vanillaBounds[5]);
+            }
+        }
+    }
+
+    /**
+     * What a chest's tile entity renderer draws of a Legacy chest (1.8), which the world renderer leaves to it: the
+     * cracks while it is being broken (destroyStage 0 to 9; -1 otherwise), over the whole block, or both blocks of a
+     * double chest (the world renderer passes its west or north half: the other is sizeX or sizeZ 2 away).
+     */
+    private static void drawLegacyDamage(TileEntitySpecialRenderer renderer, double x, double y, double z, int sizeX, int sizeZ, int destroyStage)
+    {
+        if (destroyStage < 0)
+        {
+            return;
+        }
+
+        if (renderer instanceof KirChestRenderer)
+        {
+            ((KirChestRenderer)renderer).bindVanillaTexture(KirChestRenderer.destroyStage(destroyStage));
+        }
+        else
+        {
+            ((KirEnderChestRenderer)renderer).bindVanillaTexture(KirChestRenderer.destroyStage(destroyStage));
+        }
+
+        double var9 = x + (double)sizeX;
+        double var11 = y + 1.0D;
+        double var13 = z + (double)sizeZ;
+        Tessellator var15 = Tessellator.instance;
+        var15.startDrawingQuads();
+        var15.addVertexWithUV(x, y, z, 0.0D, 0.0D);
+        var15.addVertexWithUV(var9, y, z, 1.0D, 0.0D);
+        var15.addVertexWithUV(var9, y, var13, 1.0D, 1.0D);
+        var15.addVertexWithUV(x, y, var13, 0.0D, 1.0D);
+        var15.addVertexWithUV(x, var11, var13, 0.0D, 1.0D);
+        var15.addVertexWithUV(var9, var11, var13, 1.0D, 1.0D);
+        var15.addVertexWithUV(var9, var11, z, 1.0D, 0.0D);
+        var15.addVertexWithUV(x, var11, z, 0.0D, 0.0D);
+        var15.addVertexWithUV(var9, var11, z, 0.0D, 0.0D);
+        var15.addVertexWithUV(var9, y, z, 0.0D, 1.0D);
+        var15.addVertexWithUV(x, y, z, 1.0D, 1.0D);
+        var15.addVertexWithUV(x, var11, z, 1.0D, 0.0D);
+        var15.addVertexWithUV(x, var11, var13, 0.0D, 0.0D);
+        var15.addVertexWithUV(x, y, var13, 0.0D, 1.0D);
+        var15.addVertexWithUV(var9, y, var13, 1.0D, 1.0D);
+        var15.addVertexWithUV(var9, var11, var13, 1.0D, 0.0D);
+        var15.addVertexWithUV(x, var11, z, 0.0D, 0.0D);
+        var15.addVertexWithUV(x, y, z, 0.0D, 1.0D);
+        var15.addVertexWithUV(x, y, var13, 1.0D, 1.0D);
+        var15.addVertexWithUV(x, var11, var13, 1.0D, 0.0D);
+        var15.addVertexWithUV(var9, var11, var13, 0.0D, 0.0D);
+        var15.addVertexWithUV(var9, y, var13, 0.0D, 1.0D);
+        var15.addVertexWithUV(var9, y, z, 1.0D, 1.0D);
+        var15.addVertexWithUV(var9, var11, z, 1.0D, 0.0D);
+        var15.draw();
     }
 //#endif
 }

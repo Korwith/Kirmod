@@ -9,7 +9,10 @@ package net.minecraft.src;
  * head for one that does the same for a sticky head (metadata bit 8), so an extended or moving sticky piston
  * matches. From 1.5 (layers/atlas-textures has the one before): the icon is kirmod_sticky_piston_side
  * (kirmod/sticky_piston_side.png, exported to textures/blocks/ by ci/layout.py), registered when the texture map is
- * stitched.
+ * stitched. From 1.8, where blocks are drawn from models, the blocks stay vanilla's and KirBlockModels serves sticky
+ * piston models with that side: the piston, its inventory model, and the head, whose arm keeps piston_side as 1.7's
+ * renderer draws it (vanilla's head models take the arm from the side texture too, so the head's model is vanilla's
+ * with the arm's faces on a texture of their own).
  */
 public class KirModuleStickyPistons extends KirModule
 {
@@ -61,16 +64,62 @@ public class KirModuleStickyPistons extends KirModule
 //#if MC < 1.8
         return this.getValue() == 1 && this.available && this.enabled && stickySide != null;
 //#else
-        return false;
+        return this.getValue() == 1 && this.available && this.enabled;
 //#endif
     }
 
+    /** From 1.8 KirBlockModels loads the models again, which redraws the world. */
     protected void onValueChanged()
     {
+//#if MC < 1.8
         KirUtil.reloadRenderers();
+//#endif
     }
 
-//#if MC < 1.8
+//#if MC >= 1.8
+    public void install()
+    {
+        this.available = KirBlockModels.install();
+    }
+
+    /** For KirBlockModels: a sticky piston model with the sticky side, or null. */
+    static String model(String path)
+    {
+        String var1 = "\"side\":\"blocks/kirmod_sticky_piston_side\"";
+        String var2 = "\"platform\":\"blocks/piston_top_sticky\"";
+
+        if (path.equals("models/block/sticky_piston.json"))
+        {
+            return "{\"parent\":\"block/piston\",\"textures\":{\"bottom\":\"blocks/piston_bottom\"," + var1 + "," + var2 + "}}";
+        }
+
+        if (path.equals("models/block/piston_inventory_sticky.json"))
+        {
+            return "{\"parent\":\"block/cube_bottom_top\",\"textures\":{\"bottom\":\"blocks/piston_bottom\"," + var1 + ",\"top\":\"blocks/piston_top_sticky\"}}";
+        }
+
+        if (path.equals("models/block/piston_head_sticky.json") || path.equals("models/block/piston_head_short_sticky.json"))
+        {
+            String var3 = path.indexOf("short") >= 0 ? "block/kirmod_piston_head_short" : "block/kirmod_piston_head";
+            return "{\"parent\":\"" + var3 + "\",\"textures\":{\"unsticky\":\"blocks/piston_top_normal\"," + var1 + ",\"arm\":\"blocks/piston_side\"," + var2 + "}}";
+        }
+
+        if (path.equals("models/block/kirmod_piston_head.json") || path.equals("models/block/kirmod_piston_head_short.json"))
+        {
+            return armOnItsOwn(KirBlockModels.readVanilla(path.replace("kirmod_", "")));
+        }
+
+        return null;
+    }
+
+    /** A piston head model with "#arm" for "#side" on the faces after its first element (the head itself): the arm's. */
+    private static String armOnItsOwn(String model)
+    {
+        int var1 = model == null ? -1 : model.indexOf("\"from\"");
+        int var2 = var1 < 0 ? -1 : model.indexOf("\"from\"", var1 + 1);
+        return var2 < 0 ? model : model.substring(0, var2) + model.substring(var2).replace("\"#side\"", "\"#arm\"");
+    }
+//#else
     public void install()
     {
         try

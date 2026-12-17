@@ -43,7 +43,7 @@ public class KirModuleFestiveChests extends KirModule
 //#else
     private boolean available;
 
-    /** From 1.8 Chest Models is unavailable (no Legacy chests yet): Festive Chests puts its renderers in itself. */
+    /** From 1.8 Festive Chests puts the chest renderers in itself, so it works with Chest Models disabled in the config. */
     public void install()
     {
         this.available = KirModuleChests.installRenderers();

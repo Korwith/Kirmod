@@ -95,7 +95,10 @@ public class KirTextures
         KirIconOverride.stitched(mc);
     }
 
-    /** Called every frame from mod_Kirmod's hooks, which run at the main menu too: mod_Kirmod.menuTick 20 times a second. */
+    /**
+     * Called every frame from mod_Kirmod's hooks, which run at the main menu too: mod_Kirmod.menuTick 20 times a second,
+     * and from 1.8 KirBlockModels, which loads Kirmod's block models again when they changed.
+     */
 //#endif
     static void tick(Minecraft mc)
     {
@@ -106,6 +109,9 @@ public class KirTextures
             nextTick = var1 + TICK_NANOS;
             mod_Kirmod.menuTick(mc);
             KirIconOverride.update(mc);
+//#if MC >= 1.8
+            KirBlockModels.update(mc);
+//#endif
         }
     }
 

@@ -58,7 +58,7 @@ python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --co
 | `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in the `layers.txt` of 1.6.4, 1.7.10, 1.8.8 and 1.8.9, with its `BaseMod` and `ModLoaderCompat`. |
 | `layers/netty-server/` | 1.7.10, 1.8.8 and 1.8.9: the stand-ins of `KirLocalGame` and `KirLocalServer` saying Integrated Server Off is not ported from 1.7 (the integrated server's connection is Netty's from then). |
 | `layers/no-chunk-builder/` | The stand-ins of `KirChunkBuilder` and `KirTessellator` for the versions without Multi-Core Chunks: before 1.3 (one `Vec3D` pool for every thread) and from 1.8 (the game builds chunks on worker threads itself). |
-| `layers/1.8/` | 1.8.8 and 1.8.9: `KirTess` and `KirGL`, which keep 1.7's `Tessellator` and `GL11` calls for Kirmod's code on 1.8's `WorldRenderer` and `GlStateManager` (`renames.txt`: "Tessellator KirTess", "GL11 KirGL"), and 1.8's `KirRenderGlobal` with `KirTileRendererDispatcher`, `KirRenderChunks` and `KirLitRegionCache` (see the 1.8 section below). |
+| `layers/1.8/` | 1.8.8 and 1.8.9: `KirTess` and `KirGL`, which keep 1.7's `Tessellator` and `GL11` calls for Kirmod's code on 1.8's `WorldRenderer` and `GlStateManager` (`renames.txt`: "Tessellator KirTess", "GL11 KirGL"), and 1.8's `KirRenderGlobal` with `KirTileRendererDispatcher`, `KirRenderChunks` and `KirLitRegionCache`, and `KirBlockModels`, the resource pack of Kirmod's block models (see the 1.8 section below). |
 | `versions/<minecraft>/omnimcp.json` | MCP pack, ModLoader (`ModLoader-<minecraft>.zip` next to it for 1.4.7 and 1.5.2), patches. |
 | `versions/<minecraft>/optifine.json` | The OptiFine build made for that version, linked from DOWNLOADS.md (never bundled): its file in [OptiArchive](https://github.com/Korwith/OptiArchive), the archive commit it is read from, and its sha256 (`ci/optifine.py --update` picks them). |
 | `versions/<minecraft>/mappings.tsv.gz` | The version's MCP names and their obfuscated names, from `ci/extract_mappings.py`. |
@@ -205,13 +205,21 @@ nestable, with conditions on `MC`, the version being built:
   `KirTileRendererDispatcher`, which takes `TileEntityRendererDispatcher.instance`'s place (its constructor made
   protected only to compile, `patches/client/tile-entity-dispatcher-constructor.patch`, the class excluded). Swapped
   blocks (Efficient Furnaces) keep their own block states, which take the original's state ids, and the block models
-  are found again after the swap (`KirTextures`). Players are drawn by RenderManager's skin renderers, so KirSkins'
+  are found again after the swap (`KirTextures`). Legacy chests, Legacy Storage Blocks and Sticky Piston Sides draw
+from block models: `KirBlockModels` (`layers/1.8`) is an in-memory resource pack in `Minecraft.defaultResourcePacks`,
+just over the game's own, that serves the block states and models the three modules write (`model(path)`: storage
+block and sticky piston models over vanilla's, using the `kirmod_*` textures of `textures.txt`; for chests a block state
+file and a cube model per facing and double-chest side, with 1.7's tiles from `KirModuleChests.chestTile`, and item
+models), and reloads the resources once a setting changes (also Festive Chests or Rubies under them). The chest blocks
+are swapped for ones with a `kirmod_join` property set in `getActualState` (where a double chest's other half is) and
+render type 3 while the Legacy models are loaded; otherwise they are built-in blocks (tile entity renderer only), as
+vanilla's are. Everything that must match the loaded models (render type, bounds, the renderers, which then draw only
+the breaking cracks) reads what `KirBlockModels` last loaded, never the setting. Players are drawn by RenderManager's skin renderers, so KirSkins'
   renderer takes both their places; 1.8 draws 64x64 skins itself, and a 64x32 skin Kirmod puts on is turned into the
   square layout as 1.8 does for downloads. The world hook's profiler sections are `blockEntities` and
   `pendingBlockEntities`, around `tickableTileEntities`. Not needed on 1.8 (`mod_Kirmod.markUnsupported`): Multi-Core
   Chunks, OptiFine Render Fix (the integrated server follows the render distance itself), 3D Dropped Items, Sign Ticking
-  (signs don't tick). Not ported yet: Integrated Server Off (as 1.7.10), Legacy chest models, Legacy Storage Blocks and
-  Sticky Piston Sides (they need block models of their own). OptiFine for 1.8 only came as Ultra builds: their
+  (signs don't tick). Not ported yet: Integrated Server Off (as 1.7.10). OptiFine for 1.8 only came as Ultra builds: their
   `optifine.json` pins the newest Ultra build (`ci/optifine.py` `ULTRA_ONLY`), which is fine there because Kirmod's
   Multi-Core Chunks, which Ultra's multi-core chunk loading clashes with, is unavailable on 1.8.
 
