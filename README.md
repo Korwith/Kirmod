@@ -2,10 +2,10 @@
 
 # Kirmod
 
-**Performance and quality-of-life mod for classic Minecraft, from Beta 1.7.3 to 1.7.10.**
+**Performance and quality-of-life mod for classic Minecraft, from Alpha 1.1.2_01 to r1.7.10.**
 
 [![Version](https://img.shields.io/badge/Kirmod-1.40-2ea44f?style=for-the-badge)](https://github.com/Korwith/Kirmod/releases)
-[![Minecraft](https://img.shields.io/badge/Minecraft-b1.7.3%20→%201.7.10-8250df?style=for-the-badge)](#where-each-one-works)
+[![Minecraft](https://img.shields.io/badge/Minecraft-a1.1.2_01%20→%201.7.10-8250df?style=for-the-badge)](#where-each-one-works)
 [![Versions](https://img.shields.io/badge/Builds-9%20versions-1f6feb?style=for-the-badge)](#one-codebase-nine-versions)
 [![OptiFine](https://img.shields.io/badge/OptiFine-optional-d9822b?style=for-the-badge)](https://github.com/Korwith/OptiArchive)
 
