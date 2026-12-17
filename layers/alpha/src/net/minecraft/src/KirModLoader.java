@@ -101,18 +101,60 @@ public final class KirModLoader
         return null;
     }
 
+    /**
+     * The thread's Runnable: Thread.target up to Java 20, Thread.holder.task from Java 21. Java 17+ refuses
+     * setAccessible on java.lang's private fields, so those are read through sun.misc.Unsafe.
+     */
     private static Minecraft threadTarget(Thread thread)
     {
+        Object var1 = readPrivate(thread, Thread.class, "target");
+
+        if (var1 == null)
+        {
+            Object var2 = readPrivate(thread, Thread.class, "holder");
+
+            if (var2 != null)
+            {
+                var1 = readPrivate(var2, var2.getClass(), "task");
+            }
+        }
+
+        return var1 instanceof Minecraft ? (Minecraft)var1 : null;
+    }
+
+    private static Object readPrivate(Object obj, Class owner, String name)
+    {
+        Field var3;
+
         try
         {
-            Field var1 = Thread.class.getDeclaredField("target");
-            var1.setAccessible(true);
-            Object var2 = var1.get(thread);
-            return var2 instanceof Minecraft ? (Minecraft)var2 : null;
+            var3 = owner.getDeclaredField(name);
         }
-        catch (Throwable var3)
+        catch (Throwable var8)
         {
             return null;
+        }
+
+        try
+        {
+            var3.setAccessible(true);
+            return var3.get(obj);
+        }
+        catch (Throwable var7)
+        {
+            try
+            {
+                Class var4 = Class.forName("sun.misc.Unsafe");
+                Field var5 = var4.getDeclaredField("theUnsafe");
+                var5.setAccessible(true);
+                Object var6 = var5.get((Object)null);
+                Object var9 = var4.getMethod("objectFieldOffset", new Class[] {Field.class}).invoke(var6, new Object[] {var3});
+                return var4.getMethod("getObject", new Class[] {Object.class, Long.TYPE}).invoke(var6, new Object[] {obj, var9});
+            }
+            catch (Throwable var10)
+            {
+                return null;
+            }
         }
     }
 
@@ -121,10 +163,39 @@ public final class KirModLoader
         return LOGGER;
     }
 
+    /** Risugami's list holds only mod_KirAlpha, which makes Kirmod's own mods: those are looked up here. */
     public static boolean isModLoaded(String name)
     {
-        Object var1 = callRisugami("isModLoaded", name);
-        return var1 instanceof Boolean && ((Boolean)var1).booleanValue();
+        for (int var1 = 0; var1 < mods.size(); ++var1)
+        {
+            if (mods.get(var1).getClass().getName().equals(name))
+            {
+                return true;
+            }
+        }
+
+        Object var2 = callRisugami("isModLoaded", name);
+        return var2 instanceof Boolean && ((Boolean)var2).booleanValue();
+    }
+
+    /** The KirBaseMod of this class, if one was made (mod_KirAlpha makes each only once). */
+    static BaseMod findMod(Class modClass)
+    {
+        for (int var1 = 0; var1 < mods.size(); ++var1)
+        {
+            if (mods.get(var1).getClass() == modClass)
+            {
+                return (BaseMod)mods.get(var1);
+            }
+        }
+
+        return null;
+    }
+
+    /** Kirmod's mods, for mod_KirAlpha to pass Risugami's hooks on to. */
+    static BaseMod[] modArray()
+    {
+        return (BaseMod[])mods.toArray(new BaseMod[mods.size()]);
     }
 
     public static int getUniqueSpriteIndex(String path)
