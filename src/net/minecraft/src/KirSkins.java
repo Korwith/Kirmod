@@ -687,6 +687,15 @@ public class KirSkins
             }
         }
 
+//#if MC < b1.0
+        /** RenderPlayer.renderSpecials: Alpha draws no capes, so the chosen one is drawn first, as Beta draws it. */
+        protected void func_4015_a(EntityPlayer par1EntityPlayer, float par2)
+        {
+            KirAlphaCape.draw(par1EntityPlayer, par2);
+            super.func_4015_a(par1EntityPlayer, par2);
+        }
+
+//#endif
         protected void renderArm(EntityPlayer player)
         {
             if (!useWideModel(player))

@@ -89,7 +89,6 @@ they don't appear in Kirmod's settings at all (`//#if MC >= b1.0`).
 | **Isometric & Panorama Screenshots** (Camera tab) | The game always draws from the player: there is no `renderViewEntity` to point at a camera. |
 | **Held Item Name · `/rename` · `/clearname`** | Alpha's items have no names. |
 | **Sticky Pistons texture** | No pistons before Beta 1.7. |
-| **Capes** (screen stays, draws nothing) | Alpha draws no capes (no cloak field). `KirCapes` holds drawing code the skins screen shares, so it still compiles; `setShownCape` is a no-op. |
 | **OptiFine tab** | OptiFine starts with Beta 1.3; OptiArchive has nothing for Alpha. Hidden (`KirOptifine.EXISTS_FOR_VERSION`); grayed out with Show Unsupported Features on. |
 | Already unavailable before 1.3 or 1.0 | Multi-Core Chunks, Integrated Server Off, OptiFine Render Fix, End Sky/Weather, Beta Lighting (Alpha already lights like Beta), Panorama, End stone texture and End music. |
 | Unavailable: Alpha already looks like this (`mod_Kirmod.markUnsupported`) | Legacy Storage Blocks (Alpha's storage blocks are the Beta 1.1 tiles), and the Bricks, Cobblestone, Grass, Mob Spawner, Gravel and Glowstone textures, whose tiles are pixel-identical to Alpha's `terrain.png` (a1.1.2_01: no biome grass color, no glowstone). Wool: no colored wool before Beta 1.2. Render Crash Guard: no endermen before Beta 1.8. |
@@ -100,9 +99,19 @@ lists them grayed out, and a tab or group with nothing else in it with them (`mo
 **Kept, with Alpha code:** Global Grass/Foliage Color (Alpha's `MobSpawnerBase` biomes color grass from temperature and
 humidity like b1.7.3; the colormap has no setter, so its private array is overwritten), Auto Backup (the world keeps
 its own folder, and the name is the folder: World1 to World5), Efficient Furnaces (private fields, by reflection),
-Dynamic Lights (blocks only, as on b1.7.3), Kirmod's Texture Packs screen (Alpha 1.2 has texture packs), skins,
-CommandLib (chat text is private: reflection), music, Classic Textures (Alpha's storage blocks are `BlockOreBlock`),
+Dynamic Lights (blocks only, as on b1.7.3), Kirmod's Texture Packs screen (Alpha 1.2 has texture packs), skins, capes
+(see below), CommandLib (chat text is private: reflection), music, Classic Textures (Alpha's storage blocks are `BlockOreBlock`),
 dark menus and the rest of the interface.
+
+**Capes, backported.** Alpha draws no capes: players have no cloak URL, `ModelBiped` has no cape box and `RenderPlayer`
+no cape code (all three came with Beta 1.0). Kirmod already puts its own renderer on the local player
+(`KirSkins.PlayerRenderer`), so on Alpha that renderer draws the chosen cape itself: `layers/alpha/KirAlphaCape` is
+Beta 1.7.3's `renderSpecials` cape code with its own 10x16x1 cape box, run from the override of `RenderPlayer`'s
+specials (`func_4015_a`) before the held item. `KirCompat.setShownCape` stores the cape's texture key there instead of
+a cloak URL. Beta swings the cape from positions `EntityPlayer` chases a quarter of the way each tick; Alpha's player
+has none, so the chase runs at render time by elapsed time (the same quarter per 1/20 s). The Capes screen's preview
+draws the same box. As on every version, only you see your cape. `KirCompat.vanillaCape` is null on Alpha: before, the
+b1.7.3-to-Alpha member renames turned its `cloakUrl` into `skinUrl` (the same searge number), so it returned the skin.
 
 **Checked:** strict layout (every reflected name resolves), MCPCommit recompile, reobfuscation and packaging (156
 classes; `KirFrameHook` extends the obfuscated EntityRenderer `kb` and overrides its frame method `b(F)V`), and an
@@ -157,14 +166,34 @@ Everything a1.2.6 leaves out, and also:
 
 | Left out | Why |
 |:--|:--|
-| **Kirmod's Texture Packs screen, its bundled packs and `/texturepack`** | Texture packs came with Alpha 1.2.2. The packs are left out of the zip (`versions/a1.1.2_01/remove.txt`); the animation helpers other modules share moved to `KirAnimations` so `KirTexturePacks` could be left out whole. |
 | **Global Grass/Foliage Color** | No biomes and no colorizers before Alpha 1.2: grass and leaves are one color. |
 | **Nether music** | No Nether before Alpha 1.2 (the music player always plays the overworld's). |
 | **Screenshots from Kirmod** | No screenshot code in the game yet (only the Camera tab used it, already left out on Alpha). |
 
+**Texture packs, backported.** Texture packs came with Alpha 1.2.2, so Alpha 1.1.2 has none. Kirmod brings back Alpha
+1.2.2's pack classes as its own in `versions/a1.1.2_01/src` (`KirPackBase`, `KirPackDefault`, `KirPackCustom`,
+`KirPackList`), which `renames.txt` puts in the place of `TexturePackBase`, `TexturePackDefault` and `TexturePackList`
+in the shared sources. Kirmod's Texture Packs screen, the bundled packs, HD packs and `/texturepack` then work as on
+a1.2.6. `KirTexturePacks.packs()` gives the list (`mc.texturePackList` elsewhere), and the choice is saved in
+Kirmod.cfg as `texturepack` (there is no `skin` option yet).
+
+The game's `RenderEngine` still reads every texture from its jar and isn't changed: `KirPackList` uploads the selected
+pack's images into the textures the engine already made (its `textureMap`), all of them when the pack changes (after
+vanilla's `refreshTextures`), and every texture loaded later the frame after it is (`syncTextures`, from
+`KirTexturePacks.update`), with the `##` (column strip) and `%%` (clamped) forms handled as `getTexture` does. The font
+is read once at startup, as in a1.2.6. The game has no `pack.png` or `unknown_pack.png`, so the default pack's
+thumbnail is its grass block, and a pack without a `pack.png` gets its own grass block (or a gray tile). Packs are zips,
+as in Alpha 1.2.2, or folders with a `pack.txt`. Kirmod Lite leaves Alpha 1.1.2 without packs: Lite keeps the game's
+own texture pack screen, and there is none.
+
 **Checked:** strict layout, the MCPCommit build (146 classes, Lite 138), the link check against
 `a1.1.2_01.jar` + `ModLoader-a1.1.2.01+build.1` (0 problems), and an override comparison against a1.2.6: the same
 overrides by name, except the texture pack classes left out and the two hooks a1.1.2's BaseMod lacks.
+
+**Checked for the cape and texture pack backports (2026-12-17):** MCPCommit builds (a1.2.6 160 classes; a1.1.2_01
+161 classes and 1898 resources, Lite 149), a link check of both zips against the game jars (a1.2.6 with
+ModLoader a1.2.6: 0 problems; a1.1.2_01: only Risugami's `BaseMod`, not checked), and the player renderer's cape
+override lands on `RenderPlayer`'s obfuscated specials method in both. **Not run in game.**
 
 ---
 

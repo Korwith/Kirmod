@@ -1,4 +1,3 @@
-//#if MC >= a1.2
 package net.minecraft.src;
 
 import java.io.File;
@@ -899,4 +898,3 @@ public class GuiKirmodTexturePacks extends GuiScreen
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
     }
 }
-//#endif

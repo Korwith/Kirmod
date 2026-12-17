@@ -25,14 +25,10 @@ public final class KirEdition
     /**
      * Whether this build has Kirmod's Texture Packs screen and bundled packs: every version but Lite. The bundled
      * packs are 1.4 packs (terrain.png atlases); from Minecraft 1.5, whose packs are single images (and resource
-     * packs from 1.6), KirLegacyPack serves them in the version's own layout.
+     * packs from 1.6), KirLegacyPack serves them in the version's own layout. Alpha 1.1.2, which has no texture packs
+     * (they came with Alpha 1.2.2), gets Kirmod's (KirPackList).
      */
-//#if MC < a1.2
-    // Texture packs came with Alpha 1.2.2.
-    public static final boolean TEXTURE_PACKS = false;
-//#else
     public static final boolean TEXTURE_PACKS = !LITE;
-//#endif
 
     private KirEdition()
     {

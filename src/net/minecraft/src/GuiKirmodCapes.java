@@ -1100,7 +1100,9 @@ public class GuiKirmodCapes extends GuiScreen
         GL11.glTranslatef(0.0F, 0.0F, 0.03125F);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         KirCompat.bindTexture(this.mc, texture);
-//#if MC >= b1.0
+//#if MC < b1.0
+        KirAlphaCape.renderCloak(0.0625F);
+//#else
         capeModel.renderCloak(0.0625F);
 //#endif
         GL11.glPopMatrix();

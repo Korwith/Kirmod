@@ -6,6 +6,11 @@ package -
 Vec3 Vec3D
 # GuiTextField has 1.3's API only from 1.3 (and Alpha has none): Kirmod's screens use KirTextField instead.
 GuiTextField KirTextField
+# Alpha 1.1.2 has no texture packs (they came with Alpha 1.2.2): Kirmod's own pack classes (versions/a1.1.2_01/src,
+# Alpha 1.2.2's brought back) take the place of the game's in the shared sources.
+TexturePackBase KirPackBase
+TexturePackDefault KirPackDefault
+TexturePackList KirPackList
 # Alpha's container base class (only named in signatures Alpha never calls).
 Container CraftingInventoryCB
 # Alpha's gold, iron and diamond blocks (BlockOreStorage from Beta 1.2, when lapis blocks came).

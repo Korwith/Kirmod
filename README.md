@@ -105,10 +105,10 @@ Most features work on every version. These are the exceptions:
 | Inventory Tweaks · Mass Shift-Click · Shift-Drop All | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Modern Statistics · Stats Backup | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Isometric & Panorama Screenshots | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Capes | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Capes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | OptiFine tab | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Global Grass / Foliage Color | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Texture Packs (screen and bundled packs) | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Texture Packs (screen and bundled packs) | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 
 **Yes**: works · **—**: not needed or not possible there (vanilla already does it, or the version lacks it) · **Not yet**: not ported yet
 

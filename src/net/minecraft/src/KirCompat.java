@@ -732,7 +732,8 @@ public final class KirCompat
     {
 //#endif
 //#if MC < b1.0
-        // Alpha draws no capes.
+        // Alpha draws no capes: Kirmod's player renderer draws this one (KirAlphaCape).
+        KirAlphaCape.setShown((String)cape);
 //#elif MC < 1.5
         player.playerCloakUrl = (String)cape;
 //#elif MC < 1.6
@@ -745,7 +746,10 @@ public final class KirCompat
     public static Object vanillaCape(EntityPlayer player)
     {
 //#endif
-//#if MC < 1.5
+//#if MC < b1.0
+        // Alpha players have no cape.
+        return null;
+//#elif MC < 1.5
         return player.cloakUrl;
 //#elif MC < 1.6
         return "http://skins.minecraft.net/MinecraftCloaks/" + StringUtils.stripControlCodes(player.username) + ".png";
@@ -1360,7 +1364,7 @@ public final class KirCompat
         try
         {
 //#if MC < a1.2
-            return RenderEngine.class.getResourceAsStream(path);
+            return KirPackList.resource(path);
 //#elif MC < b1.0
             return mc.texturePackList.selectedTexturePack.func_6481_a(path);
 //#elif MC < 1.3
@@ -1407,8 +1411,8 @@ public final class KirCompat
     public static Object selectedPack(Minecraft mc)
     {
 //#if MC < a1.2
-        // No texture packs before Alpha 1.2.2.
-        return "";
+        // Alpha 1.1.2 has no texture packs: Kirmod's (KirPackList).
+        return KirPackList.selected();
 //#elif MC < 1.3
         return mc.texturePackList.selectedTexturePack;
 //#elif MC < 1.6

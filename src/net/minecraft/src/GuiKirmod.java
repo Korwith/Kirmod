@@ -1300,12 +1300,10 @@ public class GuiKirmod extends KirScreenBase
         {
             case TEXTURE_PACKS_ID:
                 // Picking a pack there reloads the textures (KirTexturePacks.select()).
-//#if MC >= a1.2
                 if (KirEdition.TEXTURE_PACKS)
                 {
                     KirTexturePacks.openScreen(this.mc, this);
                 }
-//#endif
 
                 break;
 

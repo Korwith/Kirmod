@@ -365,12 +365,10 @@ public class mod_Kirmod extends KirBaseMod
             KirSkins.registerCommand();
         }
 
-//#if MC >= a1.2
         if (KirEdition.TEXTURE_PACKS)
         {
             KirTexturePacks.registerCommand();
         }
-//#endif
     }
 
     /**
@@ -451,9 +449,7 @@ public class mod_Kirmod extends KirBaseMod
     {
         try
         {
-//#if MC >= a1.2
             KirTexturePacks.update(mc);
-//#endif
             KirLocalGame.install(mc);
 
             // Where the frame hook is missing, this is what adds the Kirmod button at the main menu.
@@ -558,9 +554,7 @@ public class mod_Kirmod extends KirBaseMod
             KirSkins.update(mc);
         }
 
-//#if MC >= a1.2
         KirTexturePacks.update(mc);
-//#endif
 
         try
         {

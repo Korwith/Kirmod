@@ -1,4 +1,3 @@
-//#if MC >= a1.2
 package net.minecraft.src;
 
 import java.io.BufferedReader;
@@ -39,6 +38,9 @@ import org.lwjgl.opengl.GL11;
  * the list has lost it. Without Kirmod the game just starts with the default pack.
  *
  * Custom packs are vanilla's: zips and folders in .minecraft/texturepacks/. Importing one copies it there.
+ *
+ * Alpha 1.1.2 has no texture packs (they came with Alpha 1.2.2): there the pack list is Kirmod's (KirPackList, which
+ * the sources name TexturePackList), reached through packs(), and the choice is saved in Kirmod.cfg.
  *
  * HD packs: the terrain and item atlases are 16 tiles across at any size, so blocks and items draw
  * fine at 32x or 64x. The animated tiles (water, lava, fire, portal, compass, clock) are where vanilla
@@ -196,7 +198,12 @@ public class KirTexturePacks
             }
             else
             {
+//#if MC < a1.2
+                // Alpha 1.1.2 has no unknown_pack.png.
+                KirPackList.bindUnknownThumbnail(par1Minecraft);
+//#else
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, par1Minecraft.renderEngine.getTexture("/gui/unknown_pack.png"));
+//#endif
             }
         }
 
@@ -305,6 +312,36 @@ public class KirTexturePacks
         return pack instanceof BuiltinPack ? ((BuiltinPack)pack).category : (pack instanceof TexturePackDefault ? CATEGORY_BUILTIN : "Custom");
     }
 
+    /** The game's list of texture packs (Kirmod's KirPackList in Alpha 1.1.2, which has none). */
+    static TexturePackList packs(Minecraft mc)
+    {
+//#if MC < a1.2
+        return TexturePackList.get(mc);
+//#else
+        return mc.texturePackList;
+//#endif
+    }
+
+    /** The saved choice of pack: vanilla's "skin" option (Kirmod's own setting in Alpha 1.1.2). */
+    private static String savedPackName(Minecraft mc)
+    {
+//#if MC < a1.2
+        return packs(mc).savedName();
+//#else
+        return mc.gameSettings.skin;
+//#endif
+    }
+
+    /** Reloads every texture from the selected pack (RenderEngine.refreshTextures). */
+    private static void reloadTextures(Minecraft mc)
+    {
+//#if MC < a1.2
+        packs(mc).reloadTextures(mc);
+//#else
+        mc.renderEngine.refreshTextures();
+//#endif
+    }
+
     /** The default pack (always first in vanilla's list). */
 //#if MC < 1.4
     public static TexturePackBase getDefault(Minecraft mc)
@@ -313,23 +350,23 @@ public class KirTexturePacks
 //#endif
     {
 //#if MC < 1.4
-        return (TexturePackBase)mc.texturePackList.availableTexturePacks().get(0);
+        return (TexturePackBase)packs(mc).availableTexturePacks().get(0);
 //#else
-        return (ITexturePack)mc.texturePackList.availableTexturePacks().get(0);
+        return (ITexturePack)packs(mc).availableTexturePacks().get(0);
 //#endif
     }
 
     /** The packs in .minecraft/texturepacks/, as vanilla lists them (rescanned by refreshCustom()). */
     public static List getCustom(Minecraft mc)
     {
-        List var1 = mc.texturePackList.availableTexturePacks();
+        List var1 = packs(mc).availableTexturePacks();
         return var1.size() > 1 ? var1.subList(1, var1.size()) : Collections.EMPTY_LIST;
     }
 
     /** Rescans .minecraft/texturepacks/, keeping a built-in pack selected. */
     public static void refreshCustom(Minecraft mc)
     {
-        mc.texturePackList.updateAvaliableTexturePacks();
+        packs(mc).updateAvaliableTexturePacks();
         restoreBuiltin(mc);
     }
 
@@ -471,11 +508,11 @@ public class KirTexturePacks
     public static void select(Minecraft mc, ITexturePack pack)
 //#endif
     {
-        if (mc.texturePackList.setTexturePack(pack))
+        if (packs(mc).setTexturePack(pack))
         {
             lastPack = pack;
             syncHD(mc, pack);
-            mc.renderEngine.refreshTextures();
+            reloadTextures(mc);
             KirDarkMenus.reapply(mc);
 
             if (mc.theWorld != null)
@@ -493,16 +530,16 @@ public class KirTexturePacks
 //#endif
     {
 //#if MC < 1.3
-        return mc.texturePackList.selectedTexturePack;
+        return packs(mc).selectedTexturePack;
 //#else
-        return mc.texturePackList.getSelectedTexturePack();
+        return packs(mc).getSelectedTexturePack();
 //#endif
     }
 
     /** If the saved choice is a built-in pack that the list lost, selects it again (without saving). */
     private static boolean restoreBuiltin(Minecraft mc)
     {
-        String var1 = mc.gameSettings.skin;
+        String var1 = savedPackName(mc);
 
 //#if MC < 1.3
         if (var1 == null || !var1.startsWith(ID_PREFIX) || getSelected(mc) instanceof BuiltinPack && var1.equals(getSelected(mc).texturePackFileName))
@@ -530,12 +567,12 @@ public class KirTexturePacks
 //#endif
             {
 //#if MC < 1.3
-                mc.texturePackList.selectedTexturePack.closeTexturePackFile();
-                mc.texturePackList.selectedTexturePack = var4;
+                packs(mc).selectedTexturePack.closeTexturePackFile();
+                packs(mc).selectedTexturePack = var4;
 //#elif MC < 1.4
-                TexturePackList.func_77303_a(mc.texturePackList, var4);
+                TexturePackList.func_77303_a(packs(mc), var4);
 //#else
-                TexturePackList.setSelectedTexturePack(mc.texturePackList, var4);
+                TexturePackList.setSelectedTexturePack(packs(mc), var4);
 //#endif
                 return true;
             }
@@ -672,7 +709,16 @@ public class KirTexturePacks
      */
     static void update(Minecraft mc)
     {
-        if (mc.texturePackList == null || mc.renderEngine == null)
+//#if MC < a1.2
+        // Alpha 1.1.2 has no texture packs of its own: Kirmod Lite leaves it without.
+        if (!KirEdition.TEXTURE_PACKS || mc.renderEngine == null)
+        {
+            return;
+        }
+
+        packs(mc).syncTextures(mc);
+//#else
+        if (mc.renderEngine == null || packs(mc) == null)
         {
             return;
         }
@@ -682,6 +728,7 @@ public class KirTexturePacks
         {
             mc.displayGuiScreen(new GuiKirmodTexturePacks(((GuiTexturePacks)mc.currentScreen).guiScreen));
         }
+//#endif
 
         boolean var1 = restoreBuiltin(mc);
 //#if MC < 1.4
@@ -693,7 +740,7 @@ public class KirTexturePacks
         if (!hasForge && (wrappedTerrainSize > 256 || wrappedItemsSize > 256) && wrapAnimations(mc, false))
         {
             // A 16x animation was added (and may already have been written at the wrong place).
-            mc.renderEngine.refreshTextures();
+            reloadTextures(mc);
             KirDarkMenus.reapply(mc);
         }
 
@@ -705,7 +752,7 @@ public class KirTexturePacks
             {
                 // The textures on the card are the default pack's (lost built-in pack), or vanilla
                 // animations have already been written at the wrong tile size.
-                mc.renderEngine.refreshTextures();
+                reloadTextures(mc);
                 KirDarkMenus.reapply(mc);
             }
         }
@@ -1042,4 +1089,3 @@ public class KirTexturePacks
         return var1.toString();
     }
 }
-//#endif
