@@ -36,7 +36,7 @@ import uuid
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = os.environ.get('MODRINTH_API', 'https://api.modrinth.com/v2').rstrip('/')
 USER_AGENT = 'Korwith/Kirmod-CI (github.com/Korwith/Kirmod)'
-LOADERS = ['modloader']  # Risugami's; 1.6.4 and 1.7.10 bring their own copy of it in the zip
+LOADERS = ['modloader']  # Risugami's; 1.6.4, 1.7.10, 1.8.8 and 1.8.9 bring their own copy of it in the zip
 WORKERS = 6
 
 TAG = re.compile(r'^v(?P<ver>[0-9][0-9A-Za-z.]*?)(?:-build(?P<build>[1-9][0-9]*))?$')

@@ -183,8 +183,10 @@ public class KirStats
     public static boolean isDistance(StatBase stat)
     {
         return stat == StatList.distanceWalkedStat || stat == StatList.distanceSwumStat || stat == StatList.distanceFallenStat || stat == StatList.distanceClimbedStat || stat == StatList.distanceFlownStat || stat == StatList.distanceDoveStat || stat == StatList.distanceByMinecartStat || stat == StatList.distanceByBoatStat || stat == StatList.distanceByPigStat
-//#if MC >= 1.7
+//#if MC >= 1.7 && MC < 1.8
             || stat == StatList.field_151185_q
+//#elif MC >= 1.8
+            || stat == StatList.distanceByHorseStat
 //#endif
             ;
     }

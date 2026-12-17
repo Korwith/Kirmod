@@ -46,7 +46,15 @@ import org.lwjgl.opengl.GL11;
  */
 public class KirCamera
 {
+//#if MC < 1.8
     private static final Field fieldRenderersToUpdate = KirUtil.findField(RenderGlobal.class, "worldRenderersToUpdate");
+//#else
+    /** 1.8: the chunks waiting to be queued, the dispatcher, and its queues of chunks to build and to upload. */
+    private static final Field fieldRenderersToUpdate = KirUtil.findField(RenderGlobal.class, "chunksToUpdate");
+    private static final Field fieldRenderDispatcher = KirUtil.findField(RenderGlobal.class, "renderDispatcher");
+    private static final Field fieldChunkUpdates = KirUtil.findField(ChunkRenderDispatcher.class, "queueChunkUpdates");
+    private static final Field fieldChunkUploads = KirUtil.findField(ChunkRenderDispatcher.class, "queueChunkUploads");
+//#endif
 
     /** Isometric view: the camera looks down at atan(1 / sqrt 2), about 35.26 degrees. */
     public static final float ISOMETRIC_PITCH = (float)Math.toDegrees(Math.atan(1.0D / Math.sqrt(2.0D)));
@@ -95,7 +103,7 @@ public class KirCamera
     /** True while a Kirmod camera is drawing the world. */
     public static boolean isActive(Minecraft mc)
     {
-        return mc.renderViewEntity instanceof Camera;
+        return KirCompat.viewEntity(mc) instanceof Camera;
     }
 
     public static boolean isFreecamOn()
@@ -119,7 +127,7 @@ public class KirCamera
             return false;
         }
 
-        if (freecam != null && (mc.thePlayer != freecamPlayer || mc.renderViewEntity != freecam))
+        if (freecam != null && (mc.thePlayer != freecamPlayer || KirCompat.viewEntity(mc) != freecam))
         {
             // A new world or a respawn gave the view back to the (new) player.
             stopFreecam(mc);
@@ -168,7 +176,7 @@ public class KirCamera
         var1.movementInput = new MovementInput();
         freecam.playerYaw = var1.rotationYaw;
         freecam.playerPitch = var1.rotationPitch;
-        mc.renderViewEntity = freecam;
+        KirCompat.setViewEntity(mc, freecam);
     }
 
     private static void stopFreecam(Minecraft mc)
@@ -178,9 +186,9 @@ public class KirCamera
             freecamPlayer.movementInput = playerInput;
         }
 
-        if (mc.renderViewEntity == freecam)
+        if (KirCompat.viewEntity(mc) == freecam)
         {
-            mc.renderViewEntity = mc.thePlayer;
+            KirCompat.setViewEntity(mc, mc.thePlayer);
         }
 
         freecam = null;
@@ -201,7 +209,7 @@ public class KirCamera
         // Vanilla takes no screenshot of its own with F2 while it is Kirmod's.
         KirCompat.holdVanillaScreenshot(mc, on);
 
-        if (var2 && !screenshotKeyDown && isoCamera == null && panoCamera == null && mc.theWorld != null && mc.renderViewEntity != null && mc.currentScreen == null)
+        if (var2 && !screenshotKeyDown && isoCamera == null && panoCamera == null && mc.theWorld != null && KirCompat.viewEntity(mc) != null && mc.currentScreen == null)
         {
             startIsometric(mc);
         }
@@ -217,7 +225,7 @@ public class KirCamera
     private static void startIsometric(Minecraft mc)
     {
         KirItemRenderer.install(mc);
-        Entity var1 = mc.renderViewEntity;
+        Entity var1 = KirCompat.viewEntity(mc);
         isoPreviousView = var1;
         isoPreviousHideGUI = mc.gameSettings.hideGUI;
         isoPreviousFov = KirCompat.fovSetting(mc.gameSettings);
@@ -236,7 +244,7 @@ public class KirCamera
         isoCamera.moveTo(var2 + (double)var8[0] * var13, var4 + Math.sin(var11) * var9,var6 + (double)var8[1] * var13, var15, ISOMETRIC_PITCH);
         isoStart = System.currentTimeMillis();
         isoFrames = 0;
-        mc.renderViewEntity = isoCamera;
+        KirCompat.setViewEntity(mc, isoCamera);
         mc.gameSettings.hideGUI = true;
         KirCompat.setFovSetting(mc.gameSettings, 0.0F);
         KirCompat.setThirdPersonView(mc.gameSettings, 0);
@@ -245,7 +253,7 @@ public class KirCamera
     /** Waits for the chunks to be built, then saves the shot and gives the view back. */
     private static void stepIsometric(Minecraft mc)
     {
-        if (mc.theWorld == null || mc.renderViewEntity != isoCamera)
+        if (mc.theWorld == null || KirCompat.viewEntity(mc) != isoCamera)
         {
             // Left the world, or something else took the view: give up quietly.
             endIsometric(mc, false);
@@ -284,7 +292,7 @@ public class KirCamera
 
     private static void endIsometric(Minecraft mc, boolean restoreView)
     {
-        if (restoreView || mc.renderViewEntity == isoCamera)
+        if (restoreView || KirCompat.viewEntity(mc) == isoCamera)
         {
             KirCompat.setViewEntity(mc, isoPreviousView != null && isoPreviousView.worldObj == mc.theWorld ? isoPreviousView : mc.thePlayer);
         }
@@ -333,13 +341,13 @@ public class KirCamera
     /** Starts a panorama, from F2 or /panorama. Returns false if the view is busy or there's no world. */
     static boolean startPanorama(Minecraft mc)
     {
-        if (panoCamera != null || isoCamera != null || mc.theWorld == null || mc.renderViewEntity == null)
+        if (panoCamera != null || isoCamera != null || mc.theWorld == null || KirCompat.viewEntity(mc) == null)
         {
             return false;
         }
 
         KirItemRenderer.install(mc);
-        Entity var1 = mc.renderViewEntity;
+        Entity var1 = KirCompat.viewEntity(mc);
         panoPreviousView = var1;
         panoPreviousHideGUI = mc.gameSettings.hideGUI;
         panoPreviousFov = KirCompat.fovSetting(mc.gameSettings);
@@ -360,7 +368,7 @@ public class KirCamera
             panoDir = new File(var4, var3 + "_" + var5);
         }
 
-        mc.renderViewEntity = panoCamera;
+        KirCompat.setViewEntity(mc, panoCamera);
         mc.gameSettings.hideGUI = true;
         KirCompat.setThirdPersonView(mc.gameSettings, 0);
         setPanoramaFov(mc);
@@ -382,7 +390,7 @@ public class KirCamera
 
     private static void stepPanorama(Minecraft mc)
     {
-        if (mc.theWorld == null || mc.renderViewEntity != panoCamera)
+        if (mc.theWorld == null || KirCompat.viewEntity(mc) != panoCamera)
         {
             endPanorama(mc, false);
             return;
@@ -474,7 +482,7 @@ public class KirCamera
 
     private static void endPanorama(Minecraft mc, boolean restoreView)
     {
-        if (restoreView || mc.renderViewEntity == panoCamera)
+        if (restoreView || KirCompat.viewEntity(mc) == panoCamera)
         {
             KirCompat.setViewEntity(mc, panoPreviousView != null && panoPreviousView.worldObj == mc.theWorld ? panoPreviousView : mc.thePlayer);
         }
@@ -496,7 +504,12 @@ public class KirCamera
 
         try
         {
+//#if MC < 1.8
             return ((List)fieldRenderersToUpdate.get(mc.renderGlobal)).isEmpty();
+//#else
+            Object var1 = fieldRenderDispatcher != null ? fieldRenderDispatcher.get(mc.renderGlobal) : null;
+            return ((java.util.Collection)fieldRenderersToUpdate.get(mc.renderGlobal)).isEmpty() && (var1 == null || fieldChunkUpdates == null || fieldChunkUploads == null || ((java.util.Collection)fieldChunkUpdates.get(var1)).isEmpty() && ((java.util.Collection)fieldChunkUploads.get(var1)).isEmpty());
+//#endif
         }
         catch (IllegalAccessException var2)
         {
@@ -537,7 +550,11 @@ public class KirCamera
 
         Camera(Minecraft mc, boolean free)
         {
+//#if MC < 1.8
             super(mc, mc.theWorld, KirCompat.session(mc), mc.thePlayer != null ? mc.thePlayer.dimension : 0);
+//#else
+            super(mc, mc.theWorld, mc.getNetHandler(), mc.thePlayer != null ? mc.thePlayer.getStatFileWriter() : null);
+//#endif
             this.free = free;
             this.noClip = true;
         }

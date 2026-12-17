@@ -126,17 +126,25 @@ public final class KirCompat
     {
 //#if MC < 1.4
         return provider.worldType;
-//#else
+//#elif MC < 1.8
         return provider.dimensionId;
+//#else
+        return provider.getDimensionId();
 //#endif
     }
 
+//#if MC >= 1.8
+    private static final Field DIMENSION_ID = KirUtil.findField(WorldProvider.class, "dimensionId");
+
+//#endif
     public static void setDimension(WorldProvider provider, int dimension)
     {
 //#if MC < 1.4
         provider.worldType = dimension;
-//#else
+//#elif MC < 1.8
         provider.dimensionId = dimension;
+//#else
+        KirUtil.setInt(DIMENSION_ID, provider, dimension);
 //#endif
     }
 //#endif
@@ -210,8 +218,10 @@ public final class KirCompat
         return Vec3.getVec3Pool().getVecFromPool(x, y, z);
 //#elif MC < 1.7
         return world.getWorldVec3Pool().getVecFromPool(x, y, z);
-//#else
+//#elif MC < 1.8
         return Vec3.createVectorHelper(x, y, z);
+//#else
+        return new Vec3(x, y, z);
 //#endif
     }
 
@@ -268,8 +278,10 @@ public final class KirCompat
         world.markBlockNeedsUpdate(x, y, z);
 //#elif MC < 1.7
         world.markBlockForUpdate(x, y, z);
-//#else
+//#elif MC < 1.8
         world.func_147471_g(x, y, z);
+//#else
+        world.markBlockForUpdate(new BlockPos(x, y, z));
 //#endif
     }
 
@@ -431,7 +443,11 @@ public final class KirCompat
 //#elif MC >= 1.4 && MC < 1.7
         chat.addToSentMessages(message);
 //#elif MC >= 1.7
+//#if MC < 1.8
         chat.func_146239_a(message);
+//#else
+        chat.addToSentMessages(message);
+//#endif
 //#endif
     }
 
@@ -444,8 +460,10 @@ public final class KirCompat
         world.field_27172_i = ticks;
 //#elif MC < 1.4
         world.lightningFlash = ticks;
-//#else
+//#elif MC < 1.8
         world.lastLightningBolt = ticks;
+//#else
+        world.setLastLightningBolt(ticks);
 //#endif
     }
 
@@ -465,14 +483,20 @@ public final class KirCompat
 
 //#endif
     /** Where from would respawn in world: its bed, if the bed is still there; else null. */
-//#if MC >= 1.2
+//#if MC >= 1.2 && MC < 1.8
     public static ChunkCoordinates verifyRespawn(World world, EntityPlayer from)
+//#elif MC >= 1.8
+    public static BlockPos verifyRespawn(World world, EntityPlayer from)
+//#endif
+//#if MC >= 1.2
     {
 //#endif
 //#if MC >= 1.2 && MC < 1.4
         return EntityPlayer.verifyRespawnCoordinates(world, from.getSpawnChunk());
-//#elif MC >= 1.4
+//#elif MC >= 1.4 && MC < 1.8
         return EntityPlayer.verifyRespawnCoordinates(world, from.getBedLocation(), from.isSpawnForced());
+//#elif MC >= 1.8
+        return EntityPlayer.getBedSpawnLocation(world, from.getBedLocation(), from.isSpawnForced());
 //#endif
 //#if MC >= 1.2
     }
@@ -485,16 +509,22 @@ public final class KirCompat
 //#endif
 //#if MC >= 1.2 && MC < 1.4
         to.setSpawnChunk(from.getSpawnChunk());
-//#elif MC >= 1.4
+//#elif MC >= 1.4 && MC < 1.8
         to.setSpawnChunk(from.getBedLocation(), from.isSpawnForced());
+//#elif MC >= 1.8
+        to.setSpawnPoint(from.getBedLocation(), from.isSpawnForced());
 //#endif
 //#if MC >= 1.2
     }
 
 //#endif
     /** EntityPlayer.getSpawnChunk (getBedLocation from 1.4): the bed spawn point, or null. */
-//#if MC >= 1.2
+//#if MC >= 1.2 && MC < 1.8
     public static ChunkCoordinates bedLocation(EntityPlayer player)
+//#elif MC >= 1.8
+    public static BlockPos bedLocation(EntityPlayer player)
+//#endif
+//#if MC >= 1.2
     {
 //#endif
 //#if MC >= 1.2 && MC < 1.4
@@ -560,7 +590,11 @@ public final class KirCompat
 //#elif MC == 1.4.7
         world.func_85176_s().placeInPortal(entity, entity.posX, entity.posY, entity.posZ, entity.rotationYaw);
 //#elif MC >= 1.5
+//#if MC < 1.8
         world.getDefaultTeleporter().placeInPortal(entity, entity.posX, entity.posY, entity.posZ, entity.rotationYaw);
+//#else
+        world.getDefaultTeleporter().placeInPortal(entity, entity.rotationYaw);
+//#endif
 //#endif
 //#if MC >= 1.3
     }
@@ -591,8 +625,10 @@ public final class KirCompat
         stack.func_77941_a(world, blockId, x, y, z, player);
 //#elif MC < 1.7
         stack.onBlockDestroyed(world, blockId, x, y, z, player);
-//#else
+//#elif MC < 1.8
         stack.func_150999_a(world, Block.getBlockById(blockId), x, y, z, player);
+//#else
+        stack.onBlockDestroyed(world, Block.getBlockById(blockId), new BlockPos(x, y, z), player);
 //#endif
     }
 
@@ -758,11 +794,13 @@ public final class KirCompat
     }
 //#endif
 
+//#if MC < 1.8
     /** The ChunkCache a chunk is built from: a KirLitChunkCache, which adds Dynamic Lights' light. */
     public static ChunkCache newChunkCache(World world, int x0, int y0, int z0, int x1, int y1, int z1)
     {
         return new KirLitChunkCache(world, x0, y0, z0, x1, y1, z1);
     }
+//#endif
 
 //#if MC < 1.3
     /** An AxisAlignedBB from the pool (one static pool before 1.3, emptied by the main thread every tick). */
@@ -779,8 +817,10 @@ public final class KirCompat
         return AxisAlignedBB.getAABBPool().addOrModifyAABBInPool(x0, y0, z0, x1, y1, z1);
 //#elif MC < 1.7
         return AxisAlignedBB.getAABBPool().getAABB(x0, y0, z0, x1, y1, z1);
-//#else
+//#elif MC < 1.8
         return AxisAlignedBB.getBoundingBox(x0, y0, z0, x1, y1, z1);
+//#else
+        return new AxisAlignedBB(x0, y0, z0, x1, y1, z1);
 //#endif
     }
 
@@ -892,8 +932,10 @@ public final class KirCompat
     {
 //#if MC < 1.5
         return world.setBlockWithNotify(x, y, z, 0);
-//#else
+//#elif MC < 1.8
         return world.setBlockToAir(x, y, z);
+//#else
+        return world.setBlockToAir(new BlockPos(x, y, z));
 //#endif
     }
 
@@ -952,14 +994,18 @@ public final class KirCompat
         return false;
 //#elif MC < 1.6
         return player.canCurrentToolHarvestBlock(x, y, z);
-//#else
+//#elif MC < 1.8
         return player.isCurrentToolAdventureModeExempt(x, y, z);
+//#else
+        ItemStack var4 = player.getCurrentEquippedItem();
+        return player.isAllowEdit() || var4 != null && var4.canDestroy(player.worldObj.getBlockState(new BlockPos(x, y, z)).getBlock());
 //#endif
     }
 
     /**
      * Binds the block texture atlas and returns the texture coordinates (u0, v0, u1, v1) of block's texture for
-     * a side and metadata: an icon of the stitched map from 1.5.
+     * a side and metadata: an icon of the stitched map from 1.5, from 1.8 the first face of that side in the block's
+     * model (its particle texture if it has none).
      */
     public static float[] blockIconUV(Minecraft mc, Block block, int side, int meta)
     {
@@ -971,8 +1017,33 @@ public final class KirCompat
 //#elif MC >= 1.6
         mc.getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
 //#endif
-//#if MC >= 1.5
+//#if MC >= 1.5 && MC < 1.8
         return iconUV(block.getIcon(side, meta));
+//#elif MC >= 1.8
+        IBlockState var4 = block.getStateFromMeta(meta);
+        BlockModelShapes var5 = mc.getBlockRendererDispatcher().getBlockModelShapes();
+        List var6 = var5.getModelForState(var4).getFaceQuads(EnumFacing.getFront(side));
+
+        if (var6.isEmpty())
+        {
+            return iconUV(var5.getTexture(var4));
+        }
+
+        // The face's texture coordinates are in its vertex data: 7 ints a vertex (x, y, z, colour, u, v, light).
+        int[] var7 = ((BakedQuad)var6.get(0)).getVertexData();
+        float[] var8 = new float[] {Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+
+        for (int var9 = 0; var9 + 6 < var7.length; var9 += 7)
+        {
+            float var10 = Float.intBitsToFloat(var7[var9 + 4]);
+            float var11 = Float.intBitsToFloat(var7[var9 + 5]);
+            var8[0] = Math.min(var8[0], var10);
+            var8[1] = Math.min(var8[1], var11);
+            var8[2] = Math.max(var8[2], var10);
+            var8[3] = Math.max(var8[3], var11);
+        }
+
+        return var8;
 //#endif
     }
 
@@ -986,11 +1057,15 @@ public final class KirCompat
         return tileUV(item.getIconIndex(new ItemStack(item.shiftedIndex, 1, damage)));
 //#elif MC < 1.5
         return tileUV(item.getIconFromDamage(damage));
-//#elif MC >= 1.6
+//#elif MC >= 1.6 && MC < 1.8
         mc.getTextureManager().bindTexture(TextureMap.locationItemsTexture);
+//#elif MC >= 1.8
+        mc.getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
 //#endif
-//#if MC >= 1.5
+//#if MC >= 1.5 && MC < 1.8
         return iconUV(item.getIconFromDamage(damage));
+//#elif MC >= 1.8
+        return iconUV(mc.getRenderItem().getItemModelMesher().getParticleIcon(item, damage));
 //#endif
     }
 
@@ -998,8 +1073,10 @@ public final class KirCompat
     private static float[] tileUV(int tile)
 //#elif MC < 1.7
     private static float[] iconUV(Icon icon)
-//#else
+//#elif MC < 1.8
     private static float[] iconUV(IIcon icon)
+//#else
+    private static float[] iconUV(TextureAtlasSprite icon)
 //#endif
     {
 //#if MC < 1.5
@@ -1186,6 +1263,28 @@ public final class KirCompat
 //#endif
     }
 
+    /** The entity the view is drawn from (Minecraft.renderViewEntity, private from 1.8; Alpha's is the player). */
+    public static Entity viewEntity(Minecraft mc)
+    {
+//#if MC < b1.0
+        return mc.thePlayer;
+//#elif MC < 1.8
+        return mc.renderViewEntity;
+//#else
+        return mc.getRenderViewEntity();
+//#endif
+    }
+
+    /** An entity's bounding box (private from 1.8). */
+    public static AxisAlignedBB boundingBox(Entity entity)
+    {
+//#if MC < 1.8
+        return entity.boundingBox;
+//#else
+        return entity.getEntityBoundingBox();
+//#endif
+    }
+
     /** Points the view at entity (Minecraft.renderViewEntity: an EntityLiving, an EntityLivingBase from 1.6). */
     public static void setViewEntity(Minecraft mc, Entity entity)
     {
@@ -1194,7 +1293,11 @@ public final class KirCompat
 //#elif MC < 1.6
         mc.renderViewEntity = (EntityLiving)entity;
 //#else
+//#if MC < 1.8
         mc.renderViewEntity = (EntityLivingBase)entity;
+//#else
+        mc.setRenderViewEntity(entity);
+//#endif
     }
 
 //#endif
@@ -1462,10 +1565,17 @@ public final class KirCompat
 //#endif
 //#if MC >= 1.0 && MC < 1.6
             mc.renderEngine.createTextureFromBytes(colors, 16, 16, lightmapTexture.getInt(mc.entityRenderer));
-//#elif MC >= 1.6
+//#elif MC >= 1.6 && MC < 1.8
             DynamicTexture var3 = (DynamicTexture)lightmapTexture.get(mc.entityRenderer);
             System.arraycopy(colors, 0, var3.getTextureData(), 0, 256);
             var3.updateDynamicTexture();
+//#elif MC >= 1.8
+            // 1.8 uploads it bound in place of the block atlas, which the world is drawn with next: put that back.
+            int var5 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            DynamicTexture var3 = (DynamicTexture)lightmapTexture.get(mc.entityRenderer);
+            System.arraycopy(colors, 0, var3.getTextureData(), 0, 256);
+            var3.updateDynamicTexture();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, var5);
 //#endif
 //#if MC >= 1.0
         }
@@ -1481,8 +1591,10 @@ public final class KirCompat
     {
 //#if MC < 1.6
         renderer.renderItemIntoGUI(mc.fontRenderer, mc.renderEngine, stack, x, y);
-//#else
+//#elif MC < 1.8
         renderer.renderItemIntoGUI(mc.fontRenderer, mc.getTextureManager(), stack, x, y);
+//#else
+        renderer.renderItemIntoGUI(stack, x, y);
 //#endif
     }
 
@@ -1491,8 +1603,10 @@ public final class KirCompat
     {
 //#if MC < 1.6
         renderer.renderItemOverlayIntoGUI(mc.fontRenderer, mc.renderEngine, stack, x, y);
-//#else
+//#elif MC < 1.8
         renderer.renderItemOverlayIntoGUI(mc.fontRenderer, mc.getTextureManager(), stack, x, y);
+//#else
+        renderer.renderItemOverlays(mc.fontRenderer, stack, x, y);
 //#endif
     }
 
@@ -1503,8 +1617,10 @@ public final class KirCompat
         mc.ingameGUI.addChatMessage(message);
 //#elif MC < 1.7
         mc.ingameGUI.getChatGUI().printChatMessage(message);
-//#else
+//#elif MC < 1.8
         mc.ingameGUI.getChatGUI().func_146227_a(new ChatComponentText(message));
+//#else
+        mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(message));
 //#endif
     }
 
@@ -1565,8 +1681,32 @@ public final class KirCompat
      * locationCape (none while it is null), textures of the TextureManager the skin manager sets.
      */
 
+//#if MC < 1.8
     private static final Field SKIN_LOCATION = KirUtil.findField(AbstractClientPlayer.class, "locationSkin");
     private static final Field CAPE_LOCATION = KirUtil.findField(AbstractClientPlayer.class, "locationCape");
+//#else
+    /*
+     * From 1.8 they are the player's NetworkPlayerInfo's (the tab list entry), which loads them when first asked:
+     * a skin put back to null loads the account's skin again (playerTexturesLoaded).
+     */
+    private static final Field SKIN_LOCATION = KirUtil.findField(NetworkPlayerInfo.class, "locationSkin");
+    private static final Field CAPE_LOCATION = KirUtil.findField(NetworkPlayerInfo.class, "locationCape");
+    private static final Field TEXTURES_LOADED = KirUtil.findField(NetworkPlayerInfo.class, "playerTexturesLoaded");
+    private static final java.lang.reflect.Method PLAYER_INFO = KirUtil.findMethod(AbstractClientPlayer.class, "getPlayerInfo", new Class[0]);
+
+    /** The NetworkPlayerInfo that holds player's skin and cape, or null (not a client player, or not in the list yet). */
+    private static Object textureHolder(EntityPlayer player)
+    {
+        try
+        {
+            return player instanceof AbstractClientPlayer && PLAYER_INFO != null ? PLAYER_INFO.invoke(player, new Object[0]) : null;
+        }
+        catch (Exception var2)
+        {
+            return null;
+        }
+    }
+//#endif
 //#endif
 //#if MC == 1.6.4
     private static final Field CAPE_IMAGE = KirUtil.findField(AbstractClientPlayer.class, "downloadImageCape");
@@ -1603,8 +1743,10 @@ public final class KirCompat
             this.location = location;
             this.image = image;
         }
-//#elif MC >= 1.7
+//#elif MC >= 1.7 && MC < 1.8
         return SKIN_LOCATION != null && CAPE_LOCATION != null && mc.getTextureManager() != null;
+//#elif MC >= 1.8
+        return SKIN_LOCATION != null && CAPE_LOCATION != null && TEXTURES_LOADED != null && PLAYER_INFO != null && mc.getTextureManager() != null;
 //#endif
 //#if MC >= 1.6
     }
@@ -1711,8 +1853,10 @@ public final class KirCompat
             {
                 GL11.glDeleteTextures(var2.getGlTextureId());
             }
-//#else
+//#elif MC < 1.8
             mc.getTextureManager().func_147645_c((ResourceLocation)texture);
+//#else
+            mc.getTextureManager().deleteTexture((ResourceLocation)texture);
 //#endif
         }
     }
@@ -1747,7 +1891,12 @@ public final class KirCompat
 //#else
         try
         {
+//#if MC < 1.8
             return player instanceof AbstractClientPlayer ? SKIN_LOCATION.get(player) : null;
+//#else
+            Object var1 = textureHolder(player);
+            return var1 != null ? SKIN_LOCATION.get(var1) : null;
+//#endif
         }
         catch (Exception var2)
         {
@@ -1767,16 +1916,27 @@ public final class KirCompat
 //#endif
 //#if MC == 1.6.4
             if (player instanceof AbstractClientPlayer)
-//#elif MC >= 1.7
+//#elif MC >= 1.7 && MC < 1.8
             if (player instanceof AbstractClientPlayer && SKIN_LOCATION.get(player) != skin)
+//#elif MC >= 1.8
+            Object var4 = textureHolder(player);
+
+            if (var4 != null && SKIN_LOCATION.get(var4) != skin)
 //#endif
 //#if MC >= 1.6
             {
 //#endif
 //#if MC == 1.6.4
                 SKIN_LOCATION.set(player, skin instanceof PlayerTexture ? ((PlayerTexture)skin).location : skin);
-//#elif MC >= 1.7
+//#elif MC >= 1.7 && MC < 1.8
                 SKIN_LOCATION.set(player, skin);
+//#elif MC >= 1.8
+                SKIN_LOCATION.set(var4, skin);
+
+                if (skin == null)
+                {
+                    TEXTURES_LOADED.setBoolean(var4, false);
+                }
 //#endif
 //#if MC >= 1.6
             }
@@ -1825,8 +1985,15 @@ public final class KirCompat
 //#if MC == 1.6.4
             CAPE_LOCATION.set(player, var2.location);
             CAPE_IMAGE.set(player, var2.image);
-//#elif MC >= 1.7
+//#elif MC >= 1.7 && MC < 1.8
             CAPE_LOCATION.set(player, cape instanceof ResourceLocation ? cape : null);
+//#elif MC >= 1.8
+            Object var4 = textureHolder(player);
+
+            if (var4 != null)
+            {
+                CAPE_LOCATION.set(var4, cape instanceof ResourceLocation ? cape : null);
+            }
 //#endif
 //#if MC >= 1.6
         }
@@ -1862,7 +2029,12 @@ public final class KirCompat
 //#elif MC >= 1.7
             try
             {
+//#if MC < 1.8
                 var1 = CAPE_LOCATION.get(player);
+//#else
+                Object var4 = textureHolder(player);
+                var1 = var4 != null ? CAPE_LOCATION.get(var4) : null;
+//#endif
             }
             catch (Exception var3)
             {
@@ -1926,9 +2098,15 @@ public final class KirCompat
         UiSound(ResourceLocation sound, float volume, float pitch)
         {
             super(sound);
+//#if MC < 1.8
             this.field_147662_b = volume;
             this.field_147663_c = pitch;
             this.field_147666_i = ISound.AttenuationType.NONE;
+//#else
+            this.volume = volume;
+            this.pitch = pitch;
+            this.attenuationType = ISound.AttenuationType.NONE;
+//#endif
         }
     }
 
@@ -1961,8 +2139,10 @@ public final class KirCompat
     {
 //#if MC < 1.7
         return button.xPosition;
-//#else
+//#elif MC < 1.8
         return button.field_146128_h;
+//#else
+        return button.xPosition;
 //#endif
     }
 
@@ -1970,8 +2150,10 @@ public final class KirCompat
     {
 //#if MC < 1.7
         return button.yPosition;
-//#else
+//#elif MC < 1.8
         return button.field_146129_i;
+//#else
+        return button.yPosition;
 //#endif
     }
 //#if MC >= 1.7
@@ -2013,8 +2195,10 @@ public final class KirCompat
         return button.enabled2;
 //#elif MC < 1.7
         return button.drawButton;
-//#else
+//#elif MC < 1.8
         return button.field_146125_m;
+//#else
+        return button.visible;
 //#endif
     }
 
@@ -2045,8 +2229,10 @@ public final class KirCompat
         return key.keyCode > 0 ? Keyboard.isKeyDown(key.keyCode) : key.keyCode < 0 && org.lwjgl.input.Mouse.isButtonDown(key.keyCode + 100);
 //#elif MC < 1.7
         return key.pressed;
-//#else
+//#elif MC < 1.8
         return key.getIsKeyPressed();
+//#else
+        return key.isKeyDown();
 //#endif
     }
 
@@ -2126,8 +2312,10 @@ public final class KirCompat
     {
 //#if MC < 1.7
         return world.getBlockId(x, y, z);
-//#else
+//#elif MC < 1.8
         return Block.getIdFromBlock(world.getBlock(x, y, z));
+//#else
+        return Block.getIdFromBlock(world.getBlockState(new BlockPos(x, y, z)).getBlock());
 //#endif
     }
 
@@ -2136,8 +2324,10 @@ public final class KirCompat
     {
 //#if MC < 1.7
         return world.getBlockTileEntity(x, y, z);
-//#else
+//#elif MC < 1.8
         return world.getTileEntity(x, y, z);
+//#else
+        return world.getTileEntity(new BlockPos(x, y, z));
 //#endif
     }
 
@@ -2150,8 +2340,10 @@ public final class KirCompat
         return player.field_771_i;
 //#elif MC < 1.7
         return player.username;
-//#else
+//#elif MC < 1.8
         return player.getCommandSenderName();
+//#else
+        return player.getName();
 //#endif
     }
 
@@ -2184,8 +2376,10 @@ public final class KirCompat
         return world.multiplayerWorld;
 //#elif MC < 1.7
         return world.isRemote;
-//#else
+//#elif MC < 1.8
         return world.isClient;
+//#else
+        return world.isRemote;
 //#endif
     }
 
@@ -2194,8 +2388,11 @@ public final class KirCompat
     {
 //#if MC < 1.7
         return world.loadedTileEntityList;
-//#else
+//#elif MC < 1.8
         return world.field_147482_g;
+//#else
+        // From 1.8 the world ticks only the tile entities that tick (ITickable), from a list of their own.
+        return world.tickableTileEntities;
 //#endif
     }
 
@@ -2206,8 +2403,10 @@ public final class KirCompat
         return new ScaledResolution(mc.displayWidth, mc.displayHeight);
 //#elif MC < 1.7
         return new ScaledResolution(mc.gameSettings, mc.displayWidth, mc.displayHeight);
-//#else
+//#elif MC < 1.8
         return new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
+//#else
+        return new ScaledResolution(mc);
 //#endif
     }
 
@@ -2218,8 +2417,24 @@ public final class KirCompat
         return new ScaledResolution(width, height);
 //#elif MC < 1.7
         return new ScaledResolution(mc.gameSettings, width, height);
-//#else
+//#elif MC < 1.8
         return new ScaledResolution(mc, width, height);
+//#else
+        // 1.8's ScaledResolution reads the window size from mc: lend it this size for the moment.
+        int var3 = mc.displayWidth;
+        int var4 = mc.displayHeight;
+        mc.displayWidth = width;
+        mc.displayHeight = height;
+
+        try
+        {
+            return new ScaledResolution(mc);
+        }
+        finally
+        {
+            mc.displayWidth = var3;
+            mc.displayHeight = var4;
+        }
 //#endif
     }
 //#if MC >= 1.7
@@ -2278,12 +2493,34 @@ public final class KirCompat
 //#endif
     }
 
+    /** A text field (from 1.8 a text field has an id first, unused by Kirmod's screens). */
+    public static GuiTextField newTextField(FontRenderer font, int x, int y, int width, int height)
+    {
+//#if MC < 1.8
+        return new GuiTextField(font, x, y, width, height);
+//#else
+        return new GuiTextField(0, font, x, y, width, height);
+//#endif
+    }
+
+    /** An item renderer for screens (a RenderItem of one's own; from 1.8 the game's, which needs its models). */
+    public static RenderItem itemRenderer()
+    {
+//#if MC < 1.8
+        return new RenderItem();
+//#else
+        return Minecraft.getMinecraft().getRenderItem();
+//#endif
+    }
+
     public static void setMaxLength(GuiTextField field, int length)
     {
 //#if MC < 1.7
         field.setMaxStringLength(length);
-//#else
+//#elif MC < 1.8
         field.func_146203_f(length);
+//#else
+        field.setMaxStringLength(length);
 //#endif
     }
 
@@ -2291,8 +2528,10 @@ public final class KirCompat
     {
 //#if MC < 1.7
         field.setEnableBackgroundDrawing(draws);
-//#else
+//#elif MC < 1.8
         field.func_146185_a(draws);
+//#else
+        field.setEnableBackgroundDrawing(draws);
 //#endif
     }
 
@@ -2301,8 +2540,10 @@ public final class KirCompat
     {
 //#if MC < 1.7
         screen.drawBackground(tint);
-//#else
+//#elif MC < 1.8
         screen.func_146278_c(tint);
+//#else
+        screen.drawBackground(tint);
 //#endif
     }
 
@@ -2312,8 +2553,10 @@ public final class KirCompat
     {
 //#if MC < 1.7
         return gui.inventorySlots;
-//#else
+//#elif MC < 1.8
         return gui.field_147002_h;
+//#else
+        return gui.inventorySlots;
 //#endif
     }
 //#endif
@@ -2496,12 +2739,24 @@ public final class KirCompat
     }
 
     /** Draws an entity at x, y, z with the given yaw (RenderManager.renderEntityWithPosYaw; func_147940_a in 1.7's MCP). */
+    /** The entity render manager (RenderManager.instance; the Minecraft's own from 1.8). */
+    public static RenderManager renderManager()
+    {
+//#if MC < 1.8
+        return RenderManager.instance;
+//#else
+        return Minecraft.getMinecraft().getRenderManager();
+//#endif
+    }
+
     public static void renderEntity(Entity entity, double x, double y, double z, float yaw, float partialTicks)
     {
 //#if MC < 1.7
         RenderManager.instance.renderEntityWithPosYaw(entity, x, y, z, yaw, partialTicks);
-//#else
+//#elif MC < 1.8
         RenderManager.instance.func_147940_a(entity, x, y, z, yaw, partialTicks);
+//#else
+        Minecraft.getMinecraft().getRenderManager().renderEntityWithPosYaw(entity, x, y, z, yaw, partialTicks);
 //#endif
     }
 
@@ -2513,7 +2768,11 @@ public final class KirCompat
 //#if MC >= 1.3 && MC < 1.7
         return world.canNotSave;
 //#elif MC >= 1.7
+//#if MC < 1.8
         return world.levelSaving;
+//#else
+        return world.disableLevelSaving;
+//#endif
 //#endif
 //#if MC >= 1.3
     }
@@ -2531,7 +2790,11 @@ public final class KirCompat
 //#if MC >= 1.3 && MC < 1.7
         world.canNotSave = value;
 //#elif MC >= 1.7
+//#if MC < 1.8
         world.levelSaving = value;
+//#else
+        world.disableLevelSaving = value;
+//#endif
 //#endif
 //#if MC >= 1.3
     }
@@ -2562,7 +2825,11 @@ public final class KirCompat
 //#if MC >= 1.3 && MC < 1.7
         return server.getConfigurationManager().getPlayerForUsername(name);
 //#elif MC >= 1.7
+//#if MC < 1.8
         return server.getConfigurationManager().func_152612_a(name);
+//#else
+        return server.getConfigurationManager().getPlayerByUsername(name);
+//#endif
 //#endif
 //#if MC >= 1.3
     }
@@ -2604,8 +2871,10 @@ public final class KirCompat
         return true;
 //#elif MC < 1.7
         return item.canPlaceItemBlockOnSide(world, x, y, z, side, player, stack);
-//#else
+//#elif MC < 1.8
         return item.func_150936_a(world, x, y, z, side, player, stack);
+//#else
+        return item.canPlaceBlockOnSide(world, new BlockPos(x, y, z), EnumFacing.getFront(side), player, stack);
 //#endif
     }
 
@@ -2650,8 +2919,10 @@ public final class KirCompat
         return var10;
 //#elif MC < 1.7
         player.sendQueue.addToSendQueue(new Packet15Place(x, y, z, side, stack, hitX, hitY, hitZ));
-//#else
+//#elif MC < 1.8
         player.sendQueue.addToSendQueue(new C08PacketPlayerBlockPlacement(x, y, z, side, stack, hitX, hitY, hitZ));
+//#else
+        player.sendQueue.addToSendQueue(new C08PacketPlayerBlockPlacement(new BlockPos(x, y, z), side, stack, hitX, hitY, hitZ));
 //#endif
     }
 
@@ -2791,8 +3062,10 @@ public final class KirCompat
         return biome.func_48415_j();
 //#elif MC < 1.7
         return biome.getBiomeGrassColor();
-//#else
+//#elif MC < 1.8
         return biome.getBiomeGrassColor(0, 64, 0);
+//#else
+        return biome.getGrassColorAtPos(new BlockPos(0, 64, 0));
 //#endif
     }
 
@@ -2814,8 +3087,10 @@ public final class KirCompat
         return biome.func_48412_k();
 //#elif MC < 1.7
         return biome.getBiomeFoliageColor();
-//#else
+//#elif MC < 1.8
         return biome.getBiomeFoliageColor(0, 64, 0);
+//#else
+        return biome.getFoliageColorAtPos(new BlockPos(0, 64, 0));
 //#endif
 //#if MC >= 1.0
     }
@@ -2869,8 +3144,10 @@ public final class KirCompat
         return tileEntity.x;
 //#elif MC < 1.7
         return tileEntity.xCoord;
-//#else
+//#elif MC < 1.8
         return tileEntity.field_145851_c;
+//#else
+        return tileEntity.getPos().getX();
 //#endif
     }
 
@@ -2880,8 +3157,10 @@ public final class KirCompat
         return tileEntity.y;
 //#elif MC < 1.7
         return tileEntity.yCoord;
-//#else
+//#elif MC < 1.8
         return tileEntity.field_145848_d;
+//#else
+        return tileEntity.getPos().getY();
 //#endif
     }
 
@@ -2891,8 +3170,10 @@ public final class KirCompat
         return tileEntity.z;
 //#elif MC < 1.7
         return tileEntity.zCoord;
-//#else
+//#elif MC < 1.8
         return tileEntity.field_145849_e;
+//#else
+        return tileEntity.getPos().getZ();
 //#endif
     }
 
@@ -2942,19 +3223,33 @@ public final class KirCompat
 
 //#if MC < 1.7
     /** Makes replacement the block of original's id (or puts original back). */
-//#else
+//#elif MC < 1.8
     private static final Field ITEM_BLOCK = KirUtil.findField(ItemBlock.class, "field_150939_a");
 
     /** Makes replacement the block of original's id and name (or puts original back), and its item's block. */
+//#else
+    private static final Field ITEM_BLOCK = KirUtil.findField(ItemBlock.class, "block");
+    private static final Field BLOCK_TO_ITEM = KirUtil.findField(Item.class, "BLOCK_TO_ITEM");
+
+    /**
+     * Makes replacement the block of original's id and name (or puts original back), and its item's block. From 1.8
+     * every block state has an id of its own: each of replacement's states takes the id of original's state with the
+     * same metadata, and the item map (Item.getItemFromBlock) knows replacement. Its models come from its name and
+     * properties, as original's did, once the block models are made again (KirUtil.replaceBlock's callers install
+     * before the game loads its resources).
+     */
 //#endif
     public static void putBlock(Block original, Block replacement)
     {
 //#if MC < 1.7
         int var2 = original.blockID;
         Block.blocksList[var2] = replacement;
-//#else
+//#elif MC < 1.8
         int var2 = Block.getIdFromBlock(original);
         String var3 = Block.blockRegistry.getNameForObject(original);
+//#else
+        int var2 = Block.getIdFromBlock(original);
+        ResourceLocation var3 = (ResourceLocation)Block.blockRegistry.getNameForObject(original);
 //#endif
 
 //#if MC < 1.7
@@ -2972,7 +3267,18 @@ public final class KirCompat
             return;
         }
 
+//#if MC < 1.8
         Block.blockRegistry.addObject(var2, var3, replacement);
+//#else
+        Block.blockRegistry.register(var2, var3, replacement);
+        Iterator var7 = replacement.getBlockState().getValidStates().iterator();
+
+        while (var7.hasNext())
+        {
+            IBlockState var8 = (IBlockState)var7.next();
+            Block.BLOCK_STATE_IDS.put(var8, var2 << 4 | replacement.getMetaFromState(var8));
+        }
+//#endif
         Item var4 = Item.getItemById(var2);
 
         if (var4 instanceof ItemBlock && ITEM_BLOCK != null)
@@ -2985,6 +3291,17 @@ public final class KirCompat
             {
                 KirUtil.log("Could not point the item of " + var3 + " at Kirmod's block", var6);
             }
+//#if MC >= 1.8
+
+            try
+            {
+                ((Map)BLOCK_TO_ITEM.get((Object)null)).put(replacement, var4);
+            }
+            catch (Exception var9)
+            {
+                KirUtil.log("Could not give Kirmod's block " + var3 + " its item", var9);
+            }
+//#endif
 //#endif
         }
     }
@@ -3012,12 +3329,19 @@ public final class KirCompat
     {
 //#if MC < 1.7
         Item.itemsList[itemID(original)] = replacement;
-//#else
+//#elif MC < 1.8
         String var2 = Item.itemRegistry.getNameForObject(original);
 
         if (var2 != null && original != replacement)
         {
             Item.itemRegistry.addObject(Item.getIdFromItem(original), var2, replacement);
+        }
+//#else
+        ResourceLocation var2 = (ResourceLocation)Item.itemRegistry.getNameForObject(original);
+
+        if (var2 != null && original != replacement)
+        {
+            Item.itemRegistry.register(Item.getIdFromItem(original), var2, replacement);
         }
 //#endif
     }
@@ -3047,26 +3371,32 @@ public final class KirCompat
 
 //#if MC < 1.7
     /** Block.canBlockGrass: whether grass under the block stays grass. */
-//#else
+//#elif MC < 1.8
     private static final Field CAN_BLOCK_GRASS = KirUtil.findField(Block.class, "canBlockGrass");
 
 //#endif
+//#if MC < 1.8
     public static boolean canBlockGrass(Block block)
     {
+//#endif
 //#if MC < 1.7
         return Block.canBlockGrass[block.blockID];
-//#else
+//#elif MC < 1.8
         return KirUtil.getBoolean(CAN_BLOCK_GRASS, block, false);
 //#endif
+//#if MC < 1.8
     }
+//#endif
 
     /** Whether a tile entity is drawn by a renderer of its own (TileEntityRenderer; TileEntityRendererDispatcher from 1.7). */
     public static boolean hasSpecialRenderer(TileEntity tileEntity)
     {
 //#if MC < 1.7
         return TileEntityRenderer.instance.hasSpecialRenderer(tileEntity);
-//#else
+//#elif MC < 1.8
         return TileEntityRendererDispatcher.instance.hasSpecialRenderer(tileEntity);
+//#else
+        return TileEntityRendererDispatcher.instance.getSpecialRenderer(tileEntity) != null;
 //#endif
     }
 
@@ -3075,8 +3405,10 @@ public final class KirCompat
     {
 //#if MC < 1.7
         return TileEntityRenderer.instance.worldObj;
-//#else
+//#elif MC < 1.8
         return TileEntityRendererDispatcher.instance.field_147550_f;
+//#else
+        return TileEntityRendererDispatcher.instance.worldObj;
 //#endif
     }
 
@@ -3085,9 +3417,12 @@ public final class KirCompat
     {
 //#if MC < 1.7
         return tileEntity.getDistanceFrom(TileEntityRenderer.instance.playerX, TileEntityRenderer.instance.playerY, TileEntityRenderer.instance.playerZ);
-//#else
+//#elif MC < 1.8
         TileEntityRendererDispatcher var1 = TileEntityRendererDispatcher.instance;
         return tileEntity.getDistanceFrom(var1.field_147560_j, var1.field_147561_k, var1.field_147558_l);
+//#else
+        TileEntityRendererDispatcher var1 = TileEntityRendererDispatcher.instance;
+        return tileEntity.getDistanceSq(var1.entityX, var1.entityY, var1.entityZ);
 //#endif
     }
 
@@ -3096,11 +3431,14 @@ public final class KirCompat
     {
 //#if MC < 1.7
         TileEntityRenderer.instance.renderTileEntityAt(tileEntity, (double)tileX(tileEntity) - TileEntityRenderer.staticPlayerX, (double)tileY(tileEntity) - TileEntityRenderer.staticPlayerY, (double)tileZ(tileEntity) - TileEntityRenderer.staticPlayerZ, partialTicks);
-//#else
+//#elif MC < 1.8
         TileEntityRendererDispatcher.instance.func_147549_a(tileEntity, (double)tileX(tileEntity) - TileEntityRendererDispatcher.staticPlayerX, (double)tileY(tileEntity) - TileEntityRendererDispatcher.staticPlayerY, (double)tileZ(tileEntity) - TileEntityRendererDispatcher.staticPlayerZ, partialTicks);
+//#else
+        TileEntityRendererDispatcher.instance.renderTileEntityAt(tileEntity, (double)tileX(tileEntity) - TileEntityRendererDispatcher.staticPlayerX, (double)tileY(tileEntity) - TileEntityRendererDispatcher.staticPlayerY, (double)tileZ(tileEntity) - TileEntityRendererDispatcher.staticPlayerZ, partialTicks);
 //#endif
     }
 
+//#if MC < 1.8
     /** WorldRenderer.updateRenderer, which takes the viewer from 1.7 (it sorts the water's faces for them). */
     public static void updateRenderer(WorldRenderer renderer, Entity viewer)
     {
@@ -3112,6 +3450,7 @@ public final class KirCompat
         renderer.updateRenderer((EntityLivingBase)viewer);
 //#endif
     }
+//#endif
 
 //#if MC < 1.7
     private static final Field TAKING_SCREENSHOT = KirUtil.findField(Minecraft.class, "isTakingScreenshot");
@@ -3316,8 +3655,10 @@ public final class KirCompat
 //#endif
 //#if MC < 1.3
         }
-//#else
+//#elif MC < 1.8
         return slot.isSlotInInventory(inventory, index);
+//#else
+        return slot.isHere(inventory, index);
 //#endif
     }
 
@@ -3714,8 +4055,10 @@ public final class KirCompat
         return null;
 //#elif MC < 1.1
         return stack.field_40715_d;
-//#else
+//#elif MC < 1.8
         return stack.stackTagCompound;
+//#else
+        return stack.getTagCompound();
 //#endif
     }
 
@@ -3953,15 +4296,20 @@ public final class KirCompat
     {
 //#if MC < 1.0
         return 0.0F;
-//#else
+//#elif MC < 1.8
         return settings.fovSetting;
+//#else
+        // The slider's 0 to 1 as before 1.8, which keeps the field of view in degrees (70 to 110).
+        return (settings.fovSetting - 70.0F) / 40.0F;
 //#endif
     }
 
     public static void setFovSetting(GameSettings settings, float fov)
     {
-//#if MC >= 1.0
+//#if MC >= 1.0 && MC < 1.8
         settings.fovSetting = fov;
+//#elif MC >= 1.8
+        settings.fovSetting = 70.0F + fov * 40.0F;
 //#endif
     }
 
@@ -3973,14 +4321,22 @@ public final class KirCompat
     public static void enableLightmap(Minecraft mc, float partialTicks)
     {
 //#if MC >= 1.0
+//#if MC < 1.8
         mc.entityRenderer.enableLightmap((double)partialTicks);
+//#else
+        mc.entityRenderer.enableLightmap();
+//#endif
 //#endif
     }
 
     public static void disableLightmap(Minecraft mc, float partialTicks)
     {
 //#if MC >= 1.0
+//#if MC < 1.8
         mc.entityRenderer.disableLightmap((double)partialTicks);
+//#else
+        mc.entityRenderer.disableLightmap();
+//#endif
 //#endif
     }
 
@@ -3991,7 +4347,11 @@ public final class KirCompat
         float var2 = world.getLightBrightness(tileX(tileEntity), tileY(tileEntity), tileZ(tileEntity));
         GL11.glColor3f(var2, var2, var2);
 //#else
+//#if MC < 1.8
         int var2 = world.getLightBrightnessForSkyBlocks(tileX(tileEntity), tileY(tileEntity), tileZ(tileEntity), 0);
+//#else
+        int var2 = world.getCombinedLight(tileEntity.getPos(), 0);
+//#endif
         setLightmapCoords((float)(var2 % 65536), (float)(var2 / 65536));
 //#endif
     }
@@ -4189,8 +4549,10 @@ public final class KirCompat
     {
 //#if MC < 1.7
         return stat.toString();
-//#else
+//#elif MC < 1.8
         return stat.func_150951_e().getUnformattedText();
+//#else
+        return stat.getStatName().getUnformattedText();
 //#endif
     }
 
@@ -4199,8 +4561,10 @@ public final class KirCompat
     {
 //#if MC < 1.3
         return stat.func_27084_a(value);
-//#else
+//#elif MC < 1.8
         return stat.func_75968_a(value);
+//#else
+        return stat.format(value);
 //#endif
     }
 
@@ -4252,15 +4616,21 @@ public final class KirCompat
     {
 //#if MC < 1.7
         return mc.statFileWriter;
-//#else
+//#elif MC < 1.8
         return mc.thePlayer == null ? null : mc.thePlayer.func_146107_m();
+//#else
+        return mc.thePlayer == null ? null : mc.thePlayer.getStatFileWriter();
 //#endif
     }
 
     /** A stat's value in a StatFileWriter. */
     public static int statValue(StatFileWriter writer, StatBase stat)
     {
+//#if MC < 1.8
         return writer.writeStat(stat);
+//#else
+        return writer.readStat(stat);
+//#endif
     }
 
     /** The launcher's user name, which names the stats files before 1.7. */
@@ -4361,7 +4731,11 @@ public final class KirCompat
     public static StatisticsFile serverStats(Minecraft mc)
     {
         EntityPlayerMP var1 = hostPlayer(mc);
+//#if MC < 1.8
         return var1 == null ? null : MinecraftServer.getServer().getConfigurationManager().func_152602_a(var1);
+//#else
+        return var1 == null ? null : MinecraftServer.getServer().getConfigurationManager().getPlayerStatsFile(var1);
+//#endif
     }
 
     /** The host player on the integrated server, or null outside singleplayer. */
@@ -4391,7 +4765,11 @@ public final class KirCompat
      */
     public static boolean setServerStats(Minecraft mc, EntityPlayerMP player, Map values)
     {
+//#if MC < 1.8
         StatisticsFile var3 = MinecraftServer.getServer().getConfigurationManager().func_152602_a(player);
+//#else
+        StatisticsFile var3 = MinecraftServer.getServer().getConfigurationManager().getPlayerStatsFile(player);
+//#endif
 
         if (var3 == null || STATS_MAP == null)
         {
@@ -4429,7 +4807,11 @@ public final class KirCompat
             }
 
             var3.func_150877_d();
+//#if MC < 1.8
             var3.func_150883_b();
+//#else
+            var3.saveStatFile();
+//#endif
 
             // The client's copy first, so achievements coming back don't pop up as newly earned.
             StatFileWriter var11 = clientStats(mc);
@@ -4441,7 +4823,11 @@ public final class KirCompat
                 while (var12.hasNext())
                 {
                     StatBase var13 = (StatBase)var12.next();
+//#if MC < 1.8
                     var11.func_150873_a(mc.thePlayer, var13, ((Integer)var5.get(var13)).intValue());
+//#else
+                    var11.unlockAchievement(mc.thePlayer, var13, ((Integer)var5.get(var13)).intValue());
+//#endif
                 }
             }
 

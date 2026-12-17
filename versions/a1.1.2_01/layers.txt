@@ -2,6 +2,8 @@
 layers/atlas-textures
 # What the versions before the integrated server (1.3) share.
 layers/pre-integrated-server
+# No Multi-Core Chunks before 1.3 (one Vec3D pool for every thread): its stand-ins, shared with 1.8.
+layers/no-chunk-builder
 # What the versions before 1.2 share (old chunk arrays, older GUI and renderer calls).
 layers/pre-1.2
 # What the versions before 1.0 share (no lightmap, plain chests, Beta's player model): Beta 1.7.3 and Alpha.

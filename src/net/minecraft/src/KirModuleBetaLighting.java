@@ -83,7 +83,12 @@ public class KirModuleBetaLighting extends KirModule
 
     public boolean isAvailable()
     {
+//#if MC < 1.8
         return KirRenderGlobal.canSwapWorldRenderers() && fieldLightmapTexture != null;
+//#else
+        // Only the lightmap from 1.8 (see KirRenderGlobal): no chunk renderers to swap.
+        return KirRenderGlobal.isAvailable() && fieldLightmapTexture != null;
+//#endif
     }
 
     /** Whether the chunk renderers should be KirWorldRenderers (see KirRenderGlobal.loadRenderers). */
@@ -129,7 +134,11 @@ public class KirModuleBetaLighting extends KirModule
             if (this.tableProvider != KirCompat.provider(var3))
             {
                 this.tableProvider = KirCompat.provider(var3);
+//#if MC < 1.8
                 generateTable(this.table, KirCompat.provider(var3).isHellWorld ? 0.1F : 0.05F);
+//#else
+                generateTable(this.table, KirCompat.provider(var3).doesWaterVaporize() ? 0.1F : 0.05F);
+//#endif
             }
 
             this.skyDarkness = var3.calculateSkylightSubtracted(1.0F);
@@ -137,7 +146,11 @@ public class KirModuleBetaLighting extends KirModule
 
         boolean var6 = this.smoothActive;
         this.active = var4;
+//#if MC < 1.8
         this.smoothActive = var4 && KirCompat.smoothLighting(mc.gameSettings);
+//#else
+        this.smoothActive = false;
+//#endif
 
         // Switched on or off, or the renderer was only just installed: the chunk renderers are swapped.
         if (!KirRenderGlobal.syncWorldRenderers(mc) && mc.renderGlobal instanceof KirRenderGlobal && var3 == this.lastWorld && (var6 != this.smoothActive || this.smoothActive && var5 != this.skyDarkness))

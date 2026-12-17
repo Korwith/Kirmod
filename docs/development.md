@@ -2,8 +2,8 @@
 
 The full build, layout, porting and per-version notes (formerly the README).
 
-Performance enhancement and improvement mod for Minecraft Beta 1.7.3, 1.0, 1.1, 1.2.5, 1.3.2, 1.4.7, 1.5.2
-(ModLoader), 1.6.4 and 1.7.10.
+Performance enhancement and improvement mod for Minecraft Alpha 1.1.2_01 and 1.2.6, Beta 1.7.3, 1.0, 1.1, 1.2.3, 1.2.5,
+1.3.2, 1.4.7, 1.5.2 (ModLoader), 1.6.4, 1.7.10, 1.8.8 and 1.8.9.
 
 **[Downloads](https://github.com/Korwith/Kirmod/tree/downloads)** · [Kirmod Extras downloads](https://github.com/Korwith/Kirmod-Extras/tree/downloads)
 
@@ -11,7 +11,7 @@ Performance enhancement and improvement mod for Minecraft Beta 1.7.3, 1.0, 1.1, 
 
 - **Beta 1.7.3, 1.0, 1.1, 1.2.5, 1.3.2, 1.4.7, 1.5.2**: install Risugami's ModLoader for that version, and put
   `mod_Kirmod-<version>-mc<minecraft>.zip` in `.minecraft/mods/` (Beta 1.7.3's file is `...-mcb1.7.3.zip`).
-- **1.6.4, 1.7.10**: there is no ModLoader for these versions, so Kirmod brings a small one of its own: install the zip
+- **1.6.4, 1.7.10, 1.8.8, 1.8.9**: there is no ModLoader for these versions, so Kirmod brings a small one of its own: install the zip
   as a **jar mod** (MultiMC/Prism: *Edit instance > Version > Add to Minecraft.jar*; or copy its contents into
   `versions/<minecraft>/<minecraft>.jar` and delete `META-INF`). Kirmod's plugins (`mod_*` zips) then go in
   `.minecraft/mods/` as before.
@@ -50,17 +50,20 @@ python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --co
 | `src/` | The code every version shares: nearly all of Kirmod, `KirCompat` and the `Kir*Base` classes included. Where versions differ, a class holds each version's lines between `//#if MC` lines (see below). A class only some versions have is wrapped in one `//#if` (the Integrated Server Off classes: `MC >= 1.3 && MC < 1.7`; the Icon-based block texture modules and `KirIconOverride`: `MC >= 1.5`). |
 | `layers/atlas-textures/` | Code more than one version shares: the block texture modules of the versions before 1.5 (terrain.png tiles drawn by `TextureFX` animations, added through `KirAnimations`), and those versions' texture pack screen and `KirTexturePacks` (Alpha 1.1.2_01, which has no texture packs, on Kirmod's own pack list). Listed in the `layers.txt` of Beta 1.7.3 to 1.4.7. |
 | `layers/texture-packs/` | The Texture Packs screen of 1.5.2 and later (`GuiKirmodTexturePacks`, `KirPackFiles`, `KirTexturePacks`) and `KirLegacyPack`, which serves the bundled 1.4 packs in those versions' layout (see Texture packs from 1.5). Listed in the `layers.txt` of 1.5.2, 1.6.4 and 1.7.10. |
-| `versions/<minecraft>/src/` | What only that version has: stand-ins that replace a shared class whole (1.7.10's `KirLocalGame`) and classes no other version could share (Alpha 1.1.2_01's texture pack classes, `KirPack*`: see porting-alpha.md). A version's own way of making a call goes in the shared class under `//#if MC`, never in a copy here. |
+| `versions/<minecraft>/src/` | What only that version has: stand-ins that replace a shared class whole and classes no other version could share (Alpha 1.1.2_01's texture pack classes, `KirPack*`: see porting-alpha.md). A version's own way of making a call goes in the shared class under `//#if MC`, never in a copy here. |
 | `layers/pre-integrated-server/` | What the versions before 1.3 (Beta 1.7.3, 1.0, 1.1, 1.2.5) share: no integrated server, so singleplayer runs on the client. Kirmod's frame hook is an `EntityRendererProxy` subclass and its world tick hook a `KirTileEntityList` (there is no profiler instance to hook), `KirInteraction`'s player controllers subclass each of `PlayerControllerSP`/`Creative`/`MP`, backups save on the client thread and hold the File IO thread during the copy, `KirTextField` stands in for `GuiTextField` (`renames.txt`), and the modules for what these versions lack say so (Integrated Server, OptiFine Render Fix, Rubies, End Overworld Sky, Multi-Core Chunks). |
 | `layers/pre-1.2/` | What Alpha, Beta 1.7.3, 1.0 and 1.1 share on top of that: `KirBaseMod` (ModLoader's capitalized hooks). (Text trimming and wrapping, `KirFont`, is in `src/` behind `//#if MC < 1.2.4`: 1.2.3 needs it too.) |
 | `layers/pre-1.0/` | What Alpha and Beta 1.7.3 share: Beta Lighting as unavailable, plain chests (`KirModuleChests`), Beta's block renderer and player model (`KirRenderBlocks`, `KirSkinModel`). |
 | `layers/alpha/` | Alpha only: Kirmod's own ModLoader hooks on top of Risugami's Alpha ModLoader (`KirModLoader`, `KirBaseMod`, and a `KirFrameHook` that replaces the entity renderer), and capes (`KirAlphaCape`: Alpha draws none, so Kirmod's player renderer draws the chosen one as Beta does). See [porting-alpha.md](porting-alpha.md). |
-| `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in `versions/1.6.4/layers.txt` and `versions/1.7.10/layers.txt`, with its `BaseMod` and `ModLoaderCompat`. |
+| `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in the `layers.txt` of 1.6.4, 1.7.10, 1.8.8 and 1.8.9, with its `BaseMod` and `ModLoaderCompat`. |
+| `layers/netty-server/` | 1.7.10, 1.8.8 and 1.8.9: the stand-ins of `KirLocalGame` and `KirLocalServer` saying Integrated Server Off is not ported from 1.7 (the integrated server's connection is Netty's from then). |
+| `layers/no-chunk-builder/` | The stand-ins of `KirChunkBuilder` and `KirTessellator` for the versions without Multi-Core Chunks: before 1.3 (one `Vec3D` pool for every thread) and from 1.8 (the game builds chunks on worker threads itself). |
+| `layers/1.8/` | 1.8.8 and 1.8.9: `KirTess` and `KirGL`, which keep 1.7's `Tessellator` and `GL11` calls for Kirmod's code on 1.8's `WorldRenderer` and `GlStateManager` (`renames.txt`: "Tessellator KirTess", "GL11 KirGL"), and 1.8's `KirRenderGlobal` with `KirTileRendererDispatcher`, `KirRenderChunks` and `KirLitRegionCache` (see the 1.8 section below). |
 | `versions/<minecraft>/omnimcp.json` | MCP pack, ModLoader (`ModLoader-<minecraft>.zip` next to it for 1.4.7 and 1.5.2), patches. |
 | `versions/<minecraft>/optifine.json` | The OptiFine build made for that version, linked from DOWNLOADS.md (never bundled): its file in [OptiArchive](https://github.com/Korwith/OptiArchive), the archive commit it is read from, and its sha256 (`ci/optifine.py --update` picks them). |
 | `versions/<minecraft>/mappings.tsv.gz` | The version's MCP names and their obfuscated names, from `ci/extract_mappings.py`. |
 | `versions/<minecraft>/invtweaks-tree.txt` | Items added in that version, added to Inventory Tweaks' default tree. |
-| `versions/<minecraft>/renames.txt` | Before 1.3: vanilla classes the shared sources name otherwise (`Vec3 Vec3D`; `GuiTextField KirTextField`), renamed in every laid-out source. Alpha adds `members b1.7.3` (every member Kirmod names as Beta 1.7.3's MCP does is renamed to Alpha's name for the same searge number, in code only), `keep <name>` (a name left out of that) and, for Alpha 1.1.2_01, `package -` (its classes are all in the default package: the laid-out sources go there too). |
+| `versions/<minecraft>/renames.txt` | Before 1.3: vanilla classes the shared sources name otherwise (`Vec3 Vec3D`; `GuiTextField KirTextField`), renamed in every laid-out source. 1.8 renames `EntityClientPlayerMP` (merged into `EntityPlayerSP`), puts Kirmod's stand-ins in for `Tessellator` and `GL11` (the stand-in's own source is left alone, and an import of the old class elsewhere dropped), and renames one member, `member fontRenderer fontRendererObj` (Minecraft's font renderer, everywhere the sources use it). Alpha adds `members b1.7.3` (every member Kirmod names as Beta 1.7.3's MCP does is renamed to Alpha's name for the same searge number, in code only), `keep <name>` (a name left out of that) and, for Alpha 1.1.2_01, `package -` (its classes are all in the default package: the laid-out sources go there too). |
 | `versions/<minecraft>/names.txt` | Alpha 1.1.2_01: `<searge name> <name>` lines MCPCommit renames the decompiled game with (omnimcp.json's `names`), so it compiles under Alpha 1.2.6's names. Generated with its `mappings.tsv.gz` by `ci/extract_mappings.py` from the two decompiled workspaces (see porting-alpha.md); its `mappings.tsv.gz` has `A` lines (aliases) the member renames use. |
 | `versions/<minecraft>/libraries/` | Alpha: compile-only copies of Risugami's `BaseMod`/`ModLoader` under their real names, never shipped (MCP 2.5 can't decompile ModLoader without renaming it for good). |
 | `versions/<minecraft>/textures.txt` | 1.5.2 and later: images exported as block icons (`textures/blocks/kirmod_*.png`; under `assets/minecraft/` from 1.6, with a `root` line). |
@@ -188,9 +191,34 @@ nestable, with conditions on `MC`, the version being built:
   integrated server. Vanilla's resource pack screen stays (1.7 stacks packs); Kirmod's Texture Packs screen opens
   from Kirmod's settings and `/texturepack`, and puts one pack in use.
 
-All of them make `Tessellator`'s constructor protected so `KirTessellator` compiles (`patches/client/`);
-`Tessellator` is excluded, so the release never ships it. Up to 1.5.2 Kirmod's own build ships no base class at all
-(it would break Forge); 1.6.4 and 1.7.10 ship only `Main`, with the one line that starts Kirmod's ModLoader. `resources/`
+- **1.8.8, 1.8.9**: MCP 9.18 and Kirmod's own ModLoader, as 1.7.10. MCP never released a pack for 1.8.9: MCPCommit
+  makes one from 9.18 (`backend/studio/derived/1.8.9-mcp918.txt`), since 1.8.9's classes are 1.8.8's but for the
+  Realms notifications option (GameSettings, GuiScreen, GuiMainMenu and the Realms proxy changed members), so both
+  versions build from the same sources. 1.8 rebuilt rendering: positions are `BlockPos` and sides `EnumFacing` (the
+  shared code keeps x, y, z and side numbers, converted in `KirCompat` and the overrides), blocks are drawn from
+  models built on worker threads, and every draw goes through `WorldRenderer` and `GlStateManager`. `KirTess` and
+  `KirGL` (`layers/1.8`) keep Kirmod's 1.7 calls, the second so GlStateManager's cache of the bound texture, colour and
+  capabilities never goes stale. `KirRenderGlobal` is 1.8's own: Block Outline's highlight redraws the block's model,
+  Beta Lighting writes its lightmap in `setupTerrain` (Beta's smooth lighting corners are not done: 1.8 bakes its own),
+  and for Dynamic Lights the chunks are `KirRenderChunks`, a copy of `RenderChunk.rebuildChunk` reading a
+  `KirLitRegionCache`. Tile Entity Render Distance and Dynamic Lights on tile entities are in
+  `KirTileRendererDispatcher`, which takes `TileEntityRendererDispatcher.instance`'s place (its constructor made
+  protected only to compile, `patches/client/tile-entity-dispatcher-constructor.patch`, the class excluded). Swapped
+  blocks (Efficient Furnaces) keep their own block states, which take the original's state ids, and the block models
+  are found again after the swap (`KirTextures`). Players are drawn by RenderManager's skin renderers, so KirSkins'
+  renderer takes both their places; 1.8 draws 64x64 skins itself, and a 64x32 skin Kirmod puts on is turned into the
+  square layout as 1.8 does for downloads. The world hook's profiler sections are `blockEntities` and
+  `pendingBlockEntities`, around `tickableTileEntities`. Not needed on 1.8 (`mod_Kirmod.markUnsupported`): Multi-Core
+  Chunks, OptiFine Render Fix (the integrated server follows the render distance itself), 3D Dropped Items, Sign Ticking
+  (signs don't tick). Not ported yet: Integrated Server Off (as 1.7.10), Legacy chest models, Legacy Storage Blocks and
+  Sticky Piston Sides (they need block models of their own). OptiFine for 1.8 only came as Ultra builds: their
+  `optifine.json` pins the newest Ultra build (`ci/optifine.py` `ULTRA_ONLY`), which is fine there because Kirmod's
+  Multi-Core Chunks, which Ultra's multi-core chunk loading clashes with, is unavailable on 1.8.
+
+Up to 1.7.10 the builds make `Tessellator`'s constructor protected so `KirTessellator` compiles (`patches/client/`);
+`Tessellator` is excluded, so the release never ships it (1.8's needs no change; its `TileEntityRendererDispatcher` is
+made protected and excluded instead). Up to 1.5.2 Kirmod's own build ships no base class at all (it would break Forge);
+1.6.4 to 1.8.9 ship only `Main`, with the line that starts Kirmod's ModLoader. `resources/`
 goes into the zip as it is; no OptiFine class is in it (see OptiFine). The version comes from `mod_Kirmod.KIRMOD_VERSION`.
 
 ### Texture packs from 1.5

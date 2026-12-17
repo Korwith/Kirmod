@@ -524,7 +524,11 @@ public class KirBackups
         {
             try
             {
+//#if MC < 1.8
                 ThreadedFileIOBase.threadedIOInstance.waitForFinish();
+//#else
+                ThreadedFileIOBase.getThreadedIOInstance().waitForFinish();
+//#endif
 
                 if (!var3.isDirectory())
                 {

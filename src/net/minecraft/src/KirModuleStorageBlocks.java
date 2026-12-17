@@ -59,6 +59,7 @@ public class KirModuleStorageBlocks extends KirModule
         KirUtil.reloadRenderers();
     }
 
+//#if MC < 1.8
     public void install()
     {
         try
@@ -168,5 +169,6 @@ public class KirModuleStorageBlocks extends KirModule
             return super.getIcon(par1, par2);
         }
     }
+//#endif
 }
 //#endif

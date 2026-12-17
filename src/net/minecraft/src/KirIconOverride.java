@@ -364,6 +364,7 @@ import org.lwjgl.opengl.GL11;
  * that from 1.6, so the icons stay vanilla's own and the image is drawn into the atlas where the icon was stitched
  * (1.7 also draws the atlas' mipmap levels): after every stitch (startup and every resource reload, from
  * mod_Kirmod.registerAnimation), and again whenever a module is switched (update), so a change shows straight away.
+ * From 1.8 blocks and items share one atlas, whose icons are named "minecraft:blocks/NAME" and "minecraft:items/NAME".
  * Switched off, the pack's own image is read again and put back. A pack's animation of the icon is held while
  * Kirmod's image is in its place.
  */
@@ -393,10 +394,13 @@ public class KirIconOverride
 
     private static final Field UPLOADED_SPRITES = KirUtil.findField(TextureMap.class, "mapUploadedSprites");
     private static final Field ANIMATED_SPRITES = KirUtil.findField(TextureMap.class, "listAnimatedSprites");
-//#if MC >= 1.7
+//#if MC >= 1.7 && MC < 1.8
 
     /** TextureMap.mipmapLevels (field_147636_j in 1.7's MCP). */
     private static final Field MIPMAP_LEVELS = KirUtil.findField(TextureMap.class, "field_147636_j");
+//#elif MC >= 1.8
+
+    private static final Field MIPMAP_LEVELS = KirUtil.findField(TextureMap.class, "mipmapLevels");
 //#endif
 
     private static final List all = new ArrayList();
@@ -462,7 +466,11 @@ public class KirIconOverride
         {
             KirIconOverride var4 = (KirIconOverride)var3.next();
             var4.map = var4.item ? var2 : var1;
+//#if MC < 1.8
             var4.sprite = sprite(var4.map, var4.name);
+//#else
+            var4.sprite = sprite(var4.map, "minecraft:" + (var4.item ? "items/" : "blocks/") + var4.name);
+//#endif
             var4.animated = var4.sprite != null && animatedSprites(var4.map).contains(var4.sprite);
             var4.drawn = null;
             var4.failed = false;
@@ -473,7 +481,11 @@ public class KirIconOverride
 
     private static TextureMap atlas(Minecraft mc, boolean items)
     {
+//#if MC < 1.8
         Object var2 = mc.getTextureManager().getTexture(items ? TextureMap.locationItemsTexture : TextureMap.locationBlocksTexture);
+//#else
+        Object var2 = mc.getTextureManager().getTexture(TextureMap.locationBlocksTexture);
+//#endif
         return var2 instanceof TextureMap ? (TextureMap)var2 : null;
     }
 
@@ -604,7 +616,11 @@ public class KirIconOverride
             int[][] var9 = new int[var8 + 1][];
             var9[0] = var5;
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.map.getGlTextureId());
+//#if MC < 1.8
             TextureUtil.func_147955_a(TextureUtil.func_147949_a(var8, var3, var9), var3, var4, this.sprite.getOriginX(), this.sprite.getOriginY(), false, false);
+//#else
+            TextureUtil.uploadTextureMipmap(TextureUtil.generateMipmapData(var8, var3, var9), var3, var4, this.sprite.getOriginX(), this.sprite.getOriginY(), false, false);
+//#endif
         }
         catch (RuntimeException var7)
         {
@@ -636,8 +652,10 @@ public class KirIconOverride
         {
 //#if MC < 1.7
             return this.sprite.getFrameTextureData(0);
-//#else
+//#elif MC < 1.8
             return this.sprite.func_147965_a(0)[0];
+//#else
+            return this.sprite.getFrameTextureData(0)[0];
 //#endif
         }
 

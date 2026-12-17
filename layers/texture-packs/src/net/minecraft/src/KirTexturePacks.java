@@ -540,9 +540,13 @@ public class KirTexturePacks
         if (mc.texturePackList.setTexturePack((ITexturePack)pack))
 //#elif MC < 1.7
         ResourcePackRepository var2 = mc.getResourcePackRepository();
-//#else
+//#elif MC < 1.8
         // One pack, in place of the packs vanilla's screen stacked.
         mc.getResourcePackRepository().func_148527_a(pack instanceof ResourcePackRepository.Entry ? Collections.singletonList(pack) : Collections.emptyList());
+        mc.gameSettings.resourcePacks.clear();
+//#else
+        // One pack, in place of the packs vanilla's screen stacked.
+        mc.getResourcePackRepository().setRepositories(pack instanceof ResourcePackRepository.Entry ? Collections.singletonList((ResourcePackRepository.Entry)pack) : Collections.<ResourcePackRepository.Entry>emptyList());
         mc.gameSettings.resourcePacks.clear();
 //#endif
 
@@ -853,8 +857,10 @@ public class KirTexturePacks
 //#endif
 //#if MC == 1.6.4
                 mc.getResourcePackRepository().setRepositoryEntries(new ResourcePackRepositoryEntry[0]);
-//#elif MC >= 1.7
+//#elif MC >= 1.7 && MC < 1.8
                 mc.getResourcePackRepository().func_148527_a(Collections.emptyList());
+//#elif MC >= 1.8
+                mc.getResourcePackRepository().setRepositories(Collections.<ResourcePackRepository.Entry>emptyList());
 //#endif
 //#if MC >= 1.6
             }

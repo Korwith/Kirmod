@@ -359,17 +359,23 @@ def rename_types(version, src):
     """
     Renames vanilla classes in every source as versions/<version>/renames.txt says, one "<name> <new name>" a line:
     shared code names a class as most versions call it (Vec3), and a version that calls it otherwise (Vec3D before
-    1.3) lists it here. Whole words only, so Vec3Pool or vec3() are left alone.
+    1.3) lists it here. Whole words only, so Vec3Pool or vec3() are left alone. The new name may be one of Kirmod's own
+    classes standing in for the old one (1.8: "Tessellator KirTess", "GL11 KirGL", which keep 1.7's API on top of
+    1.8's): that class's own source is left out of the rename (it calls the real one), and an import of the old class
+    elsewhere, now naming Kirmod's (import org.lwjgl.opengl.KirGL), is dropped.
 
     A line "members <version>" renames vanilla fields and methods too (see member_renames): Kirmod's sources are written
     with that version's MCP names, and this version's MCP names many of the same members otherwise or not at all. These
     renames apply to code only, not to comments or text, except a string literal that is just the name (what
     KirUtil.findField and the like are given). A line "keep <name>" leaves a name out of them: one Kirmod also calls on
     a class that isn't Minecraft's (Class.getResourceAsStream, the sound library's getPitch). "package -": see
-    default_package.
+    default_package. A line "member <name> <new name>" renames one member the same way, for a version whose MCP renamed
+    a member Kirmod's sources use everywhere (1.8: Minecraft.fontRenderer is fontRendererObj); only for a name that
+    means that member wherever the sources use it.
     """
     pairs = []
     members = {}
+    single = {}
     keep = set()
     for line in read_list(os.path.join(VERSIONS, version, 'renames.txt')):
         pair = line.split()
@@ -381,11 +387,15 @@ def rename_types(version, src):
             continue
         if len(pair) == 2 and pair[0] == 'package':
             continue  # see default_package
+        if len(pair) == 3 and pair[0] == 'member':
+            single[pair[1]] = pair[2]
+            continue
         if len(pair) != 2:
             fail('versions/%s/renames.txt: "%s" is not "<name> <new name>"' % (version, ' '.join(pair)))
         pairs.append(pair)
     for name in keep:
         members.pop(name, None)
+    members.update(single)
     if not pairs and not members:
         return 0
     table = dict(pairs)
@@ -407,6 +417,9 @@ def rename_types(version, src):
         out.append(code_rename(text[at:]))
         return ''.join(out)
 
+    own = {b for _, b in pairs if os.path.isfile(os.path.join(src, JAVA_DIR, b + '.java'))}
+    stale_import = re.compile(r'^import\s+(?!net\.minecraft\.src\.)[\w.]+\.(%s)\s*;[ \t]*\n' % '|'.join(map(re.escape, own)),
+                              re.M) if own else None
     changed = 0
     for base, _, files in os.walk(src):
         for name in files:
@@ -415,7 +428,12 @@ def rename_types(version, src):
             path = os.path.join(base, name)
             with open(path, encoding='utf-8') as fh:
                 text = fh.read()
-            new = pattern.sub(lambda m: table[m.group(1)], text) if pattern else text
+            new = text
+            if pattern:
+                skip = name[:-5] if name[:-5] in own else None
+                new = pattern.sub(lambda m: m.group(1) if table[m.group(1)] == skip else table[m.group(1)], new)
+            if stale_import:
+                new = stale_import.sub('', new)
             if members:
                 new = member_rename(new)
             if new != text:

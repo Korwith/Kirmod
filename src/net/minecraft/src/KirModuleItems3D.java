@@ -20,7 +20,8 @@ import org.lwjgl.opengl.GL12;
  * from the version's own look). Before 1.4 it draws the 3D sprites itself, copying 1.5's RenderItem.renderDroppedItem
  * and ItemRenderer.renderItemIn2D; from 1.4 vanilla draws them, and the Renderer only sets GameSettings.fancyGraphics
  * for as long as vanilla's RenderItem draws the item. OptiFine's own Dropped Items setting (from 1.4), when not
- * Default, decides instead of this one.
+ * Default, decides instead of this one. From 1.8 items are models drawn in 3D whatever the graphics, so the setting is
+ * unavailable there (mod_Kirmod.markUnsupported) and nothing is replaced.
  */
 public class KirModuleItems3D extends KirModule
 {
@@ -77,12 +78,15 @@ public class KirModuleItems3D extends KirModule
 
     public void update(Minecraft mc)
     {
+//#if MC < 1.8
         if (!this.installTried && !this.isVanillaLook())
         {
             this.installTried = true;
             install(mc);
         }
+//#endif
     }
+//#if MC < 1.8
 
     /**
      * Puts Kirmod's Renderer in RenderManager for EntityItem, if vanilla's RenderItem is there (Render Crash Guard's
@@ -92,7 +96,7 @@ public class KirModuleItems3D extends KirModule
     {
         try
         {
-            Map var1 = (Map)fieldRenderMap.get(RenderManager.instance);
+            Map var1 = (Map)fieldRenderMap.get(KirCompat.renderManager());
             Object var2 = var1.get(EntityItem.class);
             boolean var3 = var2 instanceof KirModuleRenderCrashGuard.SafeRender;
             Object var4 = var3 ? ((KirModuleRenderCrashGuard.SafeRender)var2).inner : var2;
@@ -109,7 +113,7 @@ public class KirModuleItems3D extends KirModule
             }
 
             Renderer var5 = new Renderer();
-            var5.setRenderManager(RenderManager.instance);
+            var5.setRenderManager(KirCompat.renderManager());
             var1.put(EntityItem.class, var3 ? (Object)new KirModuleRenderCrashGuard.SafeRender(var5) : (Object)var5);
         }
         catch (Exception var6)
@@ -375,4 +379,5 @@ public class KirModuleItems3D extends KirModule
         }
 //#endif
     }
+//#endif
 }

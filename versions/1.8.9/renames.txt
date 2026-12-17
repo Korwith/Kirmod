@@ -1,0 +1,9 @@
+# Vanilla classes Kirmod's shared sources name otherwise (see ci/layout.py).
+# 1.8 merged EntityClientPlayerMP into EntityPlayerSP.
+EntityClientPlayerMP EntityPlayerSP
+# Kirmod's classes that keep 1.7's API on 1.8 (layers/1.8): the Tessellator's vertex calls on 1.8's WorldRenderer, and
+# GL11's state calls through GlStateManager, whose cache would otherwise go stale (wrong textures, colours, blending).
+Tessellator KirTess
+GL11 KirGL
+# Minecraft.fontRenderer is fontRendererObj in 1.8's MCP (field_71466_p).
+member fontRenderer fontRendererObj

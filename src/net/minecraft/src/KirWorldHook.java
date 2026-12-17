@@ -13,7 +13,8 @@ import net.minecraft.client.Minecraft;
  *
  * Each world's profiler is wrapped in a KirWorldHook. World.updateEntities starts the "tileEntities"
  * profiler section right before it ticks loadedTileEntityList and starts "pendingTileEntities" right
- * after, both on the world's own thread. Tile entities that should not tick are moved out of the list
+ * after, both on the world's own thread ("blockEntities" and "pendingBlockEntities" around tickableTileEntities
+ * from 1.8). Tile entities that should not tick are moved out of the list
  * in between and put back afterwards. On the integrated server's worlds the same point is used to give
  * the host player Kirmod's server-side interaction handler (see KirInteraction), on the server thread.
  * The "regular" section, which starts right before the world ticks its entities, is where the integrated
@@ -26,6 +27,15 @@ public class KirWorldHook extends KirProfilerBase
 {
     private static final Field fieldWorldProfiler = KirUtil.findField(World.class, "theProfiler");
     private static final Field fieldEntityRemoval = KirCompat.tileEntitiesToRemoveField();
+
+    /** The profiler sections around the world's tile entity ticks (TILES is also where the world's tick is hooked). */
+//#if MC < 1.8
+    private static final String TILES = "tileEntities";
+    private static final String PENDING_TILES = "pendingTileEntities";
+//#else
+    private static final String TILES = "blockEntities";
+    private static final String PENDING_TILES = "pendingBlockEntities";
+//#endif
 
     private final World world;
     private final Profiler parent;
@@ -120,7 +130,7 @@ public class KirWorldHook extends KirProfilerBase
                 mod_Kirmod.tickServerWorld(this.world);
             }
         }
-        else if ("tileEntities".equals(par1Str))
+        else if (TILES.equals(par1Str))
         {
             if (KirCompat.isRemote(this.world) && mod_Kirmod.END_SKY.enabled)
             {
@@ -144,7 +154,7 @@ public class KirWorldHook extends KirProfilerBase
                 mod_Kirmod.OPTIFINE_RENDER_FIX.tickServerWorld(this.world);
             }
         }
-        else if ("pendingTileEntities".equals(par1Str))
+        else if (PENDING_TILES.equals(par1Str))
         {
             this.restoreSuppressed();
         }

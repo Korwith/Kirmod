@@ -1,8 +1,8 @@
 package net.minecraft.src;
 
 /**
- * Multi-Core Chunks' tessellator (copy for the versions before 1.3): never put in, since Multi-Core Chunks is
- * unavailable before 1.3 (see KirChunkBuilder). Only what the rest of Kirmod asks of it.
+ * Multi-Core Chunks' tessellator for the versions without it (before 1.3, and from 1.8): never put in, since
+ * Multi-Core Chunks is unavailable there (see KirChunkBuilder). Only what the rest of Kirmod asks of it.
  */
 final class KirTessellator
 {

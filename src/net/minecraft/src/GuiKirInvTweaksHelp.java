@@ -7,7 +7,7 @@ import org.lwjgl.input.Keyboard;
  * Inventory Tweaks' shortcuts help (its "?" screen), opened from the Inventory Tweaks panel in Kirmod's
  * settings: every click shortcut with its keys as InvTweaks.cfg sets them.
  */
-public class GuiKirInvTweaksHelp extends GuiScreen
+public class GuiKirInvTweaksHelp extends KirScreenBase
 {
     private final GuiScreen parent;
 

@@ -21,6 +21,10 @@ import net.minecraft.client.Minecraft;
  * replace them too), registered by the chest blocks when the texture map is stitched. The festive tiles are icons too
  * (kirmod_festive_*), so Festive Chests switches between them without stitching again. Trapped chests (new in 1.5)
  * use the chest's tiles: Legacy Minecraft had none.
+ *
+ * From 1.8 blocks are drawn from models, and Legacy chests (which need their own models, joining double chests) are
+ * not ported yet: Chest Models is unavailable there (mod_Kirmod.markUnsupported), and only the renderers, which Festive
+ * Chests needs, are put in (installRenderers, from KirModuleFestiveChests.install).
  */
 public class KirModuleChests extends KirModule
 {
@@ -61,7 +65,7 @@ public class KirModuleChests extends KirModule
 //#if MC < 1.7
     private static final Icon[] plainIcons = new Icon[TILES.length];
     private static final Icon[] festiveIcons = new Icon[TILES.length];
-//#else
+//#elif MC < 1.8
     private static final IIcon[] plainIcons = new IIcon[TILES.length];
     private static final IIcon[] festiveIcons = new IIcon[TILES.length];
 //#endif
@@ -73,6 +77,11 @@ public class KirModuleChests extends KirModule
 //#endif
 
     private boolean available = false;
+//#if MC >= 1.8
+
+    /** Whether Kirmod's chest renderers are in (for Festive Chests). */
+    private static boolean renderersInstalled = false;
+//#endif
 
     public KirModuleChests()
     {
@@ -106,7 +115,11 @@ public class KirModuleChests extends KirModule
     /** True when chests render as plain textured cubes. */
     public boolean useLegacyChests()
     {
+//#if MC < 1.8
         return this.getValue() == 1 && this.available && this.enabled && plainIcons[TOP] != null;
+//#else
+        return false;
+//#endif
     }
 
     protected void onValueChanged()
@@ -114,8 +127,39 @@ public class KirModuleChests extends KirModule
         KirUtil.reloadRenderers();
     }
 
+//#if MC >= 1.8
+    /** Puts Kirmod's chest and ender chest renderers in (Festive Chests' textures); returns whether they are in. */
+    static boolean installRenderers()
+    {
+        if (!renderersInstalled && fieldSpecialRenderers != null)
+        {
+            try
+            {
+                Map var0 = (Map)fieldSpecialRenderers.get(TileEntityRendererDispatcher.instance);
+                TileEntitySpecialRenderer var1 = new KirChestRenderer();
+                TileEntitySpecialRenderer var2 = new KirEnderChestRenderer();
+                var1.setRendererDispatcher(TileEntityRendererDispatcher.instance);
+                var2.setRendererDispatcher(TileEntityRendererDispatcher.instance);
+                var0.put(TileEntityChest.class, var1);
+                var0.put(TileEntityEnderChest.class, var2);
+                renderersInstalled = true;
+            }
+            catch (Exception var3)
+            {
+                KirUtil.log("Could not install the chest renderers", var3);
+            }
+        }
+
+        return renderersInstalled;
+    }
+
+//#endif
     public void install()
     {
+//#if MC >= 1.8
+        this.available = installRenderers();
+    }
+//#else
         if (fieldSpecialRenderers == null)
         {
             KirUtil.log("Legacy chests are unavailable (tile entity renderers not found)", (Throwable)null);
@@ -153,7 +197,9 @@ public class KirModuleChests extends KirModule
             KirUtil.log("Could not install legacy chests", var7);
         }
     }
+//#endif
 
+//#if MC < 1.8
     /** Registers the Legacy tiles (called by each chest block; the texture map keeps one icon per name). */
 //#if MC < 1.7
     private static void registerTiles(IconRegister register)
@@ -371,9 +417,11 @@ public class KirModuleChests extends KirModule
             return tile(par1 < 2 ? ENDER_TOP : (par1 == var3 ? ENDER_FRONT : ENDER_SIDE));
         }
     }
+//#endif
 
     public static class KirChestRenderer extends TileEntityChestRenderer
     {
+//#if MC < 1.8
         public void renderTileEntityAt(TileEntity par1TileEntity, double par2, double par4, double par6, float par8)
         {
             if (!mod_Kirmod.CHEST_MODELS.useLegacyChests())
@@ -381,6 +429,7 @@ public class KirModuleChests extends KirModule
                 super.renderTileEntityAt(par1TileEntity, par2, par4, par6, par8);
             }
         }
+//#endif
 
 //#if MC < 1.6
         protected void bindTextureByName(String par1Str)
@@ -403,6 +452,7 @@ public class KirModuleChests extends KirModule
 
     public static class KirEnderChestRenderer extends TileEntityEnderChestRenderer
     {
+//#if MC < 1.8
         public void renderTileEntityAt(TileEntity par1TileEntity, double par2, double par4, double par6, float par8)
         {
             if (!mod_Kirmod.CHEST_MODELS.useLegacyChests())
@@ -410,6 +460,7 @@ public class KirModuleChests extends KirModule
                 super.renderTileEntityAt(par1TileEntity, par2, par4, par6, par8);
             }
         }
+//#endif
 
 //#if MC < 1.6
         protected void bindTextureByName(String par1Str)
@@ -475,6 +526,7 @@ public class KirModuleChests extends KirModule
 //#endif
     }
 
+//#if MC < 1.8
     /** Legacy tile for one face of a chest in the world, joining double chests (of the same block only). */
     private static int getChestTile(IBlockAccess world, int x, int y, int z, int side)
     {
@@ -544,5 +596,6 @@ public class KirModuleChests extends KirModule
         boolean var12 = var8 * var10 + var9 * var11 < 0;
         return side == var7 ? (var12 ? DOUBLE_FRONT_RIGHT : DOUBLE_FRONT_LEFT) : (var12 ? DOUBLE_BACK_RIGHT : DOUBLE_BACK_LEFT);
     }
+//#endif
 }
 //#endif

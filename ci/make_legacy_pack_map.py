@@ -1,9 +1,9 @@
-"""Writes versions/<minecraft>/resources/kirmod/texturepacks/legacy.txt for 1.5.2, 1.6.4 and 1.7.10.
+"""Writes versions/<minecraft>/resources/kirmod/texturepacks/legacy.txt for 1.5.2, 1.6.4, 1.7.10, 1.8.8 and 1.8.9.
 
     python3 ci/make_legacy_pack_map.py <folder of extracted client jars>
 
-The folder holds each version's client jar unzipped into <folder>/<minecraft>/ (1.4.7, 1.5.2, 1.6.4, 1.7.10; only the
-.png files are needed). Needs Pillow; CI doesn't run this, the tables it writes are committed.
+The folder holds each version's client jar unzipped into <folder>/<minecraft>/ (1.4.7, 1.5.2, 1.6.4, 1.7.10, 1.8.8,
+1.8.9; only the .png files are needed). Needs Pillow; CI doesn't run this, the tables it writes are committed.
 
 Kirmod's bundled texture packs are made for 1.3/1.4: every block is a tile of terrain.png and every item a tile of
 gui/items.png. From 1.5 the game reads one image per block and item (textures/blocks/stone.png), and from 1.6 every
@@ -86,7 +86,8 @@ def main():
             oldfiles.setdefault(key(Image.open(p)), '/' + rel)
 
     previous = {}
-    for version, prefix, request in (('1.5.2', '', '/'), ('1.6.4', 'assets/minecraft/', ''), ('1.7.10', 'assets/minecraft/', '')):
+    for version, prefix, request in (('1.5.2', '', '/'), ('1.6.4', 'assets/minecraft/', ''), ('1.7.10', 'assets/minecraft/', ''),
+                                     ('1.8.8', 'assets/minecraft/', ''), ('1.8.9', 'assets/minecraft/', '')):
         table = {}
         for rel, p in sorted(pngs(os.path.join(jars, version)).items()):
             if not rel.startswith(prefix):
@@ -116,7 +117,7 @@ def main():
                 src = 'merge ' + src[5:]
             table[path] = src
         for v, path, src in MANUAL:
-            if v == version or (v == '1.6.4' and version == '1.7.10' and path not in table):
+            if v == version or (v == '1.6.4' and version != '1.5.2' and path not in table):
                 table[path] = src
         if version == '1.5.2':
             # 1.5 added to gui.png where 1.4's is transparent.

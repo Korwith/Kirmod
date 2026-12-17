@@ -1,3 +1,4 @@
+//#if MC < 1.8
 package net.minecraft.src;
 
 //#if MC < 1.5
@@ -160,4 +161,5 @@ public class KirRenderBlocksBase extends RenderBlocks
         }
     }
 }
+//#endif
 //#endif

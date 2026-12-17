@@ -139,7 +139,7 @@ public final class KirDynamicLights
                 continue;
             }
 
-            Source var18 = new Source(var12.posX, (var12.boundingBox.minY + var12.boundingBox.maxY) * 0.5D, var12.posZ, var17);
+            Source var18 = new Source(var12.posX, (KirCompat.boundingBox(var12).minY + KirCompat.boundingBox(var12).maxY) * 0.5D, var12.posZ, var17);
             Source var19 = (Source)tracked.get(var12);
 
             if (var19 != null && var19.level == var18.level && distanceSq(var19, var18) < MOVE_SQ)
@@ -372,12 +372,12 @@ public final class KirDynamicLights
     {
         Source[] var2 = sources;
 
-        if (var2.length == 0 || entity == null || entity.boundingBox == null)
+        if (var2.length == 0 || entity == null || KirCompat.boundingBox(entity) == null)
         {
             return;
         }
 
-        int var3 = lightAt(var2, entity.posX, (entity.boundingBox.minY + entity.boundingBox.maxY) * 0.5D, entity.posZ);
+        int var3 = lightAt(var2, entity.posX, (KirCompat.boundingBox(entity).minY + KirCompat.boundingBox(entity).maxY) * 0.5D, entity.posZ);
 
         if (var3 <= 0)
         {
@@ -413,7 +413,11 @@ public final class KirDynamicLights
 
         if (var6 > 0)
         {
+//#if MC < 1.8
             int var7 = world.getLightBrightnessForSkyBlocks(var3, var4, var5, 0);
+//#else
+            int var7 = world.getCombinedLight(new BlockPos(var3, var4, var5), 0);
+//#endif
 
             if (var6 > var7 % 65536)
             {

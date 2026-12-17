@@ -107,13 +107,17 @@ public class KirModuleFurnaces extends KirModule
         /** Ticks counted towards the next batched update; -1 until first ticked. */
         private int tickCounter = -1;
 
+//#if MC < 1.8
         public void updateEntity()
+//#else
+        public void update()
+//#endif
         {
             int var1 = mod_Kirmod.FURNACES.getInterval();
 
             if (var1 <= 1)
             {
-                super.updateEntity();
+                this.vanillaTick();
                 return;
             }
 
@@ -133,7 +137,7 @@ public class KirModuleFurnaces extends KirModule
         /** One normal (vanilla, or Forge's) furnace tick. */
         void tickNormally()
         {
-            super.updateEntity();
+            this.vanillaTick();
         }
     }
 
@@ -160,12 +164,12 @@ public class KirModuleFurnaces extends KirModule
 
             if (var3 && furnace.burnTime() > 1)
             {
-                int var4 = Math.min(ticks, Math.min(furnace.burnTime() - 1, 200 - furnace.cookTime()));
+                int var4 = Math.min(ticks, Math.min(furnace.burnTime() - 1, furnace.cookTotal() - furnace.cookTime()));
                 furnace.setBurnTime(furnace.burnTime() - var4);
                 furnace.setCookTime(furnace.cookTime() + var4);
                 ticks -= var4;
 
-                if (furnace.cookTime() >= 200)
+                if (furnace.cookTime() >= furnace.cookTotal())
                 {
                     furnace.setCookTime(0);
                     furnace.smelt();
@@ -179,7 +183,12 @@ public class KirModuleFurnaces extends KirModule
                 furnace.setCookTime(0);
                 break;
             }
+//#if MC < 1.8
             else if (!var3 && furnace.burnTime() == 0)
+//#else
+            // From 1.8 an idle furnace's progress goes back 2 a tick: those ticks run normally until it is 0.
+            else if (!var3 && furnace.burnTime() == 0 && furnace.cookTime() == 0)
+//#endif
             {
                 // Idle furnace: nothing would change for the rest of the batch.
                 furnace.setCookTime(0);

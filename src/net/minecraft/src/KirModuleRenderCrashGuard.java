@@ -31,7 +31,9 @@ public class KirModuleRenderCrashGuard extends KirModule
     private static final String[] VALUES = new String[] {"Off", "On"};
 
     private static final Field fieldRenderMap = KirUtil.findField(RenderManager.class, "entityRenderMap");
+//#if MC < 1.8
     private static final Field fieldIsDrawing = KirUtil.findField(Tessellator.class, "isDrawing");
+//#endif
 
     private static long lastLog = 0L;
     private static final Set reported = new HashSet();
@@ -106,7 +108,7 @@ public class KirModuleRenderCrashGuard extends KirModule
 
         try
         {
-            Map var3 = (Map)fieldRenderMap.get(RenderManager.instance);
+            Map var3 = (Map)fieldRenderMap.get(KirCompat.renderManager());
 
             if (var2 && var3.size() == lastSize)
             {
@@ -148,6 +150,7 @@ public class KirModuleRenderCrashGuard extends KirModule
             GL11.glPopMatrix();
         }
 
+//#if MC < 1.8
         try
         {
             if (fieldIsDrawing != null && fieldIsDrawing.getBoolean(Tessellator.instance))
@@ -162,6 +165,10 @@ public class KirModuleRenderCrashGuard extends KirModule
         {
             ;
         }
+//#else
+        // Drop the half-built shape (1.8's Tessellator and Kirmod's own); draw() would put it on screen.
+        Tessellator.abandonDrawing();
+//#endif
 
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         long var4 = System.currentTimeMillis();
@@ -195,8 +202,11 @@ public class KirModuleRenderCrashGuard extends KirModule
         {
             this.inner = inner;
             this.shadowSize = 0.0F;
-            this.setRenderManager(RenderManager.instance);
+//#if MC < 1.8
+            this.setRenderManager(KirCompat.renderManager());
+//#endif
         }
+//#if MC < 1.8
 
         public void setRenderManager(RenderManager par1RenderManager)
         {
@@ -207,6 +217,14 @@ public class KirModuleRenderCrashGuard extends KirModule
                 this.inner.setRenderManager(par1RenderManager);
             }
         }
+//#else
+
+        /** From 1.8 a renderer says whether its entity is in view (leashes, say, are drawn from either end). */
+        public boolean shouldRender(Entity par1Entity, ICamera par2ICamera, double par3, double par5, double par7)
+        {
+            return this.inner.shouldRender(par1Entity, par2ICamera, par3, par5, par7);
+        }
+//#endif
 
         public void doRender(Entity par1Entity, double par2, double par4, double par6, float par8, float par9)
         {

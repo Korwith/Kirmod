@@ -236,7 +236,11 @@ public class KirModuleEndSky extends KirModule
             this.hasNoSky = false;
             this.worldChunkMgr = KirCompat.singleBiome(BiomeGenBase.plains);
             // Its own table: Fullbright changes the table of whichever provider is current, and puts it back.
+//#if MC < 1.8
             this.lightBrightnessTable = new float[16];
+//#else
+            KirUtil.setFinalField(KirUtil.findField(WorldProvider.class, "lightBrightnessTable"), this, new float[16]);
+//#endif
             this.generateLightBrightnessTable();
         }
 
@@ -329,7 +333,11 @@ public class KirModuleEndSky extends KirModule
             this.forget(super.provideChunk(par1, par2));
             SkyChunk var3 = new SkyChunk(this.world, par1, par2, this);
             this.mapping.add(ChunkCoordIntPair.chunkXZ2Int(par1, par2), var3);
+//#if MC < 1.8
             var3.isChunkLoaded = true;
+//#else
+            var3.setChunkLoaded(true);
+//#endif
             this.chunks.add(var3);
             return var3;
         }
@@ -434,6 +442,7 @@ public class KirModuleEndSky extends KirModule
         }
 
         /** The packet's sky light, always zero from the End's server, has just been copied in: replace it. */
+//#if MC < 1.8
         public void fillChunk(byte[] par1ArrayOfByte, int par2, int par3, boolean par4)
         {
             super.fillChunk(par1ArrayOfByte, par2, par3, par4);
@@ -456,5 +465,29 @@ public class KirModuleEndSky extends KirModule
         {
             return this.worldObj.provider.hasNoSky ? super.getBiomeGenForWorldCoords(par1, par2, par3WorldChunkManager) : par3WorldChunkManager.getBiomeGenAt((this.xPosition << 4) + par1, (this.zPosition << 4) + par2);
         }
+//#else
+        public void fillChunk(byte[] par1ArrayOfByte, int par2, boolean par3)
+        {
+            super.fillChunk(par1ArrayOfByte, par2, par3);
+
+            if (!this.getWorld().provider.getHasNoSky())
+            {
+                this.relight();
+            }
+        }
+
+        void relight()
+        {
+            this.generateSkylightMap();
+            KirCompat.markBlocksForRenderUpdate(this.getWorld(), this.xPosition << 4, 0, this.zPosition << 4, (this.xPosition << 4) + 15, 256, (this.zPosition << 4) + 15);
+            this.chunkProvider.queueForJoining(this);
+        }
+
+        /** While on, the provider's WorldChunkManager gives Plains; the chunk's own biome bytes stay as they are. */
+        public BiomeGenBase getBiome(BlockPos par1, WorldChunkManager par2WorldChunkManager)
+        {
+            return this.getWorld().provider.getHasNoSky() ? super.getBiome(par1, par2WorldChunkManager) : par2WorldChunkManager.getBiomeGenerator(par1);
+        }
+//#endif
     }
 }

@@ -69,7 +69,12 @@ public class KirModuleOptifineRenderFix extends KirModule
 
     public boolean isAvailable()
     {
+//#if MC < 1.8
         return KirPlayerManager.isAvailable() && KirWorldHook.isAvailable();
+//#else
+        // The integrated server sends the whole render distance itself from 1.8 (mod_Kirmod.markUnsupported).
+        return false;
+//#endif
     }
 
     public String[] getTooltip()
@@ -130,6 +135,7 @@ public class KirModuleOptifineRenderFix extends KirModule
             return;
         }
 
+//#if MC < 1.8
         WorldServer var2 = (WorldServer)world;
         KirPlayerManager.update(var2, wantedRadius);
 
@@ -137,6 +143,7 @@ public class KirModuleOptifineRenderFix extends KirModule
         {
             sentRadius[KirCompat.dimension(world.provider) + 1] = KirPlayerManager.getRadius(var2);
         }
+//#endif
     }
 
     /** The radius the integrated server world of a dimension sends, or -1 if unknown. */

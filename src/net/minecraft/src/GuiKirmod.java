@@ -391,7 +391,7 @@ public class GuiKirmod extends KirScreenBase
         this.searchX = this.left + 6;
         this.searchY = MARGIN + (HEADER_H - 8) / 2;
         this.searchRight = var1 - 2;
-        this.searchField = new GuiTextField(this.mc.fontRenderer, this.searchX, this.searchY, this.searchRight - 6 - this.searchX, 8);
+        this.searchField = KirCompat.newTextField(this.mc.fontRenderer, this.searchX, this.searchY, this.searchRight - 6 - this.searchX, 8);
         KirCompat.setDrawsBackground(this.searchField, false);
         KirCompat.setMaxLength(this.searchField, 48);
         this.searchField.setText(this.searchText);
@@ -1896,7 +1896,7 @@ public class GuiKirmod extends KirScreenBase
         GL11.glScalef(scale, scale, 1.0F);
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
         KirCompat.enableGuiItemLighting();
-        RenderItem var4 = new RenderItem();
+        RenderItem var4 = KirCompat.itemRenderer();
         KirCompat.setZLevel(var4, 50.0F);
 
         try

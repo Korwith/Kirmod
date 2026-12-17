@@ -20,7 +20,7 @@ public class KirModuleStickyPistons extends KirModule
     /** The sticky side icon; null until the sticky piston registered it. */
 //#if MC < 1.7
     static Icon stickySide;
-//#else
+//#elif MC < 1.8
     static IIcon stickySide;
 //#endif
 
@@ -58,7 +58,11 @@ public class KirModuleStickyPistons extends KirModule
 
     public boolean useStickySide()
     {
+//#if MC < 1.8
         return this.getValue() == 1 && this.available && this.enabled && stickySide != null;
+//#else
+        return false;
+//#endif
     }
 
     protected void onValueChanged()
@@ -66,6 +70,7 @@ public class KirModuleStickyPistons extends KirModule
         KirUtil.reloadRenderers();
     }
 
+//#if MC < 1.8
     public void install()
     {
         try
@@ -168,5 +173,6 @@ public class KirModuleStickyPistons extends KirModule
 //#endif
         }
     }
+//#endif
 }
 //#endif

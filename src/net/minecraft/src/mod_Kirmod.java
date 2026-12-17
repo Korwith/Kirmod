@@ -300,8 +300,25 @@ public class mod_Kirmod extends KirBaseMod
 //#elif MC < 1.2.4
         WOOL_TEXTURE.unavailableBecause(alreadyLooksLikeThis("colored wool"));
 //#endif
+//#if MC >= 1.8
+        MULTICORE_CHUNKS.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " builds chunks on worker threads of its own (it came with 1.8), so this has nothing to do.");
+        OPTIFINE_RENDER_FIX.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + "'s integrated server sends chunks out to your whole render distance itself (up to 32 chunks), so this has nothing to do.");
+        SIGN_TICKING.unavailableBecause("Signs don't tick in Minecraft " + KirEdition.MC_VERSION + " (only tile entities that need it do, from 1.8), so this has nothing to skip.");
+        CHEST_MODELS.unavailableBecause(notPortedTo18("Legacy chests", "chests are drawn from models from 1.8, and Legacy chests need models of their own"));
+        STORAGE_BLOCKS.unavailableBecause(notPortedTo18("Legacy Storage Blocks", "storage blocks are drawn from models from 1.8, and the Legacy top, side and bottom need models of their own"));
+        STICKY_PISTONS.unavailableBecause(notPortedTo18("this", "pistons are drawn from models from 1.8"));
+        ITEMS_3D.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " draws dropped items as 3D models itself, with Fast graphics too, so this changes nothing.");
+//#endif
     }
 
+//#if MC >= 1.8
+    /** The reason for a module not ported to 1.8 yet. */
+    private static String notPortedTo18(String what, String why)
+    {
+        return what.substring(0, 1).toUpperCase() + what.substring(1) + " is not ported to Minecraft " + KirEdition.MC_VERSION + " yet: " + why + ".";
+    }
+
+//#endif
     /** The reason for a texture option whose tiles this version already has. */
     private static String alreadyLooksLikeThis(String what)
     {
@@ -392,10 +409,14 @@ public class mod_Kirmod extends KirBaseMod
     {
     }
 
-    /** Draws the player's own entity with KirSkins' renderer, which handles 64x64 skins. */
+    /** Draws the player's own entity with KirSkins' renderer, which handles 64x64 skins (players' renderers from 1.8). */
     public void addRenderer(Map renderers)
     {
+//#if MC < 1.8
         renderers.put(KirCompat.localPlayerClass(), new KirSkins.PlayerRenderer());
+//#else
+        KirSkins.installRenderers();
+//#endif
     }
 
     public boolean onTickInGame(float partialTicks, Minecraft mc)
@@ -1155,7 +1176,18 @@ public class mod_Kirmod extends KirBaseMod
             }
             else
             {
+//#if MC < 1.8
                 super.actionPerformed(par1GuiButton);
+//#else
+                try
+                {
+                    super.actionPerformed(par1GuiButton);
+                }
+                catch (java.io.IOException var3)
+                {
+                    throw new RuntimeException(var3);
+                }
+//#endif
             }
         }
     }

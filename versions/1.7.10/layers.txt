@@ -3,3 +3,5 @@
 layers/kirloader
 # Kirmod's Texture Packs screen from 1.5, and the bundled 1.4 packs served in the new layout (KirLegacyPack).
 layers/texture-packs
+# What 1.7.10, 1.8.8 and 1.8.9 share: Integrated Server Off not ported (Netty).
+layers/netty-server

@@ -1,0 +1,15 @@
+KirTileRendererDispatcher (layers/1.8) extends TileEntityRendererDispatcher, whose only constructor is private in
+vanilla 1.8. This only makes it compile (KirTileRendererDispatcher is made without running a constructor):
+TileEntityRendererDispatcher is listed in "exclude", so the changed class is never shipped.
+
+--- a/net/minecraft/client/renderer/tileentity/TileEntityRendererDispatcher.java
++++ b/net/minecraft/client/renderer/tileentity/TileEntityRendererDispatcher.java
+@@ -47,7 +47,7 @@
+     public double entityY;
+     public double entityZ;
+ 
+-    private TileEntityRendererDispatcher()
++    protected TileEntityRendererDispatcher()
+     {
+         this.mapSpecialRenderers.put(TileEntitySign.class, new TileEntitySignRenderer());
+         this.mapSpecialRenderers.put(TileEntityMobSpawner.class, new TileEntityMobSpawnerRenderer());

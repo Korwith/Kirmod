@@ -1,4 +1,4 @@
-//#if MC >= 1.3
+//#if MC >= 1.3 && MC < 1.8
 package net.minecraft.src;
 
 /**

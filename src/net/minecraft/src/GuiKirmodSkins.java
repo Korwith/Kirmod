@@ -31,7 +31,7 @@ import org.lwjgl.opengl.GL12;
  * it is the skin on a bare player model. Both, and the tiles, show the skin's outer layer: the hat, and
  * for 64x64 skins the jacket, sleeves and trouser legs (see KirSkinModel).
  */
-public class GuiKirmodSkins extends GuiScreen
+public class GuiKirmodSkins extends KirScreenBase
 {
     private static final int BROWSE_ID = 1;
     private static final int IMPORT_ID = 2;
@@ -174,7 +174,7 @@ public class GuiKirmodSkins extends GuiScreen
 
         int var2 = this.height - 50;
         this.pathFieldY = var2 + 1;
-        this.pathField = new GuiTextField(this.mc.fontRenderer, 9, var2 + 1, this.width - 18 - 128, 18);
+        this.pathField = KirCompat.newTextField(this.mc.fontRenderer, 9, var2 + 1, this.width - 18 - 128, 18);
         KirCompat.setMaxLength(this.pathField, 1024);
         this.pathField.setText(lastPath);
         KirCompat.buttons(this).add(new GuiButton(BROWSE_ID, this.width - 8 - 124, var2, 60, 20, "Browse..."));
@@ -1037,10 +1037,10 @@ public class GuiKirmodSkins extends GuiScreen
         var4.rotationPitch = var4.prevRotationPitch = 0.0F;
 //#if MC < a1.2
         GL11.glTranslatef(0.0F, var4.field_632_aO, 0.0F);
-//#else
+//#elif MC < 1.8
         GL11.glTranslatef(0.0F, var4.yOffset, 0.0F);
 //#endif
-        RenderManager.instance.playerViewY = 180.0F;
+        KirCompat.renderManager().playerViewY = 180.0F;
         KirCompat.renderEntity(var4, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F);
         var4.renderYawOffset = var5;
         var4.prevRenderYawOffset = var6;

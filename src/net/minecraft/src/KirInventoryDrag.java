@@ -23,7 +23,7 @@ import org.lwjgl.opengl.GL12;
  */
 public class KirInventoryDrag
 {
-    private static final RenderItem itemRenderer = new RenderItem();
+    private static final RenderItem itemRenderer = KirCompat.itemRenderer();
 
     /** The drag going on: which button (-1 none), its container and the slots it has been over, in order. */
     private static int button = -1;

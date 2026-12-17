@@ -43,6 +43,17 @@ public class KirCommandChat extends GuiChat
             }
         }
 
+//#if MC < 1.8
         super.keyTyped(par1, par2);
+//#else
+        try
+        {
+            super.keyTyped(par1, par2);
+        }
+        catch (java.io.IOException var4)
+        {
+            throw new RuntimeException(var4);
+        }
+//#endif
     }
 }

@@ -1,3 +1,4 @@
+//#if MC < 1.8
 package net.minecraft.src;
 
 import java.lang.reflect.Field;
@@ -315,3 +316,4 @@ public class KirWorldRenderer extends WorldRenderer
         return KirCompat.hasTileEntity(block);
     }
 }
+//#endif

@@ -1,3 +1,4 @@
+//#if MC < 1.8
 package net.minecraft.src;
 
 /**
@@ -58,3 +59,4 @@ public class KirLitChunkCache extends ChunkCache
     }
 //#endif
 }
+//#endif

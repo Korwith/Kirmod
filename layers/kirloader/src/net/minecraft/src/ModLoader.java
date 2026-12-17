@@ -755,14 +755,14 @@ public final class ModLoader
 
     private static void addAllRenderers()
     {
-        if (RenderManager.instance == null || RENDER_MAP == null)
+        if (KirCompat.renderManager() == null || RENDER_MAP == null)
         {
             return;
         }
 
         try
         {
-            Map var0 = (Map)RENDER_MAP.get(RenderManager.instance);
+            Map var0 = (Map)RENDER_MAP.get(KirCompat.renderManager());
             Iterator var1 = modList.iterator();
 
             while (var1.hasNext())
@@ -776,7 +776,9 @@ public final class ModLoader
                 {
                     Map.Entry var5 = (Map.Entry)var4.next();
                     Render var6 = (Render)var5.getValue();
+//#if MC < 1.8
                     var6.setRenderManager(RenderManager.instance);
+//#endif
                     var0.put(var5.getKey(), var6);
                 }
             }

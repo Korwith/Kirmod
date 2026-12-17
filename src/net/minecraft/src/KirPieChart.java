@@ -172,7 +172,7 @@ public class KirPieChart
 
         if (itemRenderer == null)
         {
-            itemRenderer = new RenderItem();
+            itemRenderer = KirCompat.itemRenderer();
         }
 
         GL11.glPushMatrix();

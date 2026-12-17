@@ -8,6 +8,19 @@ import net.minecraft.client.Minecraft;
  */
 public class KirRenderPlayerBase extends RenderPlayer
 {
+//#if MC >= 1.8
+    public KirRenderPlayerBase()
+    {
+        super(KirCompat.renderManager());
+    }
+
+    /** 1.8's renderer for players with Alex's slim arms (smallArms). */
+    public KirRenderPlayerBase(boolean smallArms)
+    {
+        super(KirCompat.renderManager(), smallArms);
+    }
+
+//#endif
     /** Draws the player's arm in first person. */
     protected void renderArm(EntityPlayer player)
     {
@@ -20,8 +33,10 @@ public class KirRenderPlayerBase extends RenderPlayer
         super.drawFirstPersonHand();
 //#elif MC < 1.5
         super.func_82441_a(player);
-//#else
+//#elif MC < 1.8
         super.renderFirstPersonArm(player);
+//#else
+        super.renderRightArm((AbstractClientPlayer)player);
 //#endif
     }
 
@@ -29,8 +44,10 @@ public class KirRenderPlayerBase extends RenderPlayer
     public void drawFirstPersonHand()
 //#elif MC < 1.5
     public void func_82441_a(EntityPlayer par1EntityPlayer)
-//#else
+//#elif MC < 1.8
     public void renderFirstPersonArm(EntityPlayer par1EntityPlayer)
+//#else
+    public void renderRightArm(AbstractClientPlayer par1EntityPlayer)
 //#endif
     {
 //#if MC < 1.4

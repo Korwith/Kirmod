@@ -379,14 +379,22 @@ public class KirInteraction
         {
             int var11 = stack.getItemDamage();
             int var12 = stack.stackSize;
+//#if MC < 1.8
             boolean var13 = stack.tryPlaceItemIntoWorld(player, world, x, y, z, side, hitX, hitY, hitZ);
+//#else
+            boolean var13 = stack.onItemUse(player, world, new BlockPos(x, y, z), EnumFacing.getFront(side), hitX, hitY, hitZ);
+//#endif
             stack.setItemDamage(var11);
             stack.stackSize = var12;
             return var13;
         }
         else
         {
+//#if MC < 1.8
             return stack.tryPlaceItemIntoWorld(player, world, x, y, z, side, hitX, hitY, hitZ);
+//#else
+            return stack.onItemUse(player, world, new BlockPos(x, y, z), EnumFacing.getFront(side), hitX, hitY, hitZ);
+//#endif
         }
     }
 
@@ -400,8 +408,18 @@ public class KirInteraction
             this.mc = par1Minecraft;
         }
 
+//#if MC < 1.8
         public boolean onPlayerRightClick(EntityPlayer par1EntityPlayer, World par2World, ItemStack par3ItemStack, int par4, int par5, int par6, int par7, Vec3 par8Vec3)
         {
+//#else
+        public boolean onPlayerRightClick(EntityPlayerSP par1EntityPlayer, WorldClient par2World, ItemStack par3ItemStack, BlockPos par10, EnumFacing par11, Vec3 par8Vec3)
+        {
+            int par4 = par10.getX();
+            int par5 = par10.getY();
+            int par6 = par10.getZ();
+            int par7 = par11.getIndex();
+
+//#endif
             if (mod_Kirmod.usesItemInsteadOfActivating(par1EntityPlayer, par3ItemStack) && serverHandlesSneakPlace(this.mc))
             {
                 return this.sneakPlace(par1EntityPlayer, par2World, par3ItemStack, par4, par5, par6, par7, par8Vec3);
@@ -421,7 +439,11 @@ public class KirInteraction
                 return true;
             }
 
+//#if MC < 1.8
             return super.onPlayerRightClick(par1EntityPlayer, par2World, par3ItemStack, par4, par5, par6, par7, par8Vec3);
+//#else
+            return super.onPlayerRightClick(par1EntityPlayer, par2World, par3ItemStack, par10, par11, par8Vec3);
+//#endif
         }
 
         /** Inventory clicks go past the modules first (KirModule.onWindowClick, Kirmod 1.29). */
@@ -468,6 +490,7 @@ public class KirInteraction
             super(par1World);
         }
 
+//#if MC < 1.8
         public boolean activateBlockOrUseItem(EntityPlayer par1EntityPlayer, World par2World, ItemStack par3ItemStack, int par4, int par5, int par6, int par7, float par8, float par9, float par10)
         {
             if (mod_Kirmod.usesItemInsteadOfActivating(par1EntityPlayer, par3ItemStack))
@@ -477,6 +500,17 @@ public class KirInteraction
 
             return super.activateBlockOrUseItem(par1EntityPlayer, par2World, par3ItemStack, par4, par5, par6, par7, par8, par9, par10);
         }
+//#else
+        public boolean activateBlockOrUseItem(EntityPlayer par1EntityPlayer, World par2World, ItemStack par3ItemStack, BlockPos par4, EnumFacing par5, float par8, float par9, float par10)
+        {
+            if (mod_Kirmod.usesItemInsteadOfActivating(par1EntityPlayer, par3ItemStack))
+            {
+                return useItemOnBlock(par1EntityPlayer, par2World, par3ItemStack, par4.getX(), par4.getY(), par4.getZ(), par5.getIndex(), par8, par9, par10, this.isCreative());
+            }
+
+            return super.activateBlockOrUseItem(par1EntityPlayer, par2World, par3ItemStack, par4, par5, par8, par9, par10);
+        }
+//#endif
 
         protected void onServerTick()
         {

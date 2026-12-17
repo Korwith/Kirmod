@@ -22,7 +22,7 @@ import org.lwjgl.opengl.GL11;
  * At the bottom, "Open Soundtracks Folder" and "Done". Folders dropped into the folder show up while the
  * screen is open.
  */
-public class GuiKirmodMusic extends GuiScreen
+public class GuiKirmodMusic extends KirScreenBase
 {
     private static final int FOLDER_ID = 1;
     private static final int DONE_ID = 2;

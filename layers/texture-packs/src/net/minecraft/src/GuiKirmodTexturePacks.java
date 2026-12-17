@@ -26,7 +26,7 @@ import org.lwjgl.opengl.GL11;
  * needs to know about them. The preview is the pack in use: its icon, name and description, and some of its blocks
  * and items, as the game loads them (KirTexturePacks.PREVIEW_BLOCKS).
  */
-public class GuiKirmodTexturePacks extends GuiScreen
+public class GuiKirmodTexturePacks extends KirScreenBase
 {
     private static final int BROWSE_ID = 1;
     private static final int IMPORT_ID = 2;
@@ -144,7 +144,7 @@ public class GuiKirmodTexturePacks extends GuiScreen
 
         int var2 = this.height - 50;
         this.pathFieldY = var2 + 1;
-        this.pathField = new GuiTextField(this.mc.fontRenderer, 9, var2 + 1, this.width - 18 - 128, 18);
+        this.pathField = KirCompat.newTextField(this.mc.fontRenderer, 9, var2 + 1, this.width - 18 - 128, 18);
         KirCompat.setMaxLength(this.pathField, 1024);
         this.pathField.setText(lastPath);
         KirCompat.buttons(this).add(new GuiButton(BROWSE_ID, this.width - 8 - 124, var2, 60, 20, "Browse..."));

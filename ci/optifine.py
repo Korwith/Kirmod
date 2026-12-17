@@ -15,6 +15,10 @@ because its multi-core chunk loading fights Kirmod's Multi-Core Chunks, Light (L
 video settings. The multi-threaded (HD_MT), Smooth (HD_S) and anti-aliasing (HD_AA) builds of the
 years before 1.3 are left out too. 1.4.7 takes 1.4.6's builds: Mojang kept 1.4.6's obfuscation in 1.4.7, so they are the same
 classes (OptiArchive has no 1.4.7 folder).
+
+1.8.8 and 1.8.9 are the exception (ULTRA_ONLY): OptiFine for them only came as Ultra, and Kirmod's Multi-Core Chunks
+is unavailable there (1.8 builds chunks on worker threads itself), so Ultra's own multi-core chunk loading has nothing
+of Kirmod's to fight. Their newest Ultra build is pinned; previews are never.
 """
 import argparse
 import hashlib
@@ -39,6 +43,10 @@ ARCHIVE_FOLDER = {'1.4.7': '1.4.6', '1.0': '1.0.0'}
 # Multi-Core Chunks as Ultra does), _S_ (Smooth) or _AA_ (anti-aliasing). Beta builds are named
 # beta_OptiFine_1.7.3_HD_G.zip (Minecraft b1.7.3), and older builds may have a letter without a number (HD_G).
 STANDARD = re.compile(r'^(?P<beta>beta_)?OptiFine_(?P<mc>[\d.]+)_HD_(?P<letter>[A-Z])(?P<num>\d*)\.(?:zip|jar)$')
+
+# Versions that only have Ultra builds (OptiFine_1.8.9_HD_U_M5.jar), where Kirmod has no Multi-Core Chunks to clash with.
+ULTRA_ONLY = ('1.8.8', '1.8.9')
+ULTRA = re.compile(r'^(?P<beta>)OptiFine_(?P<mc>[\d.]+)_HD_U_(?P<letter>[A-Z])(?P<num>\d*)\.(?:zip|jar)$')
 
 
 def version_key(version):
@@ -140,11 +148,12 @@ def archive_files(commit, version):
 
 
 def newest_standard(files, version):
-    """The newest standard HD build among OptiArchive file paths, or None."""
+    """The newest standard HD build among OptiArchive file paths (Ultra for ULTRA_ONLY versions), or None."""
     want = ARCHIVE_FOLDER.get(version, version)
+    pattern = ULTRA if version in ULTRA_ONLY else STANDARD
     best = None
     for path in files:
-        m = STANDARD.match(os.path.basename(path))
+        m = pattern.match(os.path.basename(path))
         if m and ('b' if m.group('beta') else '') + m.group('mc') == want:
             # D < D2 < D3: a letter alone is the first build of that letter
             key = (m.group('letter'), int(m.group('num') or 1))

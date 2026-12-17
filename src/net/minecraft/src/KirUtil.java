@@ -455,7 +455,8 @@ public class KirUtil
      * Finishes swapping in a replacement block: copies every field of the original block (hardness,
      * sound, name, light, and anything Forge or other mods added) and points the static Block field at
      * the replacement. If the original was already replaced by another mod it is put back untouched and
-     * false is returned.
+     * false is returned. From 1.8 the replacement keeps its own block states (their block is the replacement),
+     * which KirCompat.putBlock gives the original's ids.
      *
      */
     public static boolean replaceBlock(Block original, Block replacement) throws IllegalAccessException
@@ -469,7 +470,15 @@ public class KirUtil
             return false;
         }
 
+//#if MC < 1.8
         copyFields(original, replacement);
+//#else
+        BlockState var5 = replacement.getBlockState();
+        IBlockState var6 = replacement.getDefaultState();
+        copyFields(original, replacement);
+        setFinalField(findField(Block.class, "blockState"), replacement, var5);
+        setFinalField(findField(Block.class, "defaultBlockState"), replacement, var6);
+//#endif
         KirCompat.putBlock(original, replacement);
 
         // Not fatal if it fails: the world uses the block table, the static field is only a shortcut.

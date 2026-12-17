@@ -30,7 +30,7 @@ import org.lwjgl.opengl.GL12;
  * In a world the preview is the player, turning slowly (drag it to turn it yourself); in the main menu
  * it is just the cape.
  */
-public class GuiKirmodCapes extends GuiScreen
+public class GuiKirmodCapes extends KirScreenBase
 {
     private static final int BROWSE_ID = 1;
     private static final int USE_ID = 2;
@@ -175,7 +175,7 @@ public class GuiKirmodCapes extends GuiScreen
 
         int var2 = this.height - 50;
         this.pathFieldY = var2 + 1;
-        this.pathField = new GuiTextField(this.mc.fontRenderer, 9, var2 + 1, this.width - 18 - 128, 18);
+        this.pathField = KirCompat.newTextField(this.mc.fontRenderer, 9, var2 + 1, this.width - 18 - 128, 18);
         KirCompat.setMaxLength(this.pathField, 1024);
         this.pathField.setText(lastPath);
         KirCompat.buttons(this).add(new GuiButton(BROWSE_ID, this.width - 8 - 124, var2, 60, 20, "Browse..."));
@@ -1057,10 +1057,10 @@ public class GuiKirmodCapes extends GuiScreen
         var4.rotationPitch = var4.prevRotationPitch = 0.0F;
 //#if MC < a1.2
         GL11.glTranslatef(0.0F, var4.field_632_aO, 0.0F);
-//#else
+//#elif MC < 1.8
         GL11.glTranslatef(0.0F, var4.yOffset, 0.0F);
 //#endif
-        RenderManager.instance.playerViewY = 180.0F;
+        KirCompat.renderManager().playerViewY = 180.0F;
         KirCompat.renderEntity(var4, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F);
         var4.renderYawOffset = var5;
         var4.prevRenderYawOffset = var6;
@@ -1079,7 +1079,11 @@ public class GuiKirmodCapes extends GuiScreen
     {
         if (capeModel == null)
         {
+//#if MC < 1.8
             capeModel = new ModelBiped(0.0F);
+//#else
+            capeModel = new ModelPlayer(0.0F, false);
+//#endif
         }
 
         float var5 = (float)height;
@@ -1102,8 +1106,10 @@ public class GuiKirmodCapes extends GuiScreen
         KirCompat.bindTexture(this.mc, texture);
 //#if MC < b1.0
         KirAlphaCape.renderCloak(0.0625F);
-//#else
+//#elif MC < 1.8
         capeModel.renderCloak(0.0625F);
+//#else
+        ((ModelPlayer)capeModel).renderCape(0.0625F);
 //#endif
         GL11.glPopMatrix();
         RenderHelper.disableStandardItemLighting();

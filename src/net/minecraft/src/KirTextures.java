@@ -21,7 +21,7 @@ public class KirTextures
     private static long nextTick;
 
     /** TextureMap.registerIcons: has every block and item register its icons. 1.6's and 1.7's maps run it only when they are made. */
-//#if MC >= 1.6
+//#if MC >= 1.6 && MC < 1.8
     private static final Method REGISTER_ICONS = KirUtil.findMethod(TextureMap.class, "registerIcons");
 
 //#endif
@@ -30,7 +30,9 @@ public class KirTextures
      * may draw into them. In 1.5 that is before the texture maps are first stitched, and they are handed to ModLoader.
      * From 1.6 Kirmod's ModLoader loads the mods at the first frame, after the game made the block atlas, and a 1.6 atlas
      * has its blocks register their icons only when it is made, so it is made over here: the blocks Kirmod swapped in
-     * (Legacy chests, storage blocks, sticky pistons) register their own icons (kirmod_*), and it is stitched.
+     * (Legacy chests, storage blocks, sticky pistons) register their own icons (kirmod_*), and it is stitched. From 1.8
+     * blocks are drawn from models, found by block state when the game loads its resources: the block models are found
+     * again, so a block swapped in since (Efficient Furnaces) has the original's models.
      */
     static void install()
     {
@@ -51,6 +53,8 @@ public class KirTextures
 
         try
         {
+//#endif
+//#if MC >= 1.6 && MC < 1.8
             Object var1 = var0.getTextureManager().getTexture(TextureMap.locationBlocksTexture);
 
             if (var1 instanceof TextureMap && REGISTER_ICONS != null)
@@ -58,10 +62,23 @@ public class KirTextures
                 REGISTER_ICONS.invoke(var1, new Object[0]);
                 ((TextureMap)var1).loadTexture(var0.getResourceManager());
             }
+//#elif MC >= 1.8
+            if (var0.getBlockRendererDispatcher() != null)
+            {
+                var0.getBlockRendererDispatcher().getBlockModelShapes().reloadModels();
+            }
+//#endif
+//#if MC >= 1.6
         }
         catch (Exception var2)
         {
+//#endif
+//#if MC >= 1.6 && MC < 1.8
             KirUtil.log("Could not stitch the block textures again; Kirmod's own block textures (Legacy chests, storage blocks, sticky pistons) are unavailable", var2);
+//#elif MC >= 1.8
+            KirUtil.log("Could not find the block models again; blocks Kirmod swapped in may be drawn without a model", var2);
+//#endif
+//#if MC >= 1.6
         }
 //#endif
     }

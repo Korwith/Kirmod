@@ -175,7 +175,11 @@ final class KirSound
 
             if (var3 != null)
             {
+//#if MC < 1.8
                 mc.getSoundHandler().func_147683_b(var3);
+//#else
+                mc.getSoundHandler().stopSound(var3);
+//#endif
                 TICKER_MUSIC.set(var2, (Object)null);
             }
         }
@@ -212,7 +216,11 @@ final class KirSound
 
             for (int var3 = 0; var3 < var2.length; ++var3)
             {
+//#if MC < 1.8
                 if (var2[var3] != null && mc.getSoundHandler().func_147692_c((ISound)var2[var3]))
+//#else
+                if (var2[var3] != null && mc.getSoundHandler().isSoundPlaying((ISound)var2[var3]))
+//#endif
                 {
                     return true;
                 }
@@ -294,7 +302,11 @@ final class KirSound
 
         for (int var4 = 0; var4 < events.length; ++var4)
         {
+//#if MC < 1.8
             SoundEventAccessorComposite var5 = mc.getSoundHandler().func_147680_a(new ResourceLocation(events[var4]));
+//#else
+            SoundEventAccessorComposite var5 = mc.getSoundHandler().getSound(new ResourceLocation(events[var4]));
+//#endif
 
             if (var5 != null)
             {
@@ -360,7 +372,11 @@ final class KirSound
                 }
                 else if (var5 instanceof SoundEventAccessor)
                 {
+//#if MC < 1.8
                     ResourceLocation var6 = ((SoundEventAccessor)var5).func_148720_g().func_148652_a();
+//#else
+                    ResourceLocation var6 = ((SoundEventAccessor)var5).cloneEntry().getSoundPoolEntryLocation();
+//#endif
 
                     if (!seen.contains(var6.toString()))
                     {

@@ -231,7 +231,7 @@ public class GuiKirmodStats extends KirScreenBase implements IProgressMeter
         // The search box is in the footer, beside Show Chart.
         this.searchX = this.left + this.textWidth("Show Chart") + 14 + 4;
         this.searchW = Math.max(60, Math.min(160, this.right - 70 - 8 - this.searchX));
-        this.searchField = new GuiTextField(this.mc.fontRenderer, this.searchX + 5, this.footerY + 5, this.searchW - 10, 8);
+        this.searchField = KirCompat.newTextField(this.mc.fontRenderer, this.searchX + 5, this.footerY + 5, this.searchW - 10, 8);
         KirCompat.setDrawsBackground(this.searchField, false);
         KirCompat.setMaxLength(this.searchField, 32);
         this.searchField.setText(this.searchText);
@@ -547,7 +547,11 @@ public class GuiKirmodStats extends KirScreenBase implements IProgressMeter
 
 //#if MC >= 1.7
     /** The server sent the stats (vanilla's stats screen's callback). */
+//#if MC < 1.8
     public void func_146509_g()
+//#else
+    public void doneLoading()
+//#endif
     {
         this.downloaded = true;
         this.refresh();

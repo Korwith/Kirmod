@@ -505,6 +505,13 @@ public class KirSkins
 
             Skin var2 = getSelected();
             BufferedImage var3 = var2 != null ? var2.loadImage() : null;
+//#if MC >= 1.8
+
+            if (var3 != null && !isSquare(var3))
+            {
+                var3 = toSquareSkin(var3);
+            }
+//#endif
 
             if (var3 != null)
             {
@@ -523,6 +530,36 @@ public class KirSkins
         }
     }
 
+//#if MC >= 1.8
+    /** Where 1.8 copies a 64x32 skin's right arm and leg to, for the left ones (ImageBufferDownload): to, then from. */
+    private static final int[] LEFT_LIMBS = new int[] {
+        24, 48, 20, 52, 4, 16, 8, 20, 28, 48, 24, 52, 8, 16, 12, 20, 20, 52, 16, 64, 8, 20, 12, 32,
+        24, 52, 20, 64, 4, 20, 8, 32, 28, 52, 24, 64, 0, 20, 4, 32, 32, 52, 28, 64, 12, 20, 16, 32,
+        40, 48, 36, 52, 44, 16, 48, 20, 44, 48, 40, 52, 48, 16, 52, 20, 36, 52, 32, 64, 48, 20, 52, 32,
+        40, 52, 36, 64, 44, 20, 48, 32, 44, 52, 40, 64, 40, 20, 44, 32, 48, 52, 44, 64, 52, 20, 56, 32
+    };
+
+    /**
+     * A 64x32-style skin in 1.8's square layout, which its player model reads: the left arm and leg mirrored from the
+     * right ones, as 1.8 does for downloaded skins, at the skin's own resolution (HD skins too).
+     */
+    static BufferedImage toSquareSkin(BufferedImage image)
+    {
+        int var1 = image.getWidth() / 64;
+        BufferedImage var2 = new BufferedImage(image.getWidth(), image.getWidth(), BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics var3 = var2.getGraphics();
+        var3.drawImage(image, 0, 0, (java.awt.image.ImageObserver)null);
+
+        for (int var4 = 0; var4 < LEFT_LIMBS.length; var4 += 8)
+        {
+            var3.drawImage(var2, LEFT_LIMBS[var4] * var1, LEFT_LIMBS[var4 + 1] * var1, LEFT_LIMBS[var4 + 2] * var1, LEFT_LIMBS[var4 + 3] * var1, LEFT_LIMBS[var4 + 4] * var1, LEFT_LIMBS[var4 + 5] * var1, LEFT_LIMBS[var4 + 6] * var1, LEFT_LIMBS[var4 + 7] * var1, (java.awt.image.ImageObserver)null);
+        }
+
+        var3.dispose();
+        return var2;
+    }
+
+//#endif
     /** Whether the player wears a 64x64-style skin, so PlayerRenderer should draw them with KirSkinModel. */
     static boolean isWideSkinApplied()
     {
@@ -609,10 +646,45 @@ public class KirSkins
      * and the first-person hand are drawn with KirSkinModel. Registered by mod_Kirmod.addRenderer() for
      * EntityClientPlayerMP only, so other players keep the vanilla renderer.
      */
+//#if MC >= 1.8
+    private static final java.lang.reflect.Field SKIN_MAP = KirUtil.findField(RenderManager.class, "skinMap");
+    private static final java.lang.reflect.Field PLAYER_RENDERER = KirUtil.findField(RenderManager.class, "playerRenderer");
+
+    /**
+     * From 1.8 every player is drawn by one of RenderManager's two player renderers (Steve's arms and Alex's slim
+     * ones, by skin type), not by the entity map, and 1.8 draws 64x64 skins itself: PlayerRenderer takes both places,
+     * for the panorama camera and Dynamic Lights.
+     */
+    static void installRenderers()
+    {
+        try
+        {
+            Map var0 = (Map)SKIN_MAP.get(KirCompat.renderManager());
+            PlayerRenderer var1 = new PlayerRenderer();
+            var0.put("default", var1);
+            var0.put("slim", new PlayerRenderer(true));
+            PLAYER_RENDERER.set(KirCompat.renderManager(), var1);
+        }
+        catch (Exception var2)
+        {
+            KirUtil.log("Could not hook into the player renderers", var2);
+        }
+    }
+
+//#endif
     public static class PlayerRenderer extends KirRenderPlayerBase
     {
         private final ModelBase vanillaModel;
         private final KirSkinModel wideModel;
+//#if MC >= 1.8
+
+        PlayerRenderer(boolean smallArms)
+        {
+            super(smallArms);
+            this.vanillaModel = this.mainModel;
+            this.wideModel = null;
+        }
+//#endif
 
         public PlayerRenderer()
         {
@@ -622,13 +694,21 @@ public class KirSkins
 //#else
             this.vanillaModel = this.mainModel;
 //#endif
+//#if MC < 1.8
             this.wideModel = new KirSkinModel((ModelBiped)this.vanillaModel);
+//#else
+            this.wideModel = null;
+//#endif
         }
 
         private static boolean useWideModel(Entity entity)
         {
+//#if MC < 1.8
             Minecraft var1 = ModLoader.getMinecraftInstance();
             return isWideSkinApplied() && var1 != null && entity == var1.thePlayer;
+//#else
+            return false;
+//#endif
         }
 
         /**
@@ -647,7 +727,11 @@ public class KirSkins
             }
         }
 
+//#if MC < 1.8
         public void doRender(Entity par1Entity, double par2, double par4, double par6, float par8, float par9)
+//#else
+        public void doRender(AbstractClientPlayer par1Entity, double par2, double par4, double par6, float par8, float par9)
+//#endif
         {
 //#if MC >= b1.0
             if (KirCamera.hidesPlayer(par1Entity))
@@ -706,8 +790,10 @@ public class KirSkins
 
 //#if MC < b1.0
             this.wideModel.field_1244_k = 0.0F;
-//#else
+//#elif MC < 1.8
             this.wideModel.onGround = 0.0F;
+//#else
+            this.wideModel.swingProgress = 0.0F;
 //#endif
             KirCompat.setRotationAngles(this.wideModel, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, player);
             this.wideModel.renderRightArm(0.0625F);

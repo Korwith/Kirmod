@@ -34,11 +34,26 @@ public class KirModuleFestiveChests extends KirModule
         return VALUES;
     }
 
+//#if MC < 1.8
     /** Needs Chest Models, whose blocks and renderers draw the textures. */
     public boolean isAvailable()
     {
         return mod_Kirmod.CHEST_MODELS.isEnabled() && mod_Kirmod.CHEST_MODELS.isAvailable();
     }
+//#else
+    private boolean available;
+
+    /** From 1.8 Chest Models is unavailable (no Legacy chests yet): Festive Chests puts its renderers in itself. */
+    public void install()
+    {
+        this.available = KirModuleChests.installRenderers();
+    }
+
+    public boolean isAvailable()
+    {
+        return this.available;
+    }
+//#endif
 
     /** True when chests use the festive textures. */
     public boolean isFestive()

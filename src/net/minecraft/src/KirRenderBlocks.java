@@ -1,3 +1,4 @@
+//#if MC < 1.8
 package net.minecraft.src;
 
 import java.lang.reflect.Field;
@@ -346,3 +347,4 @@ public class KirRenderBlocks extends KirRenderBlocksBase
         return var8;
     }
 }
+//#endif
