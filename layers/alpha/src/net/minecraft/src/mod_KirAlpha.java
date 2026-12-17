@@ -7,7 +7,8 @@ import net.minecraft.client.Minecraft;
  * What Risugami's ModLoader for Alpha actually loads. It makes a mod only when the class's direct superclass is
  * BaseMod (ModLoader.addMod: getSuperclass() == BaseMod), and silently skips every other mod_ class, so Kirmod's mods,
  * which extend KirBaseMod, are never made. This one extends BaseMod itself: it makes Kirmod's mods (KirBaseMod's
- * constructor hands each to KirModLoader) and passes Risugami's three hooks on to them.
+ * constructor hands each to KirModLoader) and passes Risugami's three hooks on to them (Alpha 1.1.2_01's ModLoader
+ * calls only AddRenderer; RegisterAnimation and OSDHook come from Alpha 1.2's).
  */
 public class mod_KirAlpha extends BaseMod
 {
@@ -41,7 +42,7 @@ public class mod_KirAlpha extends BaseMod
 
     public void AddRenderer(Map renderers)
     {
-        BaseMod[] var2 = KirModLoader.modArray();
+        KirBaseMod[] var2 = KirModLoader.modArray();
 
         for (int var3 = 0; var3 < var2.length; ++var3)
         {
@@ -51,7 +52,7 @@ public class mod_KirAlpha extends BaseMod
 
     public void RegisterAnimation(Minecraft mc)
     {
-        BaseMod[] var2 = KirModLoader.modArray();
+        KirBaseMod[] var2 = KirModLoader.modArray();
 
         for (int var3 = 0; var3 < var2.length; ++var3)
         {
@@ -61,7 +62,7 @@ public class mod_KirAlpha extends BaseMod
 
     public void OSDHook(Minecraft mc)
     {
-        BaseMod[] var2 = KirModLoader.modArray();
+        KirBaseMod[] var2 = KirModLoader.modArray();
 
         for (int var3 = 0; var3 < var2.length; ++var3)
         {

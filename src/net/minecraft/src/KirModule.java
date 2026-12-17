@@ -329,6 +329,17 @@ public abstract class KirModule
         return this.missingReason == null;
     }
 
+    /**
+     * Whether the module works in this game: the version has what it changes (no unavailableBecause reason) and it
+     * could hook in (isAvailable). Unlike isAvailable, which modules override with their own checks, this always
+     * honours the version's reason. The settings screen grays out the modules this is false for, and lists them only
+     * while Show Unsupported Features is on (mod_Kirmod.isShown).
+     */
+    public final boolean isSupported()
+    {
+        return this.missingReason == null && this.isAvailable();
+    }
+
     /** The plugin this module belongs to (KirPlugin.KIRMOD for Kirmod's own). */
     public KirPlugin getPlugin()
     {
@@ -383,7 +394,7 @@ public abstract class KirModule
     /** Text shown by commands, e.g. "Efficient Furnaces: Optimized". */
     public String getDisplayString()
     {
-        return this.title + ": " + this.getValueName() + (this.isAvailable() ? "" : " (unavailable)");
+        return this.title + ": " + this.getValueName() + (this.isSupported() ? "" : " (unavailable)");
     }
 
     /** Button text for the settings screen, e.g. "Furnaces: Optimized". */

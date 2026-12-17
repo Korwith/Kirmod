@@ -75,10 +75,10 @@ public class KirModuleRenderCrashGuard extends KirModule
         lastSize = -1;
     }
 
-    /** Whether errors while drawing entities are caught now. */
+    /** Whether errors while drawing entities are caught now (never before 1.0: mod_Kirmod.markUnsupported). */
     boolean isGuarding()
     {
-        return this.enabled && this.getValue() == 1;
+        return this.enabled && this.getValue() == 1 && this.getMissingReason() == null;
     }
 
     public void update(Minecraft mc)

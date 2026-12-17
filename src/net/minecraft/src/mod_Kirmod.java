@@ -148,6 +148,7 @@ public class mod_Kirmod extends KirBaseMod
     public static final KirModuleMenuBlur MENU_BLUR = new KirModuleMenuBlur();
     public static final KirModuleDarkTheme DARK_THEME = new KirModuleDarkTheme();
     public static final KirModuleDarkThemeTint DARK_THEME_TINT = new KirModuleDarkThemeTint();
+    public static final KirModuleShowUnsupported SHOW_UNSUPPORTED = new KirModuleShowUnsupported();
     public static final KirModuleMusic MUSIC_FREQUENCY = new KirModuleMusic();
     public static final KirModuleMusicPitch MUSIC_PITCH = new KirModuleMusicPitch();
     public static final KirModuleMusicOption MUSIC_ORDER = KirModuleMusicOption.order();
@@ -184,6 +185,7 @@ public class mod_Kirmod extends KirBaseMod
 
     static
     {
+        markUnsupported();
         plugins.add(KirPlugin.KIRMOD);
         registerModule(FURNACES);
         registerModule(TILE_SUPPRESSOR);
@@ -253,6 +255,7 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(MENU_BLUR);
         registerModule(DARK_THEME);
         registerModule(DARK_THEME_TINT);
+        registerModule(SHOW_UNSUPPORTED);
 //#if MC >= b1.0
         registerModule(STATS_SCREEN);
 //#endif
@@ -266,6 +269,43 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(MUSIC_END);
         registerModule(RENDER_CRASH_GUARD);
         registerModule(INTEGRATED_SERVER);
+    }
+
+    /**
+     * Marks the modules that change nothing in this Minecraft version (unavailableBecause): they never run, and the
+     * settings screen lists them, grayed out, only while Show Unsupported Features is on. The textures were compared
+     * with each version's own terrain.png: an option whose tiles the version already has would switch between two
+     * identical pictures.
+     */
+    private static void markUnsupported()
+    {
+//#if MC < 1.0
+        RENDER_CRASH_GUARD.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " has no endermen (they came with Beta 1.8), whose held blocks are what this guards against, so this is off.");
+        MOB_SPAWNER_TEXTURE.unavailableBecause(alreadyLooksLikeThis("mob spawner"));
+        GRAVEL_TEXTURE.unavailableBecause(alreadyLooksLikeThis("gravel"));
+//#if MC < a1.2
+        GRASS_TEXTURE.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " doesn't color grass by biome (that came with Alpha 1.2), so Beta's gray grass top would stay gray.");
+        GLOWSTONE_TEXTURE.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " has no glowstone (it came with Alpha 1.2), so this is off.");
+//#else
+        GRASS_TEXTURE.unavailableBecause(alreadyLooksLikeThis("grass"));
+        GLOWSTONE_TEXTURE.unavailableBecause(alreadyLooksLikeThis("glowstone"));
+//#endif
+//#endif
+//#if MC < b1.0
+        // Alpha's iron, gold and diamond blocks are the Beta 1.1 tiles Legacy Storage Blocks draws.
+        STORAGE_BLOCKS.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + "'s storage blocks already have these textures (Beta 1.2 changed them), so this changes nothing.");
+        BRICKS_TEXTURE.unavailableBecause(alreadyLooksLikeThis("bricks"));
+        COBBLESTONE_TEXTURE.unavailableBecause(alreadyLooksLikeThis("cobblestone"));
+        WOOL_TEXTURE.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " has no colored wool (it came with Beta 1.2), so this is off.");
+//#elif MC < 1.2.4
+        WOOL_TEXTURE.unavailableBecause(alreadyLooksLikeThis("colored wool"));
+//#endif
+    }
+
+    /** The reason for a texture option whose tiles this version already has. */
+    private static String alreadyLooksLikeThis(String what)
+    {
+        return "Minecraft " + KirEdition.MC_VERSION + "'s " + what + " already looks like this, so this changes nothing.";
     }
 
     /** Kirmod's own version; omnimcp.json reads it from here for the file name. */
@@ -728,7 +768,16 @@ public class mod_Kirmod extends KirBaseMod
         return getEnabledModules(KirPlugin.KIRMOD, category);
     }
 
-    /** The enabled modules of one of a plugin's categories, in button order. */
+    /**
+     * Whether the settings screens list a module: an enabled one that works in this game (KirModule.isSupported), or
+     * any enabled one while Show Unsupported Features is on (grayed out then).
+     */
+    public static boolean isShown(KirModule module)
+    {
+        return module.enabled && (module.isSupported() || SHOW_UNSUPPORTED.showsUnsupported());
+    }
+
+    /** The modules of one of a plugin's categories the settings screen lists (isShown), in button order. */
     public static List getEnabledModules(KirPlugin plugin, String category)
     {
         ArrayList var1 = new ArrayList();
@@ -738,7 +787,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirModule var3 = (KirModule)var2.next();
 
-            if (var3.plugin == plugin && (category == null ? var3.getCategory() == null : category.equals(var3.getCategory())))
+            if (var3.plugin == plugin && isShown(var3) && (category == null ? var3.getCategory() == null : category.equals(var3.getCategory())))
             {
                 var1.add(var3);
             }
@@ -749,7 +798,8 @@ public class mod_Kirmod extends KirBaseMod
 
     /**
      * The categories with a button on the screen of category parent (null for the main screen): those
-     * with at least one enabled module in them or in a category under them, in order of their first module.
+     * with at least one listed module (isShown) in them or in a category under them, in order of their first
+     * module. A category whose every module is unsupported is left out while Show Unsupported Features is off.
      */
     public static List getCategories(String parent)
     {
@@ -766,7 +816,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirModule var6 = (KirModule)var2.next();
 
-            if (var6.plugin != plugin)
+            if (var6.plugin != plugin || !isShown(var6))
             {
                 continue;
             }

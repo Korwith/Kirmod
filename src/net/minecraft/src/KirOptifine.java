@@ -73,6 +73,13 @@ public final class KirOptifine
         }
     }
 
+    /** Whether OptiFine was ever made for this Minecraft version (from Beta 1.x; versions/<minecraft>/optifine.json). */
+//#if MC < b1.0
+    public static final boolean EXISTS_FOR_VERSION = false;
+//#else
+    public static final boolean EXISTS_FOR_VERSION = true;
+//#endif
+
     /** Whether OptiFine is running: the game's options enum has OptiFine's options. */
     public static boolean isInstalled()
     {

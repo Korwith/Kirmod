@@ -45,10 +45,19 @@ public class KirModuleStorageBlocks extends KirModule
 
     public String[] getTooltip()
     {
+        // Emerald blocks only from 1.3: before, the tooltip doesn't name a block the version doesn't have.
         return new String[] {
+//#if MC >= 1.3
             "Draws iron, gold, diamond and emerald blocks like old Minecraft: a shaded lower half on each side and a darker bottom.",
+//#else
+            "Draws iron, gold and diamond blocks like old Minecraft: a shaded lower half on each side and a darker bottom.",
+//#endif
             describeValue("Off", "the blocks look as in your texture pack."),
+//#if MC >= 1.3
             describeValue("On", "the old Beta 1.1 textures, and a matching emerald block. These replace your texture pack's.")
+//#else
+            describeValue("On", "the old Beta 1.1 textures. These replace your texture pack's.")
+//#endif
         };
     }
 

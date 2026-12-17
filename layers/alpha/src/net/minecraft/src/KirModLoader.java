@@ -192,10 +192,13 @@ public final class KirModLoader
         return null;
     }
 
-    /** Kirmod's mods, for mod_KirAlpha to pass Risugami's hooks on to. */
-    static BaseMod[] modArray()
+    /**
+     * Kirmod's mods, for mod_KirAlpha to pass Risugami's hooks on to. Typed KirBaseMod (only its constructor adds to
+     * the list): Alpha 1.1.2_01's BaseMod has no RegisterAnimation or OSDHook, KirBaseMod has them on every Alpha.
+     */
+    static KirBaseMod[] modArray()
     {
-        return (BaseMod[])mods.toArray(new BaseMod[mods.size()]);
+        return (KirBaseMod[])mods.toArray(new KirBaseMod[mods.size()]);
     }
 
     public static int getUniqueSpriteIndex(String path)

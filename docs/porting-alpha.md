@@ -90,8 +90,12 @@ they don't appear in Kirmod's settings at all (`//#if MC >= b1.0`).
 | **Held Item Name · `/rename` · `/clearname`** | Alpha's items have no names. |
 | **Sticky Pistons texture** | No pistons before Beta 1.7. |
 | **Capes** (screen stays, draws nothing) | Alpha draws no capes (no cloak field). `KirCapes` holds drawing code the skins screen shares, so it still compiles; `setShownCape` is a no-op. |
-| **OptiFine tab** | OptiFine starts with Beta 1.3; OptiArchive has nothing for Alpha. Grayed out as with no OptiFine installed. |
+| **OptiFine tab** | OptiFine starts with Beta 1.3; OptiArchive has nothing for Alpha. Hidden (`KirOptifine.EXISTS_FOR_VERSION`); grayed out with Show Unsupported Features on. |
 | Already unavailable before 1.3 or 1.0 | Multi-Core Chunks, Integrated Server Off, OptiFine Render Fix, End Sky/Weather, Beta Lighting (Alpha already lights like Beta), Panorama, End stone texture and End music. |
+| Unavailable: Alpha already looks like this (`mod_Kirmod.markUnsupported`) | Legacy Storage Blocks (Alpha's storage blocks are the Beta 1.1 tiles), and the Bricks, Cobblestone, Grass, Mob Spawner, Gravel and Glowstone textures, whose tiles are pixel-identical to Alpha's `terrain.png` (a1.1.2_01: no biome grass color, no glowstone). Wool: no colored wool before Beta 1.2. Render Crash Guard: no endermen before Beta 1.8. |
+
+Modules a version can't use are hidden in the settings screen; **Interface > Show Unsupported Features** (off by default)
+lists them grayed out, and a tab or group with nothing else in it with them (`mod_Kirmod.isShown`).
 
 **Kept, with Alpha code:** Global Grass/Foliage Color (Alpha's `MobSpawnerBase` biomes color grass from temperature and
 humidity like b1.7.3; the colormap has no setter, so its private array is overwritten), Auto Backup (the world keeps

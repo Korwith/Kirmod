@@ -173,7 +173,8 @@ public class GuiKirmodMusic extends GuiScreen
 
         for (int var14 = 0; var14 < var12.length; ++var14)
         {
-            if (var12[var14].isEnabled())
+            // Hidden while unsupported (Music: End before 1.0), unless Show Unsupported Features is on.
+            if (mod_Kirmod.isShown(var12[var14]))
             {
                 var13.add(var12[var14]);
             }
@@ -389,7 +390,7 @@ public class GuiKirmodMusic extends GuiScreen
                 KirMusic.readDurations(var6.tracks);
             }
         }
-        else if (var4.type == Row.OPTION && ((KirModule)var4.target).isAvailable())
+        else if (var4.type == Row.OPTION && ((KirModule)var4.target).isSupported())
         {
             // An option this version can't have is greyed out and ignores clicks (its tooltip says why).
             this.playClick();
@@ -894,7 +895,7 @@ public class GuiKirmodMusic extends GuiScreen
 
     private void drawOption(KirModule module, int x, int y, int w, boolean hovered)
     {
-        boolean var6 = this.isMissing(module) || !module.isAvailable();
+        boolean var6 = this.isMissing(module) || !module.isSupported();
         drawRect(x, y, x + w, y + OPTION_H, hovered ? 0x60FFFFFF : 0x40000000);
 
         if (hovered)

@@ -124,7 +124,14 @@ public class KirModuleTexture extends KirModule
             new String[] {
                 "Gives every ore a border in the color of what it drops, as in Kirpack, so ores stand out from stone.",
                 describeValue("Off", "ores as in your texture pack."),
+                // Only the ores this version has: lapis from Beta 1.2, emerald (and Rubies' ruby ore) from 1.3.
+//#if MC >= 1.3
                 describeValue("On", "coal, iron, gold, redstone, lapis, diamond and emerald ore get outlines (ruby ore too, with Rubies on)."),
+//#elif MC >= b1.0
+                describeValue("On", "coal, iron, gold, redstone, lapis and diamond ore get outlines."),
+//#else
+                describeValue("On", "coal, iron, gold, redstone and diamond ore get outlines."),
+//#endif
                 note("Replaces your texture pack's ore tiles while On.")
             });
     }

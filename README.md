@@ -93,6 +93,11 @@ Most features work on every version. These are the exceptions:
 | Integrated Server Off | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Not yet |
 | OptiFine Render Fix | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
 | End Overworld Sky | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| Render Crash Guard | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Legacy Storage Blocks | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Classic Textures: Bricks · Cobblestone | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Classic Textures: Grass · Mob Spawner · Gravel · Glowstone | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Classic Textures: Wool | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes |
 | Beta Lighting | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Dynamic Lights | Blocks only | Blocks only | Blocks only | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Held Item Name | — | — | Yes | Yes | Yes | Yes | Yes | Yes | — | — | — | — |
@@ -106,6 +111,9 @@ Most features work on every version. These are the exceptions:
 | Texture Packs (screen and bundled packs) | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 
 **Yes**: works · **—**: not needed or not possible there (vanilla already does it, or the version lacks it) · **Not yet**: not ported yet
+
+The settings screen hides what can't work in your version, and any tab left empty. To list those features anyway, grayed
+out with the reason in their tooltip, turn on **Interface > Show Unsupported Features**.
 
 ---
 

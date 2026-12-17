@@ -158,6 +158,9 @@ public class GuiKirmod extends KirScreenBase
     private float scroll;
     private String searchText = "";
 
+    /** Show Unsupported Features as the sidebar and rows were built with (see updateScreen). */
+    private boolean showingUnsupported;
+
     /** The sidebar (plugin headings and tabs, as SideItems), the search box and the rows on the right (rebuilt by initGui). */
     private List tabs = new ArrayList();
     private int sidebarBottom;
@@ -308,6 +311,7 @@ public class GuiKirmod extends KirScreenBase
             this.mc.ingameGUI = new KirHudHider(this.mc, this.hiddenHud);
         }
 
+        this.showingUnsupported = mod_Kirmod.SHOW_UNSUPPORTED.showsUnsupported();
         this.tabs = buildSidebar();
 
         SideItem var0Tab = this.selectedCategory == null ? null : this.findTab(this.selectedPlugin, this.selectedCategory);
@@ -561,7 +565,9 @@ public class GuiKirmod extends KirScreenBase
 
                 // Without OptiFine nothing is in the OptiFine tab (OptiFine Patches is under General then), but the
                 // tab stays, grayed out, where it would be: after the tab of the module registered before the patches.
-                if (var2 == KirPlugin.KIRMOD && !KirOptifine.isInstalled() && !var3.contains(KirModule.CATEGORY_OPTIFINE_TAB))
+                // There is no OptiFine for Alpha: there the tab is an unsupported feature, listed only with Show
+                // Unsupported Features on.
+                if (var2 == KirPlugin.KIRMOD && !KirOptifine.isInstalled() && !var3.contains(KirModule.CATEGORY_OPTIFINE_TAB) && (KirOptifine.EXISTS_FOR_VERSION || mod_Kirmod.SHOW_UNSUPPORTED.showsUnsupported()))
                 {
                     var3 = new ArrayList(var3);
 //#if MC < b1.0
@@ -1024,7 +1030,7 @@ public class GuiKirmod extends KirScreenBase
     /** Whether a module's row has a preview dropdown. */
     private boolean hasPreview(KirModule module)
     {
-        return module.isAvailable() && module.getPreviewHeight(this.getPreviewWidth()) > 0;
+        return module.isSupported() && module.getPreviewHeight(this.getPreviewWidth()) > 0;
     }
 
     /**
@@ -1494,7 +1500,7 @@ public class GuiKirmod extends KirScreenBase
             return;
         }
 
-        if (!var7.isAvailable() || var7.getLockedMessage() != null)
+        if (!var7.isSupported() || var7.getLockedMessage() != null)
         {
             // Greyed out (unavailable in this version, or locked): the tooltip says why, and the value stays as it
             // is; the chat that would say so is hidden behind this screen.
@@ -1609,6 +1615,13 @@ public class GuiKirmod extends KirScreenBase
     public void updateScreen()
     {
         this.searchField.updateCursorCounter();
+
+        // Show Unsupported Features changes which tabs and rows there are: lay the screen out again, as on a resize.
+        if (this.showingUnsupported != mod_Kirmod.SHOW_UNSUPPORTED.showsUnsupported())
+        {
+            KirCompat.buttons(this).clear();
+            this.initGui();
+        }
     }
 
     /**
@@ -2130,7 +2143,7 @@ public class GuiKirmod extends KirScreenBase
     {
         drawRect(left, y, right, y + ROW_H, hovered ? COLOR_PANEL_HOVER : COLOR_PANEL);
         int var5 = y + (ROW_H - 8) / 2;
-        int var6 = module.isAvailable() && module.getLockedMessage() == null ? COLOR_TEXT : COLOR_TEXT_DIM;
+        int var6 = module.isSupported() && module.getLockedMessage() == null ? COLOR_TEXT : COLOR_TEXT_DIM;
         int var7;
 
         if (isCheckbox(module))
@@ -2552,7 +2565,7 @@ public class GuiKirmod extends KirScreenBase
         {
             KirModule var3 = (KirModule)hovered;
             String[] var4 = var3.getTooltip();
-            var2.add("§e" + var3.getTitle() + (var3.isAvailable() ? "" : " §c(unavailable)"));
+            var2.add("§e" + var3.getTitle() + (var3.isSupported() ? "" : " §c(unavailable)"));
 
             if (var3.getMissingReason() != null)
             {
