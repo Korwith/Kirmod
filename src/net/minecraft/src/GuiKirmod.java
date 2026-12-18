@@ -60,6 +60,9 @@ public class GuiKirmod extends KirScreenBase
     private static final int DONE_ID = 6;
     private static final int MUSIC_ID = 7;
 
+    /** The yes/no question of a module's getChangeWarning (turning a security fix off). */
+    private static final int WARNING_ID = 8;
+
     /** How long the mouse has to rest on something before its tooltip shows, in milliseconds. */
     private static final long TOOLTIP_DELAY = 500L;
 
@@ -205,6 +208,10 @@ public class GuiKirmod extends KirScreenBase
 
     /** The slider being dragged, or null; whether the scrollbar is. */
     private KirModule draggedSlider;
+
+    /** The module and value waiting for the answer to its warning (WARNING_ID), or null. */
+    private KirModule warnedModule;
+    private int warnedValue;
     private boolean draggingScrollbar;
     private int scrollbarGrab;
 
@@ -1345,6 +1352,16 @@ public class GuiKirmod extends KirScreenBase
             mod_Kirmod.resetAll();
         }
 
+        if (par2 == WARNING_ID && this.warnedModule != null)
+        {
+            if (par1)
+            {
+                this.warnedModule.setValue(this.warnedValue, false);
+            }
+
+            this.warnedModule = null;
+        }
+
         this.mc.displayGuiScreen(this);
     }
 
@@ -1526,7 +1543,21 @@ public class GuiKirmod extends KirScreenBase
         else
         {
             this.playClick();
-            var7.cycleValue(par3 == 1 || KirUtil.shiftDown() ? -1 : 1);
+            int var9 = var7.getValueNames().length;
+            int var10 = ((var7.getValue() + (par3 == 1 || KirUtil.shiftDown() ? -1 : 1)) % var9 + var9) % var9;
+            String[] var11 = var7.getChangeWarning(var10);
+
+            if (var11 != null)
+            {
+                // Turning a security fix off (say): asked first, and set only on yes (confirmClicked).
+                this.warnedModule = var7;
+                this.warnedValue = var10;
+                this.mc.displayGuiScreen(KirCompat.yesNo(this, var11[0], var11[1], WARNING_ID));
+            }
+            else
+            {
+                var7.setValue(var10);
+            }
         }
     }
 
@@ -2675,7 +2706,7 @@ public class GuiKirmod extends KirScreenBase
     /** What a built-in category is for, or null for one another mod added. */
     private static String getCategoryDescription(String category)
     {
-        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings, a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : (KirModule.CATEGORY_CONVENIENCE.equals(category) ? "Inventory Tweaks and Click Tweaks: sorting, shortcuts and click tricks for chests and the inventory." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null)))))))))))));
+        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings, a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : KirModule.CATEGORY_SECURITY.equals(category) ? "Fixes for security holes in Minecraft itself. Leave these on." : (KirModule.CATEGORY_CONVENIENCE.equals(category) ? "Inventory Tweaks and Click Tweaks: sorting, shortcuts and click tricks for chests and the inventory." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : null)))))))))))));
     }
 
     /** One line of the sidebar: a plugin's heading (category null) or one of its tabs. */

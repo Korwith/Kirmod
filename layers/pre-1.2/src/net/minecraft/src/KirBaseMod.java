@@ -126,13 +126,26 @@ public abstract class KirBaseMod extends BaseMod
         }
     }
 
-    /* ModLoader Beta 1.7.3's hooks, passed on. */
+    /* ModLoader Beta 1.6.6's and 1.7.3's hooks, passed on. */
 
     public final String Version()
     {
         return this.getVersion();
     }
 
+//#if MC < b1.7
+    // ModLoader Beta 1.6.6's tick hooks return nothing: a hook stays on until SetInGameHook/SetInGUIHook turns it off.
+    public final void OnTickInGame(Minecraft mc)
+    {
+        this.loadOnce();
+        this.onTickInGame(partialTicks(mc), mc);
+    }
+
+    public final void OnTickInGUI(Minecraft mc, GuiScreen screen)
+    {
+        this.loadOnce();
+        this.onTickInGUI(partialTicks(mc), mc, screen);
+//#else
     public final boolean OnTickInGame(Minecraft mc)
     {
         this.loadOnce();
@@ -143,6 +156,7 @@ public abstract class KirBaseMod extends BaseMod
     {
         this.loadOnce();
         return this.onTickInGUI(partialTicks(mc), mc, screen);
+//#endif
 //#else
         return this.onTickInGUI(partialTicks, mc, screen);
 //#endif

@@ -55,6 +55,7 @@ import net.minecraft.client.Minecraft;
  *   - KirModuleRenderCrashGuard  Render Crash Guard (Other; from EndermanCrashFix)
  *   - KirModuleOptifineRenderFix OptiFine Render Fix (OptiFine Patches; KirPlayerManager sends chunks out to the render distance)
  *   - KirModuleMultiCoreChunks Multi-Core Chunks (OptiFine Patches; KirChunkBuilder, KirChunkCache, KirTessellator)
+ *   - KirModuleLog4jFix        Log4j Exploit Fix (Security Fixes; 1.7 and later, which log through Log4j 2)
  *
  * KirRename adds /rename and /clearname (from InventoryManagerPlus).
  *
@@ -100,8 +101,8 @@ public class mod_Kirmod extends KirBaseMod
     public static final KirModuleFestiveChests FESTIVE_CHESTS = new KirModuleFestiveChests();
     public static final KirModuleStorageBlocks STORAGE_BLOCKS = new KirModuleStorageBlocks();
     public static final KirModuleRubies RUBIES = new KirModuleRubies();
-//#if MC >= b1.0
-    // Alpha has no pistons (they came with Beta 1.7).
+//#if MC >= b1.7
+    // Alpha and Beta 1.6.6 have no pistons (they came with Beta 1.7).
     public static final KirModuleStickyPistons STICKY_PISTONS = new KirModuleStickyPistons();
 //#endif
     public static final KirModuleTexture ORE_OUTLINES = KirModuleTexture.oreOutlines();
@@ -161,6 +162,10 @@ public class mod_Kirmod extends KirBaseMod
     public static final KirModuleIntegratedServer INTEGRATED_SERVER = new KirModuleIntegratedServer();
     public static final KirModuleOptifineRenderFix OPTIFINE_RENDER_FIX = new KirModuleOptifineRenderFix();
     public static final KirModuleMultiCoreChunks MULTICORE_CHUNKS = new KirModuleMultiCoreChunks();
+//#if MC >= 1.7
+    /** Security Fixes: Log4Shell, in the versions that log through Log4j 2 (from 1.7). On by default; turning it off asks. */
+    public static final KirModuleLog4jFix LOG4J_FIX = new KirModuleLog4jFix();
+//#endif
 
 //#if MC >= b1.0
     /** Click Tweaks (1.39; the Kirmod Inventory plugin before). Left out on Alpha, whose inventory has no container. */
@@ -196,7 +201,7 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(FESTIVE_CHESTS);
         registerModule(STORAGE_BLOCKS);
         registerModule(RUBIES);
-//#if MC >= b1.0
+//#if MC >= b1.7
         registerModule(STICKY_PISTONS);
 //#endif
         registerModule(ORE_OUTLINES);
@@ -269,6 +274,9 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(MUSIC_END);
         registerModule(RENDER_CRASH_GUARD);
         registerModule(INTEGRATED_SERVER);
+//#if MC >= 1.7
+        registerModule(LOG4J_FIX);
+//#endif
     }
 
     /**
@@ -294,11 +302,14 @@ public class mod_Kirmod extends KirBaseMod
 //#if MC < b1.0
         // Alpha's iron, gold and diamond blocks are the Beta 1.1 tiles Legacy Storage Blocks draws.
         STORAGE_BLOCKS.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + "'s storage blocks already have these textures (Beta 1.2 changed them), so this changes nothing.");
-        BRICKS_TEXTURE.unavailableBecause(alreadyLooksLikeThis("bricks"));
-        COBBLESTONE_TEXTURE.unavailableBecause(alreadyLooksLikeThis("cobblestone"));
         WOOL_TEXTURE.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " has no colored wool (it came with Beta 1.2), so this is off.");
 //#elif MC < 1.2.4
         WOOL_TEXTURE.unavailableBecause(alreadyLooksLikeThis("colored wool"));
+//#endif
+//#if MC < b1.7
+        // Beta 1.7 changed the brick and cobblestone tiles: Alpha and Beta 1.6.6 have the ones these options bring back.
+        BRICKS_TEXTURE.unavailableBecause(alreadyLooksLikeThis("bricks"));
+        COBBLESTONE_TEXTURE.unavailableBecause(alreadyLooksLikeThis("cobblestone"));
 //#endif
 //#if MC >= 1.8
         MULTICORE_CHUNKS.unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " builds chunks on worker threads of its own (it came with 1.8), so this has nothing to do.");

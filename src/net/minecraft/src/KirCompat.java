@@ -4362,8 +4362,8 @@ public final class KirCompat
 //#if MC < a1.2
         // Alpha's tile entities have no removed flag: one is gone when the world has another (or none) there.
         return tileEntity.world == null || tileEntity.world.getBlockTileEntity(tileEntity.x, tileEntity.y, tileEntity.z) != tileEntity;
-//#elif MC < b1.0
-        // Alpha's tile entities have no removed flag: one is gone when the world has another (or none) there.
+//#elif MC < b1.7
+        // Before Beta 1.7 (pistons) tile entities have no removed flag: one is gone when the world has another (or none) there.
         return tileEntity.worldObj == null || tileEntity.worldObj.getBlockTileEntity(tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord) != tileEntity;
 //#elif MC < 1.0
         return tileEntity.func_31006_g();

@@ -1,4 +1,4 @@
-//#if MC >= b1.0
+//#if MC >= b1.7
 package net.minecraft.src;
 
 import java.util.ArrayList;

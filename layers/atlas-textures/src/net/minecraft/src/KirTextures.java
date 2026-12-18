@@ -38,7 +38,7 @@ public class KirTextures
             ModLoader.addAnimation(KirModuleRubies.getTilesFX(mc));
         }
 
-//#if MC >= b1.0
+//#if MC >= b1.7
         if (mod_Kirmod.STICKY_PISTONS.isEnabled() && KirModuleStickyPistons.hasTiles())
         {
             ModLoader.addAnimation(KirModuleStickyPistons.getTilesFX(mc));

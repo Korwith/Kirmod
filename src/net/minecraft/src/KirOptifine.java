@@ -73,8 +73,11 @@ public final class KirOptifine
         }
     }
 
-    /** Whether OptiFine was ever made for this Minecraft version (from Beta 1.x; versions/<minecraft>/optifine.json). */
-//#if MC < b1.0
+    /**
+     * Whether OptiFine was ever made for this Minecraft version (from Beta 1.7.3; versions/<minecraft>/optifine.json). Beta
+     * 1.6.6 only had its forerunners, OptiFog and Optimine, whose settings aren't OptiFine's.
+     */
+//#if MC < b1.7
     public static final boolean EXISTS_FOR_VERSION = false;
 //#else
     public static final boolean EXISTS_FOR_VERSION = true;

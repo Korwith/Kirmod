@@ -2,14 +2,14 @@
 
 The full build, layout, porting and per-version notes (formerly the README).
 
-Performance enhancement and improvement mod for Minecraft Alpha 1.1.2_01 and 1.2.6, Beta 1.7.3, 1.0, 1.1, 1.2.3, 1.2.5,
+Performance enhancement and improvement mod for Minecraft Alpha 1.1.2_01 and 1.2.6, Beta 1.6.6 and 1.7.3, 1.0, 1.1, 1.2.3, 1.2.5,
 1.3.2, 1.4.7, 1.5.2 (ModLoader), 1.6.4, 1.7.10, 1.8.8 and 1.8.9.
 
 **[Downloads](https://github.com/Korwith/Kirmod/tree/downloads)** · [Kirmod Extras downloads](https://github.com/Korwith/Kirmod-Extras/tree/downloads)
 
 ## Installing
 
-- **Beta 1.7.3, 1.0, 1.1, 1.2.5, 1.3.2, 1.4.7, 1.5.2**: install Risugami's ModLoader for that version, and put
+- **Beta 1.6.6, Beta 1.7.3, 1.0, 1.1, 1.2.5, 1.3.2, 1.4.7, 1.5.2**: install Risugami's ModLoader for that version, and put
   `mod_Kirmod-<version>-mc<minecraft>.zip` in `.minecraft/mods/` (Beta 1.7.3's file is `...-mcb1.7.3.zip`).
 - **1.6.4, 1.7.10, 1.8.8, 1.8.9**: there is no ModLoader for these versions, so Kirmod brings a small one of its own: install the zip
   as a **jar mod** (MultiMC/Prism: *Edit instance > Version > Add to Minecraft.jar*; or copy its contents into
@@ -48,12 +48,12 @@ python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --co
 | Path | What it is |
 |---|---|
 | `src/` | The code every version shares: nearly all of Kirmod, `KirCompat` and the `Kir*Base` classes included. Where versions differ, a class holds each version's lines between `//#if MC` lines (see below). A class only some versions have is wrapped in one `//#if` (the Integrated Server Off classes: `MC >= 1.3 && MC < 1.7`; the Icon-based block texture modules and `KirIconOverride`: `MC >= 1.5`). |
-| `layers/atlas-textures/` | Code more than one version shares: the block texture modules of the versions before 1.5 (terrain.png tiles drawn by `TextureFX` animations, added through `KirAnimations`), and those versions' texture pack screen and `KirTexturePacks` (Alpha 1.1.2_01, which has no texture packs, on Kirmod's own pack list). Listed in the `layers.txt` of Beta 1.7.3 to 1.4.7. |
+| `layers/atlas-textures/` | Code more than one version shares: the block texture modules of the versions before 1.5 (terrain.png tiles drawn by `TextureFX` animations, added through `KirAnimations`), and those versions' texture pack screen and `KirTexturePacks` (Alpha 1.1.2_01, which has no texture packs, on Kirmod's own pack list). Listed in the `layers.txt` of Beta 1.6.6 to 1.4.7. |
 | `layers/texture-packs/` | The Texture Packs screen of 1.5.2 and later (`GuiKirmodTexturePacks`, `KirPackFiles`, `KirTexturePacks`) and `KirLegacyPack`, which serves the bundled 1.4 packs in those versions' layout (see Texture packs from 1.5). Listed in the `layers.txt` of 1.5.2, 1.6.4 and 1.7.10. |
 | `versions/<minecraft>/src/` | What only that version has: stand-ins that replace a shared class whole and classes no other version could share (Alpha 1.1.2_01's texture pack classes, `KirPack*`: see porting-alpha.md). A version's own way of making a call goes in the shared class under `//#if MC`, never in a copy here. |
-| `layers/pre-integrated-server/` | What the versions before 1.3 (Beta 1.7.3, 1.0, 1.1, 1.2.5) share: no integrated server, so singleplayer runs on the client. Kirmod's frame hook is an `EntityRendererProxy` subclass and its world tick hook a `KirTileEntityList` (there is no profiler instance to hook), `KirInteraction`'s player controllers subclass each of `PlayerControllerSP`/`Creative`/`MP`, backups save on the client thread and hold the File IO thread during the copy, `KirTextField` stands in for `GuiTextField` (`renames.txt`), and the modules for what these versions lack say so (Integrated Server, OptiFine Render Fix, Rubies, End Overworld Sky, Multi-Core Chunks). |
-| `layers/pre-1.2/` | What Alpha, Beta 1.7.3, 1.0 and 1.1 share on top of that: `KirBaseMod` (ModLoader's capitalized hooks). (Text trimming and wrapping, `KirFont`, is in `src/` behind `//#if MC < 1.2.4`: 1.2.3 needs it too.) |
-| `layers/pre-1.0/` | What Alpha and Beta 1.7.3 share: Beta Lighting as unavailable, plain chests (`KirModuleChests`), Beta's block renderer and player model (`KirRenderBlocks`, `KirSkinModel`). |
+| `layers/pre-integrated-server/` | What the versions before 1.3 (Beta 1.6.6, 1.7.3, 1.0, 1.1, 1.2.5) share: no integrated server, so singleplayer runs on the client. Kirmod's frame hook is an `EntityRendererProxy` subclass and its world tick hook a `KirTileEntityList` (there is no profiler instance to hook), `KirInteraction`'s player controllers subclass each of `PlayerControllerSP`/`Creative`/`MP`, backups save on the client thread and hold the File IO thread during the copy, `KirTextField` stands in for `GuiTextField` (`renames.txt`), and the modules for what these versions lack say so (Integrated Server, OptiFine Render Fix, Rubies, End Overworld Sky, Multi-Core Chunks). |
+| `layers/pre-1.2/` | What Alpha, Beta 1.6.6 and 1.7.3, 1.0 and 1.1 share on top of that: `KirBaseMod` (ModLoader's capitalized hooks). (Text trimming and wrapping, `KirFont`, is in `src/` behind `//#if MC < 1.2.4`: 1.2.3 needs it too.) |
+| `layers/pre-1.0/` | What Alpha and Beta (1.6.6, 1.7.3) share: Beta Lighting as unavailable, plain chests (`KirModuleChests`), Beta's block renderer and player model (`KirRenderBlocks`, `KirSkinModel`). |
 | `layers/alpha/` | Alpha only: Kirmod's own ModLoader hooks on top of Risugami's Alpha ModLoader (`KirModLoader`, `KirBaseMod`, and a `KirFrameHook` that replaces the entity renderer), and capes (`KirAlphaCape`: Alpha draws none, so Kirmod's player renderer draws the chosen one as Beta does). See [porting-alpha.md](porting-alpha.md). |
 | `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in the `layers.txt` of 1.6.4, 1.7.10, 1.8.8 and 1.8.9, with its `BaseMod` and `ModLoaderCompat`. |
 | `layers/netty-server/` | 1.7.10, 1.8.8 and 1.8.9: the stand-ins of `KirLocalGame` and `KirLocalServer` saying Integrated Server Off is not ported from 1.7 (the integrated server's connection is Netty's from then). |
@@ -63,7 +63,7 @@ python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --co
 | `versions/<minecraft>/optifine.json` | The OptiFine build made for that version, linked from DOWNLOADS.md (never bundled): its file in [OptiArchive](https://github.com/Korwith/OptiArchive), the archive commit it is read from, and its sha256 (`ci/optifine.py --update` picks them). |
 | `versions/<minecraft>/mappings.tsv.gz` | The version's MCP names and their obfuscated names, from `ci/extract_mappings.py`. |
 | `versions/<minecraft>/invtweaks-tree.txt` | Items added in that version, added to Inventory Tweaks' default tree. |
-| `versions/<minecraft>/renames.txt` | Before 1.3: vanilla classes the shared sources name otherwise (`Vec3 Vec3D`; `GuiTextField KirTextField`), renamed in every laid-out source. 1.8 renames `EntityClientPlayerMP` (merged into `EntityPlayerSP`), puts Kirmod's stand-ins in for `Tessellator` and `GL11` (the stand-in's own source is left alone, and an import of the old class elsewhere dropped), and renames one member, `member fontRenderer fontRendererObj` (Minecraft's font renderer, everywhere the sources use it). Alpha adds `members b1.7.3` (every member Kirmod names as Beta 1.7.3's MCP does is renamed to Alpha's name for the same searge number, in code only), `keep <name>` (a name left out of that) and, for Alpha 1.1.2_01, `package -` (its classes are all in the default package: the laid-out sources go there too). |
+| `versions/<minecraft>/renames.txt` | Before 1.3: vanilla classes the shared sources name otherwise (`Vec3 Vec3D`; `GuiTextField KirTextField`), renamed in every laid-out source. 1.8 renames `EntityClientPlayerMP` (merged into `EntityPlayerSP`), puts Kirmod's stand-ins in for `Tessellator` and `GL11` (the stand-in's own source is left alone, and an import of the old class elsewhere dropped), and renames one member, `member fontRenderer fontRendererObj` (Minecraft's font renderer, everywhere the sources use it). Alpha and Beta 1.6.6 add `members b1.7.3` (every member Kirmod names as Beta 1.7.3's MCP does is renamed to that version's name for the same searge number, in code only: MCP 4.1 left some of them unnamed, `StatFileWriter.writeStat` is `func_27184_a`), `keep <name>` (a name left out of that) and, for Alpha 1.1.2_01, `package -` (its classes are all in the default package: the laid-out sources go there too). |
 | `versions/<minecraft>/names.txt` | Alpha 1.1.2_01: `<searge name> <name>` lines MCPCommit renames the decompiled game with (omnimcp.json's `names`), so it compiles under Alpha 1.2.6's names. Generated with its `mappings.tsv.gz` by `ci/extract_mappings.py` from the two decompiled workspaces (see porting-alpha.md); its `mappings.tsv.gz` has `A` lines (aliases) the member renames use. |
 | `versions/<minecraft>/libraries/` | Alpha: compile-only copies of Risugami's `BaseMod`/`ModLoader` under their real names, never shipped (MCP 2.5 can't decompile ModLoader without renaming it for good). |
 | `versions/<minecraft>/textures.txt` | 1.5.2 and later: images exported as block icons (`textures/blocks/kirmod_*.png`; under `assets/minecraft/` from 1.6, with a `root` line). |
@@ -152,6 +152,13 @@ nestable, with conditions on `MC`, the version being built:
   Beta's model (no outer layer). Everything else works: the settings screen, the OptiFine tab, Inventory and Click
   Tweaks, block textures, Tile Suppressor and Sign Ticking, Efficient Furnaces, Backups, the music player, skins,
   capes and texture packs, CommandLib.
+- **Beta 1.6.6**: MCP 4.1 and ModLoader b1.6.6, laid out like Beta 1.7.3 (the same layers) with `members b1.7.3` in its
+  `renames.txt` for the members MCP 4.1 left unnamed. What Beta 1.7 brought is left out with `//#if MC < b1.7`: no
+  pistons (Sticky Piston Sides and Tile Suppressor's moving pistons), no removed flag on tile entities (a tile entity is
+  gone when the world has another there, as in Alpha), tick hooks that return nothing in ModLoader b1.6.6
+  (`KirBaseMod`), and Alpha's bricks and Beta's cobblestone are already its own tiles (both options unsupported). No
+  OptiFine was made for it (only its forerunners OptiFog and Optimine), so it has no `optifine.json` and the OptiFine
+  tab is unsupported, as on Alpha.
 - **1.3.2**: MCP 7.2 with Risugami's ModLoader (downloaded from archive.org, checked by sha256).
 - **1.4.7**: MCP 7.26a and ModLoader 1.4.7. Adds what 1.4 changed: click modes, anvil and beacon screens and
   items for Inventory Tweaks, command blocks and beacons that Tile Suppressor never freezes, beacon beams kept
@@ -284,6 +291,7 @@ of the years before 1.3, nor Light (`L`), which lacks most of the video settings
 
 | Minecraft | OptiFine |
 |---|---|
+| Beta 1.6.6 | none (only OptiFog and Optimine, which aren't OptiFine) |
 | Beta 1.7.3 | beta_OptiFine_1.7.3_HD_G |
 | 1.0 | OptiFine_1.0.0_HD_D3 |
 | 1.1 | OptiFine_1.1_HD_D6 |
@@ -313,6 +321,22 @@ are the static array of options it lays out, and OptiFine's options are the ones
 enum, from `FOG_FANCY` on, in every version (`KirCompat.optionsClass()` and the calls next to it, per version). Without
 OptiFine running (not installed, or installed in `mods/` on Beta 1.7.3–1.5.2, where the game's classes win), the tab is
 grayed out.
+
+## Security Fixes (1.40)
+
+A tab for fixes to security holes in Minecraft itself (`KirModule.CATEGORY_SECURITY`). Its one module, **Log4j Exploit
+Fix** (`KirModuleLog4jFix`, key `log4jFix`, `/kirmod log4jfix`), is only in the versions that log through Log4j 2: 1.7.10,
+1.8.8 and 1.8.9 (the class and its registration are `//#if MC >= 1.7`; Minecraft took up Log4j in 1.7). Their Log4j,
+2.0-beta9, looks up every `${...}` in a logged message, chat lines included (`MessagePatternConverter` runs the
+configuration's `StrSubstitutor` over it), and its `jndi` lookup loads and runs code from any server the text names:
+Log4Shell, CVE-2021-44228. The fix takes `jndi` out of the lookup table (`Interpolator.lookups`; `strLookupMap` in later
+Log4j) of every Log4j context, from `install()` (before any server is joined) and again every 200 frames in case Log4j
+is configured again. It is all reflection, so a launcher's own patched Log4j (MultiMC and Prism ship 2.17+) is fine:
+there the table has no live JNDI lookup and nothing changes. The tooltip says what the last check found.
+
+It is on by default. Turning it off puts the lookups back, and asks first: `KirModule.getChangeWarning(value)` gives a
+question and a line, which the settings screen asks as a yes/no question (`GuiKirmod`, `WARNING_ID`) before changing the
+value; a chat command or hotkey changes it and says the warning in chat (`KirModule.setValue`).
 
 ## Dynamic Lights (1.40)
 

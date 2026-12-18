@@ -89,6 +89,12 @@ public abstract class KirModule
     /** Category of everything else; shown under Kirmod > Other... */
     public static final String CATEGORY_OTHER = "Other";
 
+    /**
+     * Category of fixes for security holes in the game itself (1.40: the Log4j exploit fix of 1.7 and later, on by
+     * default; turning one off asks first, see getChangeWarning). The Security Fixes tab.
+     */
+    public static final String CATEGORY_SECURITY = "Security Fixes";
+
     private final String key;
     private final String title;
     private final String buttonTitle;
@@ -412,8 +418,27 @@ public abstract class KirModule
         return null;
     }
 
+    /**
+     * A warning about changing to value (turning a security fix off, say), or null for none: the question and the line
+     * under it. The settings screen asks it as a yes/no question before the change; a chat command or hotkey makes the
+     * change and says the warning in chat.
+     */
+    public String[] getChangeWarning(int value)
+    {
+        return null;
+    }
+
     /** Sets the value, applies it to the running game and saves the config. */
     public void setValue(int value)
+    {
+        this.setValue(value, true);
+    }
+
+    /**
+     * Like setValue(int); warn is false once the player has answered getChangeWarning's question (in the settings
+     * screen), true to say the warning in chat.
+     */
+    void setValue(int value, boolean warn)
     {
         String var2 = value != this.value ? this.getLockedMessage() : null;
 
@@ -429,9 +454,23 @@ public abstract class KirModule
             return;
         }
 
+        String[] var4 = warn && value != this.value ? this.getChangeWarning(value) : null;
+
         if (this.applyValue(value))
         {
             mod_Kirmod.saveConfig();
+
+            if (var4 != null)
+            {
+                Minecraft var5 = ModLoader.getMinecraftInstance();
+
+                if (var5 != null && var5.ingameGUI != null && var5.theWorld != null)
+                {
+                    KirCompat.printChat(var5, "§c" + var4[0] + " " + var4[1]);
+                }
+
+                KirUtil.log(this.title + " set to " + this.getValueName() + ": " + var4[1], (Throwable)null);
+            }
         }
     }
 
