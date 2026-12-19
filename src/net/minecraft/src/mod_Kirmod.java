@@ -156,6 +156,7 @@ public class mod_Kirmod extends KirBaseMod
     public static final KirModuleMusicOption MUSIC_SOUND_TEST = KirModuleMusicOption.soundTest();
     public static final KirModuleMusicOption MUSIC_0X10C = KirModuleMusicOption.x10c();
     public static final KirModuleMusicOption MUSIC_DISCS = KirModuleMusicOption.discs();
+    public static final KirModuleMusicOption MUSIC_ALBUM_ONLY = KirModuleMusicOption.albumOnly();
     public static final KirModuleMusicOption MUSIC_NETHER = KirModuleMusicOption.nether();
     public static final KirModule MUSIC_END = KirCompat.HAS_END ? KirModuleMusicOption.end() : KirModuleMusicOption.end().unavailableBecause("Minecraft " + KirEdition.MC_VERSION + " has no End (it came with 1.0), so this is off.");
     public static final KirModuleRenderCrashGuard RENDER_CRASH_GUARD = new KirModuleRenderCrashGuard();
@@ -270,6 +271,7 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(MUSIC_SOUND_TEST);
         registerModule(MUSIC_0X10C);
         registerModule(MUSIC_DISCS);
+        registerModule(MUSIC_ALBUM_ONLY);
         registerModule(MUSIC_NETHER);
         registerModule(MUSIC_END);
         registerModule(RENDER_CRASH_GUARD);

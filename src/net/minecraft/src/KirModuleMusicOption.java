@@ -1,9 +1,9 @@
 package net.minecraft.src;
 
 /**
- * One of the Music screen's options (1.36): Order, Sound Test, 0x10c, Music Discs, Nether Soundtrack and
- * End Soundtrack. They are plain values read by KirMusic; the module only keeps them in Kirmod.cfg. Its
- * category, CATEGORY_MUSIC, keeps them out of the settings screen.
+ * One of the Music screen's options (1.36): Order, Sound Test, 0x10c, Music Discs, Album-Only Songs, Nether
+ * Soundtrack and End Soundtrack. They are plain values read by KirMusic; the module only keeps them in
+ * Kirmod.cfg. Its category, CATEGORY_MUSIC, keeps them out of the settings screen.
  */
 public class KirModuleMusicOption extends KirModule
 {
@@ -69,6 +69,16 @@ public class KirModuleMusicOption extends KirModule
         return new KirModuleMusicOption("musicDiscs", "Music Discs", OFF_ON, 0, new String[] {
             "Adds the soundtrack's music disc songs (13, cat, blocks, chirp...) to its playlist.",
             note("All Music always has them.")
+        });
+    }
+
+    static KirModuleMusicOption albumOnly()
+    {
+        return new KirModuleMusicOption("musicAlbumOnly", "Album-Only Songs", OFF_ON, 1, new String[] {
+            "Volume Alpha's and Volume Beta's songs that were never in Minecraft itself (Door, Death, Moog City, \u00c9quinoxe, Chris, Excuse, Dog, Beginning, Droopy..., Ki, Flake, Kyoto, Intro...).",
+            describeValue("On", "they play along with the rest of the album."),
+            describeValue("Off", "only the album's songs that the game has (in any version up to 1.8) play."),
+            note("Also applies to All Music.")
         });
     }
 

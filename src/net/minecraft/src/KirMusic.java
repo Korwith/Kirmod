@@ -42,7 +42,8 @@ import paulscode.sound.SoundSystem;
  *   tracks are left out where an album has the same song.
  *
  * The playlist is the chosen soundtrack's music, plus its discs (Music Discs), Sound Test's and 0x10c's
- * music (their options), and in the Nether or the End that dimension's tracks from any soundtrack instead
+ * music (their options), less Volume Alpha's and Beta's songs that were never in the game when Album-Only
+ * Songs is off, and in the Nether or the End that dimension's tracks from any soundtrack instead
  * (Nether / End Soundtrack, when there are some). Order is Shuffle (a shuffled round of the whole playlist,
  * as a music player shuffles; never the same song twice in a row) or In Order.
  *
@@ -110,6 +111,8 @@ public class KirMusic
     private static final Set BETA_DISCS = names(new String[] {"Chirp", "Wait", "Mellohi", "Stal", "Strad", "Eleven", "11", "Ward", "Mall", "Blocks", "Far"});
     private static final Set BETA_NETHER = names(new String[] {"Concrete Halls", "Dead Voxel", "Warmth", "Ballad of the Cats"});
     private static final Set BETA_END = names(new String[] {"The End"});
+    /** Every album title the game has used (VANILLA_TITLES), with other spellings; the rest of Volume Alpha and Beta is album-only. */
+    private static final Set IN_GAME = inGameTitles();
 
     /** Music Frequency's delay range in ticks [min, max) for each of its values. */
     private static final int[][] DELAYS = {{24000, 48000}, {12000, 24000}, {6000, 12000}, {0, 0}};
@@ -300,6 +303,25 @@ public class KirMusic
 
             return this.coverTexture;
         }
+    }
+
+    private static Set inGameTitles()
+    {
+        Set var0 = names(new String[] {"Oxygene", "Thirteen", "13", "Eleven", "11"});
+
+        for (int var1 = 0; var1 < VANILLA_TITLES.length; ++var1)
+        {
+            var0.add(KirUtil.normalize(VANILLA_TITLES[var1][1]));
+        }
+
+        return var0;
+    }
+
+    /** A Volume Alpha or Volume Beta song that was never in the game (Door, Moog City, Kyoto...). */
+    public static boolean isAlbumOnly(Track track)
+    {
+        int var1 = track.soundtrack.kind;
+        return track.source != null && (var1 == KIND_ALPHA || var1 == KIND_BETA) && !IN_GAME.contains(KirUtil.normalize(track.title));
     }
 
     private static Set names(String[] titles)
@@ -1059,7 +1081,7 @@ public class KirMusic
         if (var1.kind == KIND_ALL)
         {
             var0.addAll(var1.tracks);
-            return var0;
+            return withoutAlbumOnly(var0);
         }
 
         addRole(var0, var1, ROLE_MUSIC);
@@ -1083,7 +1105,28 @@ public class KirMusic
             addRole(var0, var3, ROLE_MUSIC);
         }
 
-        return var0;
+        return withoutAlbumOnly(var0);
+    }
+
+    /** Drops Volume Alpha's and Beta's album-only songs when Album-Only Songs is off. */
+    private static List withoutAlbumOnly(List tracks)
+    {
+        if (option(mod_Kirmod.MUSIC_ALBUM_ONLY))
+        {
+            return tracks;
+        }
+
+        Iterator var1 = tracks.iterator();
+
+        while (var1.hasNext())
+        {
+            if (isAlbumOnly((Track)var1.next()))
+            {
+                var1.remove();
+            }
+        }
+
+        return tracks;
     }
 
     public static List getPlaylist(int dimension)

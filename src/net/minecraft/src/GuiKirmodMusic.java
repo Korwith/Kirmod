@@ -168,7 +168,7 @@ public class GuiKirmodMusic extends KirScreenBase
         int var11 = (var3.size() + var5 - 1) / var5;
         var2 += var11 * (TILE_H + GAP) - GAP + 8;
         var2 = this.addHeader("Options", (String)null, var2);
-        KirModule[] var12 = {mod_Kirmod.MUSIC_ORDER, mod_Kirmod.MUSIC_FREQUENCY, mod_Kirmod.MUSIC_PITCH, mod_Kirmod.MUSIC_DISCS, mod_Kirmod.MUSIC_SOUND_TEST, mod_Kirmod.MUSIC_0X10C, mod_Kirmod.MUSIC_NETHER, mod_Kirmod.MUSIC_END};
+        KirModule[] var12 = {mod_Kirmod.MUSIC_ORDER, mod_Kirmod.MUSIC_FREQUENCY, mod_Kirmod.MUSIC_PITCH, mod_Kirmod.MUSIC_DISCS, mod_Kirmod.MUSIC_ALBUM_ONLY, mod_Kirmod.MUSIC_SOUND_TEST, mod_Kirmod.MUSIC_0X10C, mod_Kirmod.MUSIC_NETHER, mod_Kirmod.MUSIC_END};
         ArrayList var13 = new ArrayList();
 
         for (int var14 = 0; var14 < var12.length; ++var14)
@@ -724,7 +724,7 @@ public class GuiKirmodMusic extends KirScreenBase
 
     private boolean isMissing(KirModule module)
     {
-        return module == mod_Kirmod.MUSIC_SOUND_TEST && KirMusic.findKind(KirMusic.KIND_SOUND_TEST) == null || module == mod_Kirmod.MUSIC_0X10C && KirMusic.findKind(KirMusic.KIND_0X10C) == null;
+        return module == mod_Kirmod.MUSIC_SOUND_TEST && KirMusic.findKind(KirMusic.KIND_SOUND_TEST) == null || module == mod_Kirmod.MUSIC_ALBUM_ONLY && KirMusic.findKind(KirMusic.KIND_ALPHA) == null && KirMusic.findKind(KirMusic.KIND_BETA) == null || module == mod_Kirmod.MUSIC_0X10C && KirMusic.findKind(KirMusic.KIND_0X10C) == null;
     }
 
     private String stateText(KirMusic.Track track)
