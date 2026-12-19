@@ -29,8 +29,10 @@ import org.lwjgl.opengl.GL11;
  * where the version has them, the anvil, beacon, hopper and horse. Their panels are darkened by the whole
  * Dark Theme Tint (not 5/8 of it like the buttons), so every container looks the same as the plugins'
  * screens, which KirTheme coats by the whole tint; a plugin that coats a vanilla panel over that adds
- * nothing (boundTextureKeep). Only the panels are darkened; the sprites drawn over them (the furnace's
- * flame and arrow, the brewing stand's bubbles, the trading arrows) keep their colors, like items do. Those
+ * nothing (boundTextureKeep). The sprites drawn over the panels (the furnace's flame and arrow, the
+ * brewing stand's arrow and bubbles, the trading screen's page buttons and its crossed-out arrow) keep
+ * their colors, like items do, but the panel grey they sit on in the texture is darkened like the panel
+ * (Kirpack Dark does the same): otherwise each one is drawn in a light grey box. Those
  * textures are written when a container screen opens (before its first frame) and once a second while one
  * is open, not every frame, as there are many of them and they are large in HD packs. A texture the version
  * doesn't have (the hopper before 1.5, say) is skipped.
@@ -45,10 +47,18 @@ public class KirDarkMenus
     private static final Patch BACKGROUND = new Patch("/gui/background.png", 0, 0, 0, 0, KirModuleChests.TEXTURE_DIR + "dark/background.png");
     private static final Patch LOGO = new Patch("/title/mclogo.png", 0, 0, 0, 0, null);
 
+    /** How a part is darkened: all of it; only its grey pixels (not white); only the pixels in its corner's color. */
+    private static final int ALL = 0;
+    private static final int GREYS = 1;
+    private static final int BACKING = 2;
+
     /** The container screens' panels (1.37), in 256ths like gui.png. */
     private static final Patch[] CONTAINERS = new Patch[] {
         new Patch("/gui/container.png", 0, 0, 176, 222, null),
         new Patch("/gui/furnace.png", 0, 0, 176, 166, null),
+        // The flame and the progress arrow: their greys (the backing, the flame's outline, the arrow's
+        // shadow) are darkened, the flame's colors and the white arrow kept.
+        new Patch("/gui/furnace.png", 176, 0, 24, 31, null, GREYS),
         new Patch("/gui/trap.png", 0, 0, 176, 166, null),
         new Patch("/gui/crafting.png", 0, 0, 176, 166, null),
         new Patch("/gui/inventory.png", 0, 0, 176, 166, null),
@@ -57,7 +67,15 @@ public class KirDarkMenus
         // The panel and the three enchantment buttons below it.
         new Patch("/gui/enchant.png", 0, 0, 176, 223, null),
         new Patch("/gui/alchemy.png", 0, 0, 176, 166, null),
+        // The brewing arrow and the bubbles: white on panel grey.
+        new Patch("/gui/alchemy.png", 176, 0, 21, 29, null, GREYS),
         new Patch("/gui/trading.png", 0, 0, 176, 166, null),
+        // The page buttons (normal, hovered, disabled; next above previous): only the panel grey around
+        // them, the buttons themselves stay as they are, like Kirpack Dark's.
+        new Patch("/gui/trading.png", 176, 0, 36, 38, null, BACKING),
+        // The crossed-out arrow over a trade the villager no longer offers (1.4 on): the grey arrow and the
+        // backing are darkened, the red cross kept.
+        new Patch("/gui/trading.png", 212, 0, 28, 21, null, GREYS),
         // The creative inventory: its tabs and scroll knob, and each tab's panel.
         new Patch("/gui/allitems.png", 0, 0, 0, 0, null),
         new Patch("/gui/creative_inv/list_items.png", 0, 0, 0, 0, null),
@@ -306,6 +324,9 @@ public class KirDarkMenus
         /** Shown instead of the pack's pixels when dark, or null to darken the pack's. */
         private final String darkImage;
 
+        /** Which of its pixels are darkened: ALL, GREYS or BACKING. */
+        private final int mode;
+
         /** The texture couldn't be read or written (a pack without it, say): left as it is from then on. */
         boolean broken;
 
@@ -321,12 +342,18 @@ public class KirDarkMenus
 
         Patch(String texture, int u, int v, int w, int h, String darkImage)
         {
+            this(texture, u, v, w, h, darkImage, ALL);
+        }
+
+        Patch(String texture, int u, int v, int w, int h, String darkImage, int mode)
+        {
             this.texture = texture;
             this.u = u;
             this.v = v;
             this.w = w;
             this.h = h;
             this.darkImage = darkImage;
+            this.mode = mode;
         }
 
         void forget()
@@ -402,7 +429,7 @@ public class KirDarkMenus
                     }
                 }
 
-                this.buffer = toBuffer(scaled(var10, var7, var8), var11);
+                this.buffer = toBuffer(scaled(var10, var7, var8), var11, var11 == 1.0F ? ALL : this.mode);
                 this.bufferKey = var9;
             }
 
@@ -426,21 +453,49 @@ public class KirDarkMenus
         return var3;
     }
 
-    /** RGBA bytes, each color channel times keep. */
-    private static ByteBuffer toBuffer(BufferedImage image, float keep)
+    /**
+     * RGBA bytes, each color channel times keep: of every pixel (ALL), of the grey ones short of white (GREYS:
+     * a sprite's panel-grey backing and shading, not its colors or white), or of the ones in the image's
+     * top left pixel's color (BACKING: the panel grey around a sprite that is grey itself).
+     */
+    private static ByteBuffer toBuffer(BufferedImage image, float keep, int mode)
     {
         int var2 = image.getWidth();
         int var3 = image.getHeight();
         int[] var4 = image.getRGB(0, 0, var2, var3, (int[])null, 0, var2);
         ByteBuffer var5 = ByteBuffer.allocateDirect(var4.length * 4);
+        int var8 = var4.length == 0 ? 0 : var4[0];
 
         for (int var6 = 0; var6 < var4.length; ++var6)
         {
             int var7 = var4[var6];
-            var5.put((byte)Math.round((var7 >> 16 & 255) * keep)).put((byte)Math.round((var7 >> 8 & 255) * keep)).put((byte)Math.round((var7 & 255) * keep)).put((byte)(var7 >>> 24));
+            float var9 = keep;
+
+            if (mode == GREYS && !isGrey(var7) || mode == BACKING && !isNear(var7, var8))
+            {
+                var9 = 1.0F;
+            }
+
+            var5.put((byte)Math.round((var7 >> 16 & 255) * var9)).put((byte)Math.round((var7 >> 8 & 255) * var9)).put((byte)Math.round((var7 & 255) * var9)).put((byte)(var7 >>> 24));
         }
 
         var5.flip();
         return var5;
+    }
+
+    /** An opaque grey (its channels within 12 of each other) darker than near-white. */
+    private static boolean isGrey(int argb)
+    {
+        int var1 = argb >> 16 & 255;
+        int var2 = argb >> 8 & 255;
+        int var3 = argb & 255;
+        int var4 = Math.max(var1, Math.max(var2, var3));
+        return (argb >>> 24) != 0 && var4 - Math.min(var1, Math.min(var2, var3)) <= 12 && var4 < 240;
+    }
+
+    /** Both opaque and each channel within 6 of the other's. */
+    private static boolean isNear(int argb, int other)
+    {
+        return (argb >>> 24) != 0 && (other >>> 24) != 0 && Math.abs((argb >> 16 & 255) - (other >> 16 & 255)) <= 6 && Math.abs((argb >> 8 & 255) - (other >> 8 & 255)) <= 6 && Math.abs((argb & 255) - (other & 255)) <= 6;
     }
 }
