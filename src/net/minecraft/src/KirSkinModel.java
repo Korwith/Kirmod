@@ -15,7 +15,10 @@ public class KirSkinModel extends ModelBiped
     public ModelRenderer bipedRightLegWear;
     public ModelRenderer bipedLeftLegWear;
 
-    /** The model RenderPlayer poses (held item, sneaking, bow), copied before each render; may be null. */
+    /**
+     * The model RenderPlayer poses (held item, sneaking, bow), copied before each render; may be null. The limb
+     * angles are copied back to it after each render, for the items RenderPlayer attaches to its limbs.
+     */
     private final ModelBiped poseSource;
 
     public KirSkinModel(ModelBiped poseSource)
@@ -71,6 +74,13 @@ public class KirSkinModel extends ModelBiped
         }
 
         super.render(par1Entity, par2, par3, par4, par5, par6, par7);
+
+        if (this.poseSource != null)
+        {
+            // RenderPlayer attaches the held item and head items to its own model's arm and head, drawn
+            // after this: give that model the pose just drawn, or those items stay where it was last posed.
+            KirCompat.copyBipedAngles(this, this.poseSource);
+        }
     }
 
     /** Draws the right arm (the first-person hand). */

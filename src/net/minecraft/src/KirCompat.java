@@ -4097,6 +4097,32 @@ public final class KirCompat
 //#endif
     }
 
+    /**
+     * Copies where a player model's limbs are (ModelBiped's head, body, arm and leg angles and rotation points) from
+     * one model to another, so items attached to the other model's parts follow the limbs drawn by the first.
+     */
+    public static void copyBipedAngles(ModelBiped from, ModelBiped to)
+    {
+        copyPartAngles(from.bipedHead, to.bipedHead);
+        copyPartAngles(from.bipedHeadwear, to.bipedHeadwear);
+        copyPartAngles(from.bipedBody, to.bipedBody);
+        copyPartAngles(from.bipedRightArm, to.bipedRightArm);
+        copyPartAngles(from.bipedLeftArm, to.bipedLeftArm);
+        copyPartAngles(from.bipedRightLeg, to.bipedRightLeg);
+        copyPartAngles(from.bipedLeftLeg, to.bipedLeftLeg);
+    }
+
+    /** Copies a model part's rotation angles and rotation point to another part. */
+    private static void copyPartAngles(ModelRenderer from, ModelRenderer to)
+    {
+        to.rotateAngleX = from.rotateAngleX;
+        to.rotateAngleY = from.rotateAngleY;
+        to.rotateAngleZ = from.rotateAngleZ;
+        to.rotationPointX = from.rotationPointX;
+        to.rotationPointY = from.rotationPointY;
+        to.rotationPointZ = from.rotationPointZ;
+    }
+
     /** Copies how a player model holds its items and stands (ModelBiped's pose fields) from one model to another. */
     public static void copyBipedPose(ModelBiped from, ModelBiped to)
     {
