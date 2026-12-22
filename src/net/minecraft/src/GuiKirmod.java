@@ -48,7 +48,10 @@ import org.lwjgl.opengl.GL12;
  *
  * Since 1.41 Kirmod's section ends with a Plugins tab while any plugin is registered: a checkbox per plugin
  * (KirPluginToggle) that switches it off or on straight away (mod_Kirmod.setPluginActive). A plugin switched off
- * leaves the sidebar until it is switched back on; the screen lays itself out again when that changes.
+ * leaves the sidebar until it is switched back on; the screen lays itself out again when that changes. Under them,
+ * Get More Plugins has a card per plugin made for Kirmod (KirPluginAd), set apart by its tinted panel, with buttons
+ * that open its GitHub page and its Modrinth page (once Modrinth has it) in the browser. With the cards the tab is
+ * always there, plugins or not.
  *
  * Typing in the search box lists the modules of every category whose name matches, grouped by category.
  * Settings are applied straight away and saved (sliders once they are let go). Resting the mouse on a
@@ -121,6 +124,15 @@ public class GuiKirmod extends KirScreenBase
     private static final int HOTKEYS_LINE_H = 10;
     private static final int HOTKEYS_MAX_PREVIEW = 8;
     private static final Object HOTKEYS_PANEL = new Object();
+
+    /** A plugin card of the Plugins tab (1.41): its panel (with the gap under it), a link button's height and its tint. */
+    private static final int AD_H = 56;
+    private static final int AD_GAP = 4;
+    private static final int AD_BUTTON_H = 14;
+    private static final int COLOR_AD = 0xC0102A27;
+    private static final int COLOR_AD_BORDER = 0x7094E4D3;
+    private static final int COLOR_AD_BUTTON = 0xC0000000;
+    private static final int COLOR_AD_BUTTON_HOVER = 0xFF2E5A53;
 
     /** Key caps: a clash, and the cap waiting for a key. */
     private static final int COLOR_CONFLICT = 0xFFFF5555;
@@ -593,8 +605,8 @@ public class GuiKirmod extends KirScreenBase
                     var3.add(var5 < 0 ? var3.size() : var5 + 1, KirModule.CATEGORY_OPTIFINE_TAB);
                 }
 
-                // Last in Kirmod's section, once there is a plugin to switch (1.41).
-                if (var2 == KirPlugin.KIRMOD && mod_Kirmod.hasPlugins())
+                // Last in Kirmod's section (1.41): plugins to switch, and the cards of the plugins made for Kirmod.
+                if (var2 == KirPlugin.KIRMOD && (mod_Kirmod.hasPlugins() || !KirPluginAd.ALL.isEmpty()))
                 {
                     var3 = new ArrayList(var3);
                     var3.add(KirModule.CATEGORY_PLUGINS);
@@ -909,7 +921,7 @@ public class GuiKirmod extends KirScreenBase
     /** Whether an entry is a row (a module, a hotkey or Reset All Hotkeys), not a header, title or gap. */
     private static boolean isRow(Entry entry)
     {
-        return entry.module != null || entry.hotkey != null || entry.resetKeys || entry.previewOf != null;
+        return entry.module != null || entry.hotkey != null || entry.resetKeys || entry.previewOf != null || entry.ad != null;
     }
 
     private static boolean isGap(Entry entry)
@@ -975,6 +987,30 @@ public class GuiKirmod extends KirScreenBase
         if (plugin == KirPlugin.KIRMOD && KirModule.CATEGORY_PLUGINS.equals(category))
         {
             this.addRows(getPluginToggles(), category, label);
+            this.addPluginAds();
+        }
+    }
+
+    /** The Get More Plugins group: a card per plugin made for Kirmod (KirPluginAd). Starts the Modrinth checks. */
+    private void addPluginAds()
+    {
+        if (KirPluginAd.ALL.isEmpty())
+        {
+            return;
+        }
+
+        KirPluginAd.checkAll();
+
+        if (!this.entries.isEmpty())
+        {
+            this.entries.add(new Entry(null, null, GROUP_GAP));
+        }
+
+        this.entries.add(new Entry(null, "Get More Plugins", GROUP_LABEL_H));
+
+        for (int var1 = 0; var1 < KirPluginAd.ALL.size(); ++var1)
+        {
+            this.entries.add(Entry.ad((KirPluginAd)KirPluginAd.ALL.get(var1)));
         }
     }
 
@@ -1491,6 +1527,19 @@ public class GuiKirmod extends KirScreenBase
         {
             this.playClick();
             this.toggleDropdown(var14.dropdown);
+            return;
+        }
+
+        if (var14 != null && var14.ad != null && par3 == 0)
+        {
+            int[] var15 = this.getAdButtonAt(var14, par1, par2);
+
+            if (var15 != null)
+            {
+                this.playClick();
+                KirUtil.openUrl(var15[4] == 0 ? var14.ad.githubUrl : var14.ad.getModrinthUrl());
+            }
+
             return;
         }
 
@@ -2143,6 +2192,10 @@ public class GuiKirmod extends KirScreenBase
                 {
                     this.drawResetKeysRow(var10, var5, var3, var7 == var18);
                 }
+                else if (var7.ad != null)
+                {
+                    this.drawPluginAd(var7, var10, var5, var3, var7 == var18 ? mouseX : -1, mouseY);
+                }
                 else if (var7.module != null)
                 {
                     this.drawRow(var7.module, var10, var5, var3, var7.module == var4);
@@ -2181,6 +2234,99 @@ public class GuiKirmod extends KirScreenBase
             drawRect(this.listRight - 3, this.listTop, this.listRight - 1, this.listBottom, COLOR_PANEL);
             int var9 = this.getThumbTop();
             drawRect(this.listRight - 4, var9, this.listRight, var9 + this.getThumbHeight(), this.draggingScrollbar ? COLOR_ACCENT : 0xFFC0C0C0);
+        }
+    }
+
+    /**
+     * The link buttons of a plugin card: {left, top, right, bottom, 0 GitHub / 1 Modrinth}, from the right edge of its
+     * top line. Modrinth only once Modrinth has said it has the plugin.
+     */
+    private List getAdButtons(Entry entry)
+    {
+        ArrayList var2 = new ArrayList();
+        int var3 = this.getEntryRight(entry) - 6;
+        int var4 = this.getEntryY(entry) + 5;
+        String[] var5 = entry.ad.hasModrinth() ? new String[] {"Modrinth", "GitHub"} : new String[] {"GitHub"};
+
+        for (int var6 = 0; var6 < var5.length; ++var6)
+        {
+            int var7 = this.mc.fontRenderer.getStringWidth(var5[var6]) + 12;
+            var2.add(new int[] {var3 - var7, var4, var3, var4 + AD_BUTTON_H, "GitHub".equals(var5[var6]) ? 0 : 1});
+            var3 -= var7 + 3;
+        }
+
+        return var2;
+    }
+
+    /** The link button of a plugin card at x, y, or null. */
+    private int[] getAdButtonAt(Entry entry, int x, int y)
+    {
+        Iterator var4 = this.getAdButtons(entry).iterator();
+
+        while (var4.hasNext())
+        {
+            int[] var5 = (int[])var4.next();
+
+            if (x >= var5[0] && x < var5[2] && y >= var5[1] && y < var5[3])
+            {
+                return var5;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A plugin card (1.41): a teal-tinted panel with an accent stripe and border, unlike the plain rows, the plugin's
+     * icon at full size, its name in bold (with Installed if it is), what it adds under it, and its link buttons.
+     */
+    private void drawPluginAd(Entry entry, int left, int y, int right, int mouseX, int mouseY)
+    {
+        KirPluginAd var7 = entry.ad;
+        int var8 = y + AD_H - AD_GAP;
+        drawRect(left, y, right, var8, COLOR_AD);
+        drawRect(left, y, right, y + 1, COLOR_AD_BORDER);
+        drawRect(left, var8 - 1, right, var8, COLOR_AD_BORDER);
+        drawRect(right - 1, y, right, var8, COLOR_AD_BORDER);
+        drawRect(left, y, left + 3, var8, COLOR_ACCENT);
+        int var9 = left + 9;
+
+        if (var7.getIcon() != null)
+        {
+            this.drawIcon(var7.getIcon(), var9, y + 5, 1.0F);
+        }
+
+        var9 += 22;
+        List var10 = this.getAdButtons(entry);
+        int var11 = var10.isEmpty() ? right - 6 : ((int[])var10.get(var10.size() - 1))[0] - 4;
+        String var12 = var7.isInstalled() ? "  §aInstalled" : "";
+        int var13 = var11 - var9 - this.mc.fontRenderer.getStringWidth(var12);
+        this.mc.fontRenderer.drawString(KirCompat.trimToWidth(this.mc.fontRenderer, "§l" + var7.name, Math.max(10, var13)) + var12, var9, y + 8, COLOR_TEXT);
+
+        for (int var14 = 0; var14 < var10.size(); ++var14)
+        {
+            int[] var15 = (int[])var10.get(var14);
+            boolean var16 = mouseX >= var15[0] && mouseX < var15[2] && mouseY >= var15[1] && mouseY < var15[3];
+            drawRect(var15[0], var15[1], var15[2], var15[3], var16 ? COLOR_AD_BUTTON_HOVER : COLOR_AD_BUTTON);
+            drawRect(var15[0], var15[3] - 1, var15[2], var15[3], var16 ? 0xFFFFFFFF : COLOR_ACCENT);
+            this.drawCenteredString(this.mc.fontRenderer, var15[4] == 0 ? "GitHub" : "Modrinth", (var15[0] + var15[2]) / 2, var15[1] + (AD_BUTTON_H - 8) / 2, COLOR_TEXT);
+        }
+
+        // What it adds: up to three lines, under the icon and name, the whole width of the card.
+        List var17 = KirCompat.wrapToWidth(this.mc.fontRenderer, var7.description, right - left - 18);
+        int var18 = y + 24;
+
+        for (int var19 = 0; var19 < var17.size() && var19 < 3; ++var19)
+        {
+            String var20 = (String)var17.get(var19);
+
+            if (var19 == 2 && var17.size() > 3)
+            {
+                var20 = KirCompat.trimToWidth(this.mc.fontRenderer, var20, right - left - 30) + "...";
+            }
+
+            this.mc.fontRenderer.drawString(var20, left + 9, var18, 0xB8C8C5);
+            var18 += 9;
         }
     }
 
@@ -2778,7 +2924,7 @@ public class GuiKirmod extends KirScreenBase
     /** What a built-in category is for, or null for one another mod added. */
     private static String getCategoryDescription(String category)
     {
-        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings, a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : KirModule.CATEGORY_SECURITY.equals(category) ? "Fixes for security holes in Minecraft itself. Leave these on." : (KirModule.CATEGORY_CONVENIENCE.equals(category) ? "Inventory Tweaks and Click Tweaks: sorting, shortcuts and click tricks for chests and the inventory." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : KirModule.CATEGORY_PLUGINS.equals(category) ? "The mods that add their own sections to this screen. Switch one off to stop it straight away, without a restart." : null)))))))))))));
+        return KirModule.CATEGORY_GENERAL.equals(category) ? "Performance, how the world looks, and block textures." : KirModule.CATEGORY_OPTIFINE_TAB.equals(category) ? "OptiFine's video settings, a group per page of OptiFine's Video Settings, under the dropdown of Kirmod's OptiFine Patches." : KirModule.CATEGORY_TEXTURES.equals(category) ? "Older or outlined block textures, drawn over your texture pack's." : KirModule.CATEGORY_PERFORMANCE.equals(category) ? "Settings that make the game run faster." : (KirModule.CATEGORY_VISUALS.equals(category) ? "Settings that change how the world looks." : (KirModule.CATEGORY_OVERWORLD.equals(category) ? "Settings for how the overworld looks." : (KirModule.CATEGORY_NETHER.equals(category) ? "Settings for nether portals: how thick they look and the sounds they make." : (KirModule.CATEGORY_END.equals(category) ? "Settings for how the End looks." : (KirModule.CATEGORY_GAMEPLAY.equals(category) ? "Settings that change how the game plays." : (KirModule.CATEGORY_ITEMS.equals(category) ? "Settings for items, crafting, fishing and villager trading." : (KirModule.CATEGORY_WORLD.equals(category) ? "Settings for world rules: liquids and redstone quirks." : (KirModuleIsometric.CATEGORY_CAMERA.equals(category) ? "The screenshot cameras: isometric and panorama." : (KirModule.CATEGORY_OPTIFINE.equals(category) ? "Fixes and additions for OptiFine's features (most also help without OptiFine)." : (KirModule.CATEGORY_INTERFACE.equals(category) ? "Settings for the menus: how much this screen darkens and blurs the world behind it, and the Dark Theme (and its tint) of the plugins' screens." : (KirModule.CATEGORY_OTHER.equals(category) ? "Everything else." : KirModule.CATEGORY_SECURITY.equals(category) ? "Fixes for security holes in Minecraft itself. Leave these on." : (KirModule.CATEGORY_CONVENIENCE.equals(category) ? "Inventory Tweaks and Click Tweaks: sorting, shortcuts and click tricks for chests and the inventory." : (KirModuleInvTweaks.CATEGORY.equals(category) ? "Inventory Tweaks, built in: sorting by rules, chest sort buttons, click shortcuts and auto-refill." : (KirModule.CATEGORY_CLICK_TWEAKS.equals(category) ? "Shift-click and drag tricks in chests and the inventory (the Click Tweaks plugin, now built in)." : KirModule.CATEGORY_PLUGINS.equals(category) ? "Switch the plugins you have off or on straight away, without a restart, and find more plugins made for Kirmod." : null))))))))))))));
     }
 
     /** One line of the sidebar: a plugin's heading (category null) or one of its tabs. */
@@ -2826,6 +2972,9 @@ public class GuiKirmod extends KirScreenBase
         KirHotkey hotkey;
         boolean resetKeys;
 
+        /** A plugin card of the Plugins tab (1.41), or null. */
+        KirPluginAd ad;
+
         /** The module whose preview dropdown this is (under its row), or null. */
         KirModule previewOf;
 
@@ -2868,6 +3017,13 @@ public class GuiKirmod extends KirScreenBase
             Entry var2 = new Entry((KirModule)null, (String)null, height);
             var2.previewOf = module;
             return var2;
+        }
+
+        static Entry ad(KirPluginAd ad)
+        {
+            Entry var1 = new Entry((KirModule)null, (String)null, AD_H);
+            var1.ad = ad;
+            return var1;
         }
 
         static Entry resetKeys()

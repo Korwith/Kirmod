@@ -15,8 +15,8 @@ import net.minecraft.client.Minecraft;
 
 /**
  * Kirmod's block models on 1.8, which draws blocks from JSON models instead of asking them for icons: the models of
- * Legacy chests (KirModuleChests), Legacy Storage Blocks (KirModuleStorageBlocks) and Sticky Piston Sides
- * (KirModuleStickyPistons). This is a resource pack that lives in memory, in Minecraft.defaultResourcePacks just over
+ * Legacy chests (KirModuleChests), Legacy Storage Blocks (KirModuleStorageBlocks), Sticky Piston Sides
+ * (KirModuleStickyPistons) and Portal Width (KirModulePortalWidth, the portal's thickness). This is a resource pack that lives in memory, in Minecraft.defaultResourcePacks just over
  * the game's own (so a resource pack the player picks still comes first), and serves the block states and models those
  * modules write (their model(path)) while they are on; their textures are the kirmod_* images ci/layout.py exports to
  * assets/minecraft/textures/blocks/ (versions/1.8.x/textures.txt), which the game reads from the mod's zip.
@@ -37,12 +37,13 @@ public class KirBlockModels implements IResourcePack
     private static boolean installed = false;
     private static boolean failed = false;
 
-    /** What the loaded models are: Legacy chests (festive or not), Legacy Storage Blocks (ruby emerald block or not), Sticky Piston Sides. */
+    /** What the loaded models are: Legacy chests (festive or not), Legacy Storage Blocks (ruby emerald block or not), Sticky Piston Sides, Portal Width's value. */
     static boolean legacyChests = false;
     static boolean festiveChests = false;
     static boolean legacyStorage = false;
     static boolean rubyStorage = false;
     static boolean stickySides = false;
+    static int portalWidth = 0;
 
     /** The chest blocks KirModuleChests swapped in: built-in blocks while Legacy chests are off. */
     private static final List chests = new ArrayList();
@@ -65,7 +66,7 @@ public class KirBlockModels implements IResourcePack
             catch (Exception var1)
             {
                 failed = true;
-                KirUtil.log("Could not add Kirmod's block models, Legacy chests, Legacy Storage Blocks and Sticky Piston Sides are unavailable", var1);
+                KirUtil.log("Could not add Kirmod's block models, Legacy chests, Legacy Storage Blocks, Sticky Piston Sides and Portal Width are unavailable", var1);
             }
         }
 
@@ -118,8 +119,9 @@ public class KirBlockModels implements IResourcePack
         boolean var3 = mod_Kirmod.STORAGE_BLOCKS.useLegacyTextures();
         boolean var4 = var3 && mod_Kirmod.RUBIES.showRubies();
         boolean var5 = mod_Kirmod.STICKY_PISTONS.useStickySide();
+        int var6 = mod_Kirmod.PORTAL_WIDTH.widthValue();
 
-        if (var1 == legacyChests && var2 == festiveChests && var3 == legacyStorage && var4 == rubyStorage && var5 == stickySides)
+        if (var1 == legacyChests && var2 == festiveChests && var3 == legacyStorage && var4 == rubyStorage && var5 == stickySides && var6 == portalWidth)
         {
             return;
         }
@@ -129,6 +131,7 @@ public class KirBlockModels implements IResourcePack
         legacyStorage = var3;
         rubyStorage = var4;
         stickySides = var5;
+        portalWidth = var6;
         setChestsBuiltIn(mc.getBlockRendererDispatcher().getBlockModelShapes(), !var1);
 
         try
@@ -159,6 +162,11 @@ public class KirBlockModels implements IResourcePack
         if (var1 == null && stickySides)
         {
             var1 = KirModuleStickyPistons.model(path);
+        }
+
+        if (var1 == null && portalWidth != 0)
+        {
+            var1 = KirModulePortalWidth.model(path, portalWidth);
         }
 
         return var1;

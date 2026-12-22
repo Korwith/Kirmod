@@ -64,6 +64,7 @@ Everything is a setting in Kirmod's own searchable settings screen (or `/kirmod`
 | **Beta Lighting** | The flicker-free grey light and stepped nights of Beta 1.7.3, on any version. |
 | **Classic Textures** | Swap grass, cobblestone, bricks, spawners, wool, gravel and more back to their Alpha / Beta / Legacy looks. Plus Ore Outlines. |
 | **End Overworld Sky** | Gives the End a blue sky, sun, moon, clouds and (optionally) rain. |
+| **Portal Width · Portal Sounds** | Nether portals drawn 1 pixel thin or filling the whole block, and their hum (or every portal sound) muted. |
 | **Global Grass / Foliage Color** | One biome's color everywhere, picked from a palette. |
 | **Block Outline** | Highlight the targeted block console-style instead of the thin black line. |
 | **3D Dropped Items** | Items on the ground drawn one pixel thick and turning, like 1.4+, on every version. Off, with Fancy graphics only, or always. |
@@ -115,6 +116,7 @@ Most features work on every version. These are the exceptions:
 | OptiFine tab | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Untested | Untested |
 | Global Grass / Foliage Color | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Texture Packs (screen and bundled packs) | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Portal Width · Portal Sounds | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Sticky Piston Sides | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Log4j Exploit Fix | — | — | — | — | — | — | — | — | — | — | — | — | Yes | Yes | Yes |
 
@@ -123,7 +125,7 @@ Most features work on every version. These are the exceptions:
 On 1.8.8 and 1.8.9, Minecraft already builds chunks on several threads, sends chunks out to your whole render distance,
 draws dropped items in 3D and no longer ticks signs, so Multi-Core Chunks, OptiFine Render Fix, 3D Dropped Items and Sign
 Ticking have nothing to do there. Beta Lighting brings Beta's grey light and stepped nights, but smooth lighting keeps
-1.8's corners (**Light only**). Legacy chests, Legacy Storage Blocks and Sticky Piston Sides come as block models of their
+1.8's corners (**Light only**). Legacy chests, Legacy Storage Blocks, Sticky Piston Sides and Portal Width come as block models of their
 own on 1.8, so switching one of them reloads the game's resources (as F3 + T does), which takes a moment. OptiFine for 1.8 only came as Ultra builds, so
 DOWNLOADS.md links the newest Ultra build there (elsewhere Kirmod never pins Ultra, whose multi-core chunk loading
 clashes with Multi-Core Chunks; on 1.8 Kirmod has none, so OptiFine's runs). With it installed the OptiFine tab shows

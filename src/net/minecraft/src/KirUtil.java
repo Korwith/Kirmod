@@ -551,4 +551,60 @@ public class KirUtil
     {
         return replaceItem(original, replacement);
     }
+
+    /**
+     * Opens a web page in the system's browser (1.41, the Plugins tab's GitHub and Modrinth buttons): the platform's own
+     * opener first (open, rundll32's URL handler, xdg-open), then java.awt.Desktop, then LWJGL's Sys.openURL. Only
+     * http and https links.
+     */
+    public static void openUrl(String url)
+    {
+        if (url == null || !(url.startsWith("https://") || url.startsWith("http://")))
+        {
+            return;
+        }
+
+        try
+        {
+            if (KirCompat.isMac())
+            {
+                Runtime.getRuntime().exec(new String[] {"/usr/bin/open", url});
+            }
+            else if (KirCompat.isWindows())
+            {
+                Runtime.getRuntime().exec(new String[] {"rundll32", "url.dll,FileProtocolHandler", url});
+            }
+            else
+            {
+                Runtime.getRuntime().exec(new String[] {"xdg-open", url});
+            }
+
+            return;
+        }
+        catch (Throwable var4)
+        {
+            log("Could not open " + url + " with the system's opener", var4);
+        }
+
+        try
+        {
+            Class var1 = Class.forName("java.awt.Desktop");
+            Object var2 = var1.getMethod("getDesktop", new Class[0]).invoke((Object)null, new Object[0]);
+            var1.getMethod("browse", new Class[] {java.net.URI.class}).invoke(var2, new Object[] {new java.net.URI(url)});
+            return;
+        }
+        catch (Throwable var3)
+        {
+            ;
+        }
+
+        try
+        {
+            org.lwjgl.Sys.openURL(url);
+        }
+        catch (Throwable var5)
+        {
+            log("Could not open " + url, var5);
+        }
+    }
 }

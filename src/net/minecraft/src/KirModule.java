@@ -30,6 +30,12 @@ public abstract class KirModule
     /** Category of modules about how the overworld looks; shown under Kirmod > General > Visuals > Overworld. */
     public static final String CATEGORY_OVERWORLD = "Overworld";
 
+    /**
+     * Category of modules about nether portals (Portal Width, Portal Sounds); shown under Kirmod > General > Visuals >
+     * Nether, before End Dimension.
+     */
+    public static final String CATEGORY_NETHER = "Nether";
+
     /** Category of modules about how the End looks; shown under Kirmod > General > Visuals > End Dimension. */
     public static final String CATEGORY_END = "End Dimension";
 
@@ -245,7 +251,7 @@ public abstract class KirModule
      */
     public static String getParentCategory(String category)
     {
-        if (CATEGORY_OVERWORLD.equals(category) || CATEGORY_END.equals(category))
+        if (CATEGORY_OVERWORLD.equals(category) || CATEGORY_NETHER.equals(category) || CATEGORY_END.equals(category))
         {
             return CATEGORY_VISUALS;
         }

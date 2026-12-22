@@ -127,6 +127,11 @@ public class mod_Kirmod extends KirBaseMod
 //#endif
     public static final KirModuleItems3D ITEMS_3D = new KirModuleItems3D();
     public static final KirModuleDynamicLights DYNAMIC_LIGHTS = new KirModuleDynamicLights();
+//#if MC >= a1.2
+    // Alpha 1.1.2 has no nether portals (they came with Alpha 1.2).
+    public static final KirModulePortalWidth PORTAL_WIDTH = new KirModulePortalWidth();
+    public static final KirModulePortalSounds PORTAL_SOUNDS = new KirModulePortalSounds();
+//#endif
     public static final KirModuleEndSky END_SKY = new KirModuleEndSky();
     public static final KirModuleEndWeather END_WEATHER = new KirModuleEndWeather();
 //#if MC >= b1.0
@@ -225,6 +230,10 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(ITEMS_3D);
         registerModule(DYNAMIC_LIGHTS);
         registerModule(BETA_LIGHTING);
+//#if MC >= a1.2
+        registerModule(PORTAL_WIDTH);
+        registerModule(PORTAL_SOUNDS);
+//#endif
         registerModule(END_SKY);
         registerModule(END_WEATHER);
 //#if MC >= b1.0
