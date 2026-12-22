@@ -4294,6 +4294,17 @@ public final class KirCompat
 //#endif
     }
 
+    /**
+     * Lets go of every key binding (as the game does when a screen opens), so one unbound while held doesn't stay down.
+     * Before 1.0 bindings have no state of their own.
+     */
+    public static void releaseKeyBindings()
+    {
+//#if MC >= 1.0
+        KeyBinding.unPressAllKeys();
+//#endif
+    }
+
     /** GameSettings.thirdPersonView: 0 first person, 1 behind, 2 in front. */
     public static int thirdPersonView(GameSettings settings)
     {

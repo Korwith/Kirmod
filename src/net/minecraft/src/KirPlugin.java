@@ -21,8 +21,9 @@ package net.minecraft.src;
  *
  * Since 1.41 the player can switch a plugin off (and on again) while the game runs, in Kirmod's Plugins tab, which
  * the settings screen shows once any plugin is registered. While a plugin is off its section leaves the sidebar, its
- * modules' hooks stop (KirModule.isEnabled() is false for them), its module keys do nothing and its keys leave the
- * Hotkeys panel. What a module already put into the game in install() (blocks, items) stays until a restart. Work a
+ * modules' hooks stop (KirModule.isEnabled() is false for them), and every key it registered with Kirmod (module
+ * keys and registerPluginKey keys alike) is unbound, so neither Kirmod, ModLoader, Forge nor the plugin's own code
+ * sees it pressed, and a key of another plugin on the same key is the only one that answers (KirHotkey). What a module already put into the game in install() (blocks, items) stays until a restart. Work a
  * plugin mod does in its own hooks it should skip while isActive() is false; onActiveChanged says when that changes.
  * The choice is kept in Kirmod.cfg as plugin.NAME.enabled.
  */
@@ -112,15 +113,25 @@ public class KirPlugin
     }
 
     /**
-     * Called after the player switches the plugin off or on, on the game's thread. Override it to stop or restart
-     * what the plugin mod does outside its modules (its own keys, tick handlers). New in Kirmod 1.41.
+     * Called when the player switches the plugin off or on, on the game's thread. Override it to stop or restart
+     * what the plugin mod does outside its modules (tick handlers, say). New in Kirmod 1.41.
+     *
+     * When switched off this runs before Kirmod unbinds the plugin's keys, and when switched on after it binds them
+     * again: a plugin that saves its keys itself (combo keys) should save them here, and not while it is off, when
+     * they read as unbound.
      */
     protected void onActiveChanged(boolean active) {}
 
     /** The Kirmod.cfg key of whether the plugin is on: plugin.NAME.enabled, spaces as underscores. */
     String getConfigKey()
     {
-        return "plugin." + this.name.replace(' ', '_').replace('=', '_').replace(':', '_') + ".enabled";
+        return "plugin." + this.getConfigId() + ".enabled";
+    }
+
+    /** The name as it goes in Kirmod.cfg keys: spaces and the characters Properties treats specially as underscores. */
+    String getConfigId()
+    {
+        return this.name.replace(' ', '_').replace('=', '_').replace(':', '_');
     }
 
     /** Its checkbox row in the Plugins tab. */

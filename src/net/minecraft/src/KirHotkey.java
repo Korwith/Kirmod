@@ -23,6 +23,14 @@ import org.lwjgl.input.Mouse;
  *
  * Every key is still a normal KeyBinding: it is listed in Options > Controls and saved in options.txt, and
  * changing it in either screen changes it in both.
+ *
+ * While its plugin is switched off (Kirmod 1.41, KirPlugin.isActive) a key is unbound (None), whichever kind it is:
+ * a plugin's own key reaches its mod through ModLoader, Forge's key handlers, KeyBinding's pressed state or straight
+ * from Keyboard, and an unbound key reaches it through none of them. The game's key table is rebuilt then, so a
+ * key of a plugin that is on, bound to the same key, is the one that answers (before 1.8 the table holds only one
+ * binding per key, and a switched-off plugin's could have held it). The key it had is kept in Kirmod.cfg
+ * (hotkey.off.PLUGIN.KEY) and given back once the plugin is switched on, so it survives options.txt being saved
+ * meanwhile, and restarts.
  */
 public class KirHotkey
 {
@@ -54,6 +62,10 @@ public class KirHotkey
 
     /** Whether the key was down the last frame (module keys). */
     private boolean wasDown;
+
+    /** The key it had before its plugin was switched off (see applyPluginStates), or null; read from Kirmod.cfg once. */
+    private Integer stashedCode;
+    private boolean stashRead;
 
     private KirHotkey(KeyBinding key, KirModule module, KirPlugin plugin, String group, String description, int modifier)
     {
@@ -271,6 +283,15 @@ public class KirHotkey
     /** Rebinds the key, like Options > Controls does, and saves options.txt. */
     public void setKeyCode(Minecraft mc, int code)
     {
+        if (!this.getPlugin().active)
+        {
+            // Unbound while its plugin is off: the new key is the one it gets back.
+            this.stash(code);
+            mod_Kirmod.saveConfig();
+            return;
+        }
+
+        this.dropStash();
         KirCompat.setKeyCode(this.key, code);
         KirCompat.resetKeyBindings();
 
@@ -288,14 +309,138 @@ public class KirHotkey
         while (var1.hasNext())
         {
             KirHotkey var2 = (KirHotkey)var1.next();
-            KirCompat.setKeyCode(var2.key, var2.defaultCode);
+
+            if (var2.getPlugin().active)
+            {
+                var2.dropStash();
+                KirCompat.setKeyCode(var2.key, var2.defaultCode);
+            }
+            else
+            {
+                // Stays unbound while its plugin is off, and gets its default back with the plugin.
+                var2.stash(var2.defaultCode);
+            }
         }
 
+        mod_Kirmod.saveConfig();
         KirCompat.resetKeyBindings();
 
         if (mc != null && mc.gameSettings != null)
         {
             mc.gameSettings.saveOptions();
+        }
+    }
+
+    /** Kirmod.cfg key of the key this had before its plugin was switched off. */
+    private String getStashKey()
+    {
+        return "hotkey.off." + this.getPlugin().getConfigId() + "." + KirCompat.keyName(this.key).replace(' ', '_').replace('=', '_').replace(':', '_');
+    }
+
+    private void readStash()
+    {
+        if (!this.stashRead)
+        {
+            this.stashRead = true;
+            String var1 = mod_Kirmod.getSetting(this.getStashKey(), (String)null);
+
+            try
+            {
+                this.stashedCode = var1 == null ? null : Integer.valueOf(var1.trim());
+            }
+            catch (NumberFormatException var3)
+            {
+                this.stashedCode = null;
+            }
+        }
+    }
+
+    /** Keeps code as the key to give back (without saving Kirmod.cfg). */
+    private void stash(int code)
+    {
+        this.stashRead = true;
+        this.stashedCode = Integer.valueOf(code);
+        mod_Kirmod.setSettingQuietly(this.getStashKey(), String.valueOf(code));
+    }
+
+    private void dropStash()
+    {
+        this.readStash();
+
+        if (this.stashedCode != null)
+        {
+            this.stashedCode = null;
+            mod_Kirmod.removeSettingQuietly(this.getStashKey());
+        }
+    }
+
+    /**
+     * Unbinds the keys of plugins switched off and gives the keys of plugins switched on back what they had (see the
+     * class comment), then rebuilds the game's key table if anything changed. Every frame and menu tick, so keys
+     * registered or rebound in Controls since are caught too, and right away from mod_Kirmod.setPluginActive.
+     */
+    static void applyPluginStates(Minecraft mc)
+    {
+        if (!mod_Kirmod.isLoaded())
+        {
+            return;
+        }
+
+        boolean var1 = false;
+        boolean var2 = false;
+        boolean var6 = false;
+
+        for (int var3 = 0; var3 < ALL.size(); ++var3)
+        {
+            KirHotkey var4 = (KirHotkey)ALL.get(var3);
+            int var5 = KirCompat.keyCode(var4.key);
+
+            if (!var4.getPlugin().active)
+            {
+                if (var5 != 0)
+                {
+                    var4.stash(var5);
+                    KirCompat.setKeyCode(var4.key, 0);
+                    var4.wasDown = false;
+                    var1 = true;
+                    var6 = true;
+                }
+            }
+            else if (!var4.stashRead || var4.stashedCode != null)
+            {
+                var4.readStash();
+
+                if (var4.stashedCode != null)
+                {
+                    // Unless it was bound again some other way meanwhile (Controls, options.txt), it gets its key back.
+                    if (var5 == 0)
+                    {
+                        KirCompat.setKeyCode(var4.key, var4.stashedCode.intValue());
+                        var4.wasDown = isDown(var4.stashedCode.intValue());
+                        var2 = true;
+                    }
+
+                    var4.dropStash();
+                    var1 = true;
+                }
+            }
+        }
+
+        if (var1)
+        {
+            KirCompat.resetKeyBindings();
+
+            if (var6)
+            {
+                KirCompat.releaseKeyBindings();
+            }
+
+            mod_Kirmod.saveConfig();
+
+            if (var2 && mc != null && mc.gameSettings != null)
+            {
+                mc.gameSettings.saveOptions();
+            }
         }
     }
 
@@ -332,14 +477,17 @@ public class KirHotkey
         }
     }
 
-    /** Whether a combo hotkey on this key has its modifier held: then the key belongs to the combo. */
+    /**
+     * Whether a combo hotkey on this key has its modifier held: then the key belongs to the combo. Not a combo of a
+     * plugin switched off: that one takes no key from anybody.
+     */
     static boolean isComboHeld(int code)
     {
         for (int var1 = 0; var1 < ALL.size(); ++var1)
         {
             KirHotkey var2 = (KirHotkey)ALL.get(var1);
 
-            if (var2.modifier != 0 && KirCompat.keyCode(var2.key) == code && isDown(var2.modifier))
+            if (var2.modifier != 0 && var2.getPlugin().active && KirCompat.keyCode(var2.key) == code && isDown(var2.modifier))
             {
                 return true;
             }

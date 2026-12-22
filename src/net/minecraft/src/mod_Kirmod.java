@@ -491,6 +491,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirTexturePacks.update(mc);
             KirLocalGame.install(mc);
+            KirHotkey.applyPluginStates(mc);
 
             // Where the frame hook is missing, this is what adds the Kirmod button at the main menu.
             swapOptionsScreen(mc);
@@ -567,6 +568,9 @@ public class mod_Kirmod extends KirBaseMod
 
         swapOptionsScreen(mc);
 
+        // Keys of plugins switched off stay unbound, also ones registered or rebound since (1.41).
+        KirHotkey.applyPluginStates(mc);
+
         // Only keeps track of held keys while a screen is open; a key held as a screen closes doesn't fire.
         KirHotkey.poll(mc);
         KirF3Keybinds.update(mc);
@@ -605,6 +609,12 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirUtil.log("Music player failed", var3);
         }
+    }
+
+    /** Whether load() has run (Kirmod.cfg is read). */
+    static boolean isLoaded()
+    {
+        return loaded;
     }
 
     /** Opens a screen once chat is closed; for commands, which run while GuiChat is still open. */
@@ -697,8 +707,15 @@ public class mod_Kirmod extends KirBaseMod
             return;
         }
 
-        plugin.active = active;
         KirUtil.log("Plugin " + plugin.getName() + " switched " + (active ? "on" : "off"), (Throwable)null);
+        Minecraft var2 = ModLoader.getMinecraftInstance();
+
+        // Its keys: unbound after the plugin hears it is off (so it can still save them), bound again before it hears it is on.
+        if (active)
+        {
+            plugin.active = true;
+            KirHotkey.applyPluginStates(var2);
+        }
 
         try
         {
@@ -707,6 +724,12 @@ public class mod_Kirmod extends KirBaseMod
         catch (Throwable var3)
         {
             KirUtil.log("Plugin " + plugin.getName() + " failed when switched " + (active ? "on" : "off"), var3);
+        }
+
+        if (!active)
+        {
+            plugin.active = false;
+            KirHotkey.applyPluginStates(var2);
         }
 
         setSetting(plugin.getConfigKey(), String.valueOf(active));
@@ -1338,6 +1361,12 @@ public class mod_Kirmod extends KirBaseMod
     public static void setSettingQuietly(String key, String value)
     {
         config.setProperty(key, value);
+    }
+
+    /** Removes a Kirmod.cfg entry that isn't a module value, without saving yet. */
+    static void removeSettingQuietly(String key)
+    {
+        config.remove(key);
     }
 
     /** Sets and saves a Kirmod.cfg entry that isn't a module value. */
