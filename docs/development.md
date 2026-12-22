@@ -379,7 +379,8 @@ values carry over. An Extras from before the move has the same classes and shoul
 
 Mob Nametags is not on the HUD: `KirMobNametagRenderer`, called by `KirRenderGlobal` after the entities, has the game's
 own `renderLivingLabel` draw the tag in the world, as over players (Alpha has no such method: its `RenderPlayer` code is
-repeated there). The names are the game's (`KirCompat.entityDisplayName`); the mobs aren't changed, so nothing is saved.
+repeated there). Mob Health is drawn there too: the mob looked at (`KirModuleMobHealth.getTarget`) gets the tag, with its
+health above it. The names are the game's (`KirCompat.entityDisplayName`); the mobs aren't changed, so nothing is saved.
 
 ## Statistics screen and stats backups (1.40)
 

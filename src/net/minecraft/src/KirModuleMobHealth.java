@@ -3,11 +3,11 @@ package net.minecraft.src;
 import net.minecraft.client.Minecraft;
 
 /**
- * Mob Health Display: shows the health of the mob the player is looking at, drawn on the HUD as a bar,
+ * Mob Health Display: shows the health of the mob the player is looking at, over its head like a name tag, as a bar,
  * a number, or both. These old versions give zero feedback on mob HP.
  *
- * Uses mc.objectMouseOver to find the entity at the crosshair, then renders its health during the HUD
- * overlay pass in KirHud.
+ * Uses mc.objectMouseOver to find the entity at the crosshair; KirMobNametagRenderer draws its name and health in the
+ * world, called from KirRenderGlobal.
  */
 public class KirModuleMobHealth extends KirModule
 {
@@ -18,9 +18,10 @@ public class KirModuleMobHealth extends KirModule
 
     private static final String[] VALUES = new String[] {"Off", "Bar", "Number", "Both"};
 
-    private float targetHealth;
-    private float targetMaxHealth;
-    private String targetName;
+    /** How long the health stays after the player looks away, in milliseconds. */
+    private static final long SHOW_TIME = 2000L;
+
+    private EntityLiving target;
     private long targetTime;
 
     public KirModuleMobHealth()
@@ -36,11 +37,11 @@ public class KirModuleMobHealth extends KirModule
     public String[] getTooltip()
     {
         return new String[] {
-            "Shows the health of the mob you are looking at on the HUD.",
+            "Shows the health of the mob you are looking at, above its head.",
             describeValue("Off", "no mob health display."),
-            describeValue("Bar", "a health bar above the crosshair."),
-            describeValue("Number", "health as a number above the crosshair."),
-            describeValue("Both", "a health bar and a number.")
+            describeValue("Bar", "its name and a health bar."),
+            describeValue("Number", "its name and its health as a number."),
+            describeValue("Both", "its name, a health bar and a number.")
         };
     }
 
@@ -49,43 +50,41 @@ public class KirModuleMobHealth extends KirModule
         return VALUES;
     }
 
+    public boolean isAvailable()
+    {
+        return KirRenderGlobal.isAvailable();
+    }
+
+    public boolean isActive()
+    {
+        return this.isEnabled() && this.isAvailable() && this.getValue() != OFF;
+    }
+
     public void update(Minecraft mc)
     {
-        if (this.getValue() == OFF || mc.thePlayer == null || mc.theWorld == null)
+        if (!this.isActive() || mc.thePlayer == null || mc.theWorld == null)
         {
+            this.target = null;
             return;
         }
 
+        KirRenderGlobal.install(mc);
         Entity var2 = KirCompat.pointedEntity(mc);
 
         if (var2 instanceof EntityLiving)
         {
-            EntityLiving var3 = (EntityLiving)var2;
-            this.targetHealth = KirCompat.entityHealth(var3);
-            this.targetMaxHealth = KirCompat.entityMaxHealth(var3);
-            this.targetName = KirCompat.entityDisplayName(var3);
+            this.target = (EntityLiving)var2;
             this.targetTime = System.currentTimeMillis();
+        }
+        else if (System.currentTimeMillis() - this.targetTime >= SHOW_TIME)
+        {
+            this.target = null;
         }
     }
 
-    /** Whether there is a mob to display (looked at within the last 2 seconds). */
-    public boolean hasTarget()
+    /** The mob to show the health of (looked at within the last 2 seconds), or null. */
+    public EntityLiving getTarget()
     {
-        return this.getValue() != OFF && System.currentTimeMillis() - this.targetTime < 2000L;
-    }
-
-    public float getTargetHealth()
-    {
-        return this.targetHealth;
-    }
-
-    public float getTargetMaxHealth()
-    {
-        return this.targetMaxHealth;
-    }
-
-    public String getTargetName()
-    {
-        return this.targetName;
+        return this.isActive() ? this.target : null;
     }
 }

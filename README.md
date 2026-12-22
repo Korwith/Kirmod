@@ -79,7 +79,7 @@ Everything is a setting in Kirmod's own searchable settings screen (or `/kirmod`
 | **HUD Bars** | Hide the hunger bar, the armor bar, or both. |
 | **Heart Color · Hardcore Hearts** | Recolor the hearts, or draw hardcore hearts in any world. Only the look changes. |
 | **XP Bar Color** | Draw the experience bar and level number in another color, or as a scrolling rainbow. Pick from a preview of each. |
-| **Mob Health** | The health of the mob you look at, as a bar, a number or both. |
+| **Mob Health** | The health of the mob you look at, above its head like a name tag, as a bar, a number or both. |
 | **Saturation Display · Spawn Display** | Your saturation as a number, and the coordinates of your bed respawn point. |
 | **Nametags Through Walls · Mob Nametags** | Player names shown through blocks up to a set distance, and names above every mob. |
 

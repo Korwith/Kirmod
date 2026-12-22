@@ -8,7 +8,7 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * The game's HUD (mc.ingameGUI) with the status icons changed, for HUD Bars, Heart Color, Hardcore Hearts and (from
- * 1.0) XP Bar Color, and what Mob Health, Spawn Display, Saturation Display, Nametags Through Walls and
+ * 1.0) XP Bar Color, and what Spawn Display, Saturation Display, Nametags Through Walls and
  * other modules (KirModule.drawHud) draw over it. In Kirmod Extras until 1.41.
  *
  * Every version from Beta 1.7.3 to 1.7.10 draws the hearts, armor, food and air bubbles as 9 x 9 cells of the icons
@@ -70,7 +70,7 @@ public class KirHud extends GuiIngame
     private static boolean isNeeded()
     {
         return usable(mod_Kirmod.HUD_BARS) || usable(mod_Kirmod.HEART_COLOR) || usable(mod_Kirmod.HARDCORE_HEARTS)
-            || usable(mod_Kirmod.XP_BAR_COLOR) || usable(mod_Kirmod.MOB_HEALTH) || usable(mod_Kirmod.SPAWN_DISPLAY)
+            || usable(mod_Kirmod.XP_BAR_COLOR) || usable(mod_Kirmod.SPAWN_DISPLAY)
             || usable(mod_Kirmod.SATURATION_DISPLAY) || usable(mod_Kirmod.NAMETAG_WALLS)
             || mod_Kirmod.drawsHud();
     }
@@ -263,54 +263,12 @@ public class KirHud extends GuiIngame
 
         GL11.glEnable(GL11.GL_BLEND);
 
-        renderMobHealth(var5, var3, var4);
 //#if MC >= 1.0
         renderSpawnDisplay(var5, var3, var4);
         renderSaturationDisplay(var5, var3, var4);
 //#endif
         renderNametagWalls(var5, var3, var4, partialTicks);
         mod_Kirmod.drawHud(this.game, var3, var4, partialTicks);
-    }
-
-    private void renderMobHealth(FontRenderer font, int width, int height)
-    {
-        KirModuleMobHealth var4 = mod_Kirmod.MOB_HEALTH;
-
-        if (!usable(var4) || !var4.hasTarget())
-        {
-            return;
-        }
-
-        int var5 = var4.getValue();
-        String var6 = var4.getTargetName();
-        float var7 = var4.getTargetHealth();
-        float var8 = var4.getTargetMaxHealth();
-        int var9 = width / 2;
-        int var10 = height / 2 - 20;
-
-        if (var6 != null)
-        {
-            font.drawStringWithShadow(var6, var9 - font.getStringWidth(var6) / 2, var10 - 12, 0xFFFFFF);
-        }
-
-        if (var5 == KirModuleMobHealth.BAR || var5 == KirModuleMobHealth.BOTH)
-        {
-            int var11 = 60;
-            int var12 = var9 - var11 / 2;
-            int var13 = var10;
-            float var14 = var8 > 0.0F ? var7 / var8 : 0.0F;
-            int var15 = (int)(var14 * (float)(var11 - 2));
-            drawRect(var12, var13, var12 + var11, var13 + 5, 0x80000000);
-            int var16 = var14 > 0.5F ? 0xFF00FF00 : (var14 > 0.25F ? 0xFFFFFF00 : 0xFFFF0000);
-            drawRect(var12 + 1, var13 + 1, var12 + 1 + var15, var13 + 4, var16);
-        }
-
-        if (var5 == KirModuleMobHealth.NUMBER || var5 == KirModuleMobHealth.BOTH)
-        {
-            int var17 = var5 == KirModuleMobHealth.BOTH ? var10 + 7 : var10;
-            String var18 = (int)var7 + "/" + (int)var8;
-            font.drawStringWithShadow(var18, var9 - font.getStringWidth(var18) / 2, var17, 0xFF4444);
-        }
     }
 
 //#if MC >= 1.0
