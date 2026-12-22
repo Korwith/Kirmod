@@ -204,6 +204,13 @@ public class KirInvTweaksSorter
             return;
         }
 
+        // Kirmod Extras' Crafting Grid Storage replaces ContainerPlayer with a subclass that keeps the grid's
+        // items: when it is in use, the grid is extra storage and sorting should leave it alone.
+        if (this.container.getContainer().getClass() != ContainerPlayer.class)
+        {
+            return;
+        }
+
         List grid = this.container.getSlots(KirInvTweaksContainer.CRAFTING_IN);
         int empty = this.container.getFirstEmptyIndex(KirInvTweaksContainer.INVENTORY);
 
