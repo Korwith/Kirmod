@@ -4906,4 +4906,79 @@ public final class KirCompat
         return new GuiStats(parent, clientStats(mc));
     }
 //#endif
+
+    /** Whether the F3 debug screen is on (GameSettings.showDebugInfo; Alpha has no F3 debug screen). */
+    public static boolean showDebugInfo(Minecraft mc)
+    {
+//#if MC < b1.0
+        return false;
+//#else
+        return mc.gameSettings.showDebugInfo;
+//#endif
+    }
+
+    /** Sets the F3 debug screen state. */
+    public static void setShowDebugInfo(Minecraft mc, boolean show)
+    {
+//#if MC >= b1.0
+        mc.gameSettings.showDebugInfo = show;
+//#endif
+    }
+
+    /** Whether the F3 profiler pie chart is shown (GameSettings.showDebugProfilerChart). */
+    public static boolean showDebugProfilerChart(Minecraft mc)
+    {
+//#if MC < 1.3
+        return false;
+//#else
+        return mc.gameSettings.showDebugProfilerChart;
+//#endif
+    }
+
+    /** Sets the profiler chart state. */
+    public static void setShowDebugProfilerChart(Minecraft mc, boolean show)
+    {
+//#if MC >= 1.3
+        mc.gameSettings.showDebugProfilerChart = show;
+//#endif
+    }
+
+    /** Clears the chat GUI's messages. */
+    public static void clearChat(Minecraft mc)
+    {
+//#if MC < 1.3
+        // Before 1.3 the chat has no clear method.
+//#elif MC < 1.7
+        if (mc.ingameGUI != null && mc.ingameGUI.getChatGUI() != null)
+        {
+            mc.ingameGUI.getChatGUI().clearChatMessages();
+        }
+//#else
+        if (mc.ingameGUI != null && mc.ingameGUI.getChatGUI() != null)
+        {
+            mc.ingameGUI.getChatGUI().func_146231_a();
+        }
+//#endif
+    }
+
+    /** Reloads textures and resources. */
+    public static void refreshTextures(Minecraft mc)
+    {
+//#if MC < 1.6
+        mc.renderEngine.refreshTextures();
+//#else
+        mc.refreshResources();
+//#endif
+    }
+
+    /** Reloads sounds. */
+    public static void reloadSounds(Minecraft mc)
+    {
+//#if MC < 1.7
+        mc.sndManager.closeMinecraft();
+        mc.sndManager.loadSoundSettings();
+//#else
+        mc.getSoundHandler().onResourceManagerReload(null);
+//#endif
+    }
 }

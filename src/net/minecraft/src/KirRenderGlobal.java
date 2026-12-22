@@ -437,6 +437,7 @@ public class KirRenderGlobal extends KirRenderGlobalBase
         if (var5 == null)
         {
             this.renderEntitiesDistance(viewer, par2ICamera, par3);
+            KirEntityHitboxRenderer.render(ModLoader.getMinecraftInstance(), par3);
             return;
         }
 
@@ -455,6 +456,8 @@ public class KirRenderGlobal extends KirRenderGlobalBase
         {
             var5.afterEntities(par3);
         }
+
+        KirEntityHitboxRenderer.render(ModLoader.getMinecraftInstance(), par3);
     }
 
     private void renderEntitiesDistance(Object viewer, ICamera par2ICamera, float par3)
@@ -562,6 +565,11 @@ public class KirRenderGlobal extends KirRenderGlobalBase
         else
         {
             this.vanillaDrawBlockSelection(player, target, pass, partialTicks);
+        }
+
+        if (pass == 0)
+        {
+            KirChunkBorderRenderer.render(ModLoader.getMinecraftInstance(), partialTicks);
         }
     }
 }

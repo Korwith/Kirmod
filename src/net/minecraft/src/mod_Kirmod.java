@@ -445,6 +445,15 @@ public class mod_Kirmod extends KirBaseMod
             }
         }
 
+        try
+        {
+            KirF3Keybinds.drawPauseOverlay(mc);
+        }
+        catch (Throwable var5)
+        {
+            ;
+        }
+
         return true;
     }
 
@@ -552,6 +561,7 @@ public class mod_Kirmod extends KirBaseMod
 
         // Only keeps track of held keys while a screen is open; a key held as a screen closes doesn't fire.
         KirHotkey.poll(mc);
+        KirF3Keybinds.update(mc);
         updateModules(mc);
     }
 
