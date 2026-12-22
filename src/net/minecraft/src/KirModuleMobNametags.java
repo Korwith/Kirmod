@@ -1,12 +1,10 @@
 package net.minecraft.src;
 
+import net.minecraft.client.Minecraft;
+
 /**
- * Show Name Tags Above Mobs: displays name tags above all mobs in the world, like later Minecraft
- * versions do with name tags applied to mobs. Shows the mob's type name (e.g. "Pig", "Zombie")
- * above each mob within a configurable range.
- *
- * Rendered during the HUD overlay pass by KirHud, projecting each mob's world position to
- * screen coordinates.
+ * Mob Nametags: the game's own name tag, the one over other players, above every mob, with the mob's name ("Pig",
+ * "Zombie", or the one it was given with a name tag). KirMobNametagRenderer draws them, called from KirRenderGlobal.
  */
 public class KirModuleMobNametags extends KirModule
 {
@@ -25,14 +23,32 @@ public class KirModuleMobNametags extends KirModule
     public String[] getTooltip()
     {
         return new String[] {
-            "Shows name tags above all mobs, displaying their type name.",
+            "Shows the game's own name tag above every mob, with the mob's name.",
             describeValue("Off", "no mob name tags (vanilla)."),
-            describeValue("On", "shows a name tag above every mob within view.")
+            describeValue("On", "a name tag above every mob within 64 blocks. F1 hides them.")
         };
     }
 
     public String[] getValueNames()
     {
         return VALUES;
+    }
+
+    public boolean isAvailable()
+    {
+        return KirRenderGlobal.isAvailable();
+    }
+
+    public boolean isActive()
+    {
+        return this.isEnabled() && this.isAvailable() && this.getValue() != 0;
+    }
+
+    public void update(Minecraft mc)
+    {
+        if (this.isActive())
+        {
+            KirRenderGlobal.install(mc);
+        }
     }
 }

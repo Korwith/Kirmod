@@ -377,6 +377,10 @@ values carry over. An Extras from before the move has the same classes and shoul
   nothing yet (`KirCompat.bedSpawnLocation` starts at 1.0). On Beta 1.7.3 and before HUD Bars can only hide the armor
   bar: there is no hunger bar yet, and the armor bar is right of the hearts already.
 
+Mob Nametags is not on the HUD: `KirMobNametagRenderer`, called by `KirRenderGlobal` after the entities, has the game's
+own `renderLivingLabel` draw the tag in the world, as over players (Alpha has no such method: its `RenderPlayer` code is
+repeated there). The names are the game's (`KirCompat.entityDisplayName`); the mobs aren't changed, so nothing is saved.
+
 ## Statistics screen and stats backups (1.40)
 
 **The screen** (`GuiKirmodStats`) replaces vanilla's stats screen while **Statistics Screen** (Interface tab) is

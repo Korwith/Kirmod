@@ -5112,15 +5112,40 @@ public final class KirCompat
     }
 //#endif
 
-    /** The custom name of an entity, or null (EntityLiving.getCustomNameTag from 1.6, Entity's from 1.8). */
-    public static String entityCustomName(Entity entity)
+    /**
+     * The name the game shows for an entity: from 1.5 the one it was given with a name tag, else its kind's, translated.
+     * Null if there is none (before 1.3, for an entity the game doesn't list).
+     */
+    public static String entityDisplayName(Entity entity)
     {
-//#if MC < 1.6
-        return null;
+//#if MC < 1.3
+        String var1 = EntityList.getEntityString(entity);
+
+        if (var1 == null)
+        {
+            return null;
+        }
+
+//#if MC >= b1.0
+        String var2 = "entity." + var1 + ".name";
+        String var3 = translate(var2);
+
+        if (!var3.equals(var2))
+        {
+            return var3;
+        }
+
+//#endif
+        // Alpha and Beta have no names for entities, and 1.0 not for all: the game's id, "PigZombie" as "Pig Zombie".
+        return var1.replaceAll("([a-z])([A-Z])", "$1 $2");
+//#elif MC < 1.5
+        return entity.getEntityName();
+//#elif MC < 1.7
+        return entity.getTranslatedEntityName();
 //#elif MC < 1.8
-        return entity instanceof EntityLiving ? ((EntityLiving)entity).getCustomNameTag() : null;
+        return entity.func_145748_c_().getFormattedText();
 //#else
-        return entity.getCustomNameTag();
+        return entity.getDisplayName().getFormattedText();
 //#endif
     }
 }

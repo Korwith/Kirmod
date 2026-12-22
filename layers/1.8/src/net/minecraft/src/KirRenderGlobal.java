@@ -351,6 +351,7 @@ public class KirRenderGlobal extends RenderGlobal
         if (var4 == null)
         {
             super.renderEntities(par1Entity, par2ICamera, par3);
+            KirMobNametagRenderer.render(Minecraft.getMinecraft(), par3);
             KirChunkBorderRenderer.render(Minecraft.getMinecraft(), par3);
             return;
         }
@@ -371,6 +372,7 @@ public class KirRenderGlobal extends RenderGlobal
             var4.afterEntities(par3);
         }
 
+        KirMobNametagRenderer.render(Minecraft.getMinecraft(), par3);
         // F3 + G (KirF3Keybinds).
         KirChunkBorderRenderer.render(Minecraft.getMinecraft(), par3);
     }

@@ -460,10 +460,11 @@ public class KirRenderGlobal extends KirRenderGlobalBase
         afterEntities(par3);
     }
 
-    /** F3 + B and F3 + G (KirF3Keybinds): hitboxes before 1.4, chunk borders. */
+    /** Mob Nametags, then F3 + B and F3 + G (KirF3Keybinds): hitboxes before 1.4, chunk borders. */
     private static void afterEntities(float partialTicks)
     {
         Minecraft var1 = ModLoader.getMinecraftInstance();
+        KirMobNametagRenderer.render(var1, partialTicks);
         KirEntityHitboxRenderer.render(var1, partialTicks);
         KirChunkBorderRenderer.render(var1, partialTicks);
     }

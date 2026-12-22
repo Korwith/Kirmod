@@ -63,8 +63,7 @@ public class KirModuleMobHealth extends KirModule
             EntityLiving var3 = (EntityLiving)var2;
             this.targetHealth = KirCompat.entityHealth(var3);
             this.targetMaxHealth = KirCompat.entityMaxHealth(var3);
-            String var4 = KirCompat.entityCustomName(var3);
-            this.targetName = var4 != null && var4.length() > 0 ? var4 : KirCompat.translate("entity." + EntityList.getEntityString(var3) + ".name");
+            this.targetName = KirCompat.entityDisplayName(var3);
             this.targetTime = System.currentTimeMillis();
         }
     }

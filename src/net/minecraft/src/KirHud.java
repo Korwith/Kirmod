@@ -8,7 +8,7 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * The game's HUD (mc.ingameGUI) with the status icons changed, for HUD Bars, Heart Color, Hardcore Hearts and (from
- * 1.0) XP Bar Color, and what Mob Health, Spawn Display, Saturation Display, Nametags Through Walls, Mob Nametags and
+ * 1.0) XP Bar Color, and what Mob Health, Spawn Display, Saturation Display, Nametags Through Walls and
  * other modules (KirModule.drawHud) draw over it. In Kirmod Extras until 1.41.
  *
  * Every version from Beta 1.7.3 to 1.7.10 draws the hearts, armor, food and air bubbles as 9 x 9 cells of the icons
@@ -71,7 +71,7 @@ public class KirHud extends GuiIngame
     {
         return usable(mod_Kirmod.HUD_BARS) || usable(mod_Kirmod.HEART_COLOR) || usable(mod_Kirmod.HARDCORE_HEARTS)
             || usable(mod_Kirmod.XP_BAR_COLOR) || usable(mod_Kirmod.MOB_HEALTH) || usable(mod_Kirmod.SPAWN_DISPLAY)
-            || usable(mod_Kirmod.SATURATION_DISPLAY) || usable(mod_Kirmod.NAMETAG_WALLS) || usable(mod_Kirmod.MOB_NAMETAGS)
+            || usable(mod_Kirmod.SATURATION_DISPLAY) || usable(mod_Kirmod.NAMETAG_WALLS)
             || mod_Kirmod.drawsHud();
     }
 
@@ -269,7 +269,6 @@ public class KirHud extends GuiIngame
         renderSaturationDisplay(var5, var3, var4);
 //#endif
         renderNametagWalls(var5, var3, var4, partialTicks);
-        renderMobNametags(var5, var3, var4, partialTicks);
         mod_Kirmod.drawHud(this.game, var3, var4, partialTicks);
     }
 
@@ -396,53 +395,6 @@ public class KirHud extends GuiIngame
                 int var16 = (int)var14[0] - font.getStringWidth(var15) / 2;
                 int var17 = (int)var14[1];
                 font.drawStringWithShadow(var15, var16, var17, 0xFFFFFF);
-            }
-        }
-    }
-
-    private void renderMobNametags(FontRenderer font, int width, int height, float partialTicks)
-    {
-        if (!usable(mod_Kirmod.MOB_NAMETAGS))
-        {
-            return;
-        }
-
-        EntityPlayer var5 = this.game.thePlayer;
-        double var6 = 24.0D;
-        AxisAlignedBB var8 = KirCompat.aabb(var5.posX - var6, var5.posY - var6, var5.posZ - var6, var5.posX + var6, var5.posY + var6, var5.posZ + var6);
-        List var9 = this.game.theWorld.getEntitiesWithinAABB(EntityLiving.class, var8);
-
-        for (int var10 = 0; var10 < var9.size(); ++var10)
-        {
-            EntityLiving var11 = (EntityLiving)var9.get(var10);
-
-            if ((Entity)var11 == var5)
-            {
-                continue;
-            }
-
-            float[] var12 = projectToScreen(var5, var11, partialTicks, width, height);
-
-            if (var12 != null)
-            {
-                String var13 = KirCompat.entityCustomName(var11);
-
-                if (var13 == null || var13.length() == 0)
-                {
-                    var13 = EntityList.getEntityString(var11);
-
-                    if (var13 != null)
-                    {
-                        var13 = KirCompat.translate("entity." + var13 + ".name");
-                    }
-                }
-
-                if (var13 != null)
-                {
-                    int var14 = (int)var12[0] - font.getStringWidth(var13) / 2;
-                    int var15 = (int)var12[1];
-                    font.drawStringWithShadow(var13, var14, var15, 0xDDDDDD);
-                }
             }
         }
     }
