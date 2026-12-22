@@ -95,6 +95,13 @@ public abstract class KirModule
      */
     public static final String CATEGORY_SECURITY = "Security Fixes";
 
+    /**
+     * The Plugins tab of Kirmod's own section (1.41): a checkbox per plugin (KirPluginToggle) that switches it off or
+     * on while the game runs. No module has this category; the settings screen shows the tab only while a plugin
+     * is registered.
+     */
+    public static final String CATEGORY_PLUGINS = "Plugins";
+
     private final String key;
     private final String title;
     private final String buttonTitle;
@@ -387,9 +394,13 @@ public abstract class KirModule
         return this.commandAliases;
     }
 
+    /**
+     * Whether the module runs: not switched off in Kirmod.cfg, and its plugin not switched off in the Plugins tab
+     * (1.41; that one can change while the game runs).
+     */
     public boolean isEnabled()
     {
-        return this.enabled;
+        return this.enabled && this.plugin.active;
     }
 
     public int getValue()

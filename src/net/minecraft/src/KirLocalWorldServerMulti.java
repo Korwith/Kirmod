@@ -50,6 +50,36 @@ public class KirLocalWorldServerMulti extends WorldServerMulti
         return super.spawnEntityInWorld(KirLocalGame.replaceSpawned(this, par1Entity));
     }
 
+//#if MC < 1.5
+    /*
+     * Before 1.5 a server world only tells its listeners (the renderer among them) about a block change in a
+     * chunk whose deferRender is set, which Packet51MapChunk sets once the chunk is sent to a client, and a
+     * metadata change only for blocks with Block.requiresSelfNotify. A local game sends no chunks, so the
+     * renderer never heard of a change: the block stayed drawn until the world was loaded again. These
+     * notify it the way WorldClient (isRemote) does, for every change, unless World already did.
+     */
+    public boolean setBlock(int par1, int par2, int par3, int par4)
+    {
+        boolean var5 = super.setBlock(par1, par2, par3, par4);
+        KirLocalWorldServer.afterBlockSet(this, var5, par1, par2, par3);
+        return var5;
+    }
+
+    public boolean setBlockAndMetadataWithUpdate(int par1, int par2, int par3, int par4, int par5, boolean par6)
+    {
+        boolean var7 = super.setBlockAndMetadataWithUpdate(par1, par2, par3, par4, par5, par6);
+        KirLocalWorldServer.afterBlockSet(this, var7 && par6, par1, par2, par3);
+        return var7;
+    }
+
+    public boolean setBlockMetadata(int par1, int par2, int par3, int par4)
+    {
+        boolean var5 = super.setBlockMetadata(par1, par2, par3, par4);
+        KirLocalWorldServer.afterMetadataSet(this, var5, par1, par2, par3);
+        return var5;
+    }
+//#endif
+
     /** World.newExplosion: with the particles, which the server leaves to its clients. */
 //#if MC < 1.4
     public Explosion newExplosion(Entity par1Entity, double par2, double par4, double par6, float par8, boolean par9)

@@ -344,6 +344,13 @@ public class mod_Kirmod extends KirBaseMod
     {
         loadConfig();
         loaded = true;
+
+        // Plugins registered before Kirmod loaded: whether the player switched them off (1.41).
+        for (int var2 = 0; var2 < plugins.size(); ++var2)
+        {
+            loadPluginState((KirPlugin)plugins.get(var2));
+        }
+
         Iterator var1 = modules.iterator();
 
         while (var1.hasNext())
@@ -574,7 +581,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirModule var2 = (KirModule)var1.next();
 
-            if (var2.enabled && var2.getMissingReason() == null)
+            if (var2.isEnabled() && var2.getMissingReason() == null)
             {
                 var2.update(mc);
             }
@@ -644,7 +651,65 @@ public class mod_Kirmod extends KirBaseMod
         {
             plugins.add(plugin);
             KirUtil.log("Plugin " + plugin.getName() + " " + plugin.getVersion() + " registered", (Throwable)null);
+
+            if (loaded)
+            {
+                loadPluginState(plugin);
+            }
         }
+    }
+
+    /** Reads whether the player switched a plugin off (plugin.NAME.enabled in Kirmod.cfg). */
+    private static void loadPluginState(KirPlugin plugin)
+    {
+        if (plugin.canBeDisabled())
+        {
+            plugin.active = !"false".equalsIgnoreCase(config.getProperty(plugin.getConfigKey(), "true").trim());
+
+            if (!plugin.active)
+            {
+                KirUtil.log("Plugin " + plugin.getName() + " is switched off in Kirmod's Plugins tab", (Throwable)null);
+            }
+        }
+    }
+
+    /** Whether any plugin besides Kirmod itself is registered: the settings screen then has the Plugins tab (1.41). */
+    public static boolean hasPlugins()
+    {
+        return plugins.size() > 1;
+    }
+
+    /** Whether a plugin is switched on (see KirPlugin.isActive). New in Kirmod 1.41. */
+    public static boolean isPluginActive(KirPlugin plugin)
+    {
+        return plugin.active;
+    }
+
+    /**
+     * Switches a plugin off or on while the game runs (Kirmod's Plugins tab, 1.41) and saves the choice: its modules
+     * stop or start running, its sidebar section and keys go or come back, and KirPlugin.onActiveChanged is called.
+     * Kirmod itself can't be switched off.
+     */
+    public static void setPluginActive(KirPlugin plugin, boolean active)
+    {
+        if (!plugin.canBeDisabled() || plugin.active == active)
+        {
+            return;
+        }
+
+        plugin.active = active;
+        KirUtil.log("Plugin " + plugin.getName() + " switched " + (active ? "on" : "off"), (Throwable)null);
+
+        try
+        {
+            plugin.onActiveChanged(active);
+        }
+        catch (Throwable var3)
+        {
+            KirUtil.log("Plugin " + plugin.getName() + " failed when switched " + (active ? "on" : "off"), var3);
+        }
+
+        setSetting(plugin.getConfigKey(), String.valueOf(active));
     }
 
     /** Every registered plugin, Kirmod first, in sidebar order. */
@@ -662,7 +727,7 @@ public class mod_Kirmod extends KirBaseMod
     {
         KirHotkey.addModuleKey(key, module);
 
-        if (!module.isEnabled() || !modules.contains(module))
+        if (!module.enabled || !modules.contains(module))
         {
             return;
         }
@@ -802,7 +867,7 @@ public class mod_Kirmod extends KirBaseMod
      */
     public static boolean isShown(KirModule module)
     {
-        return module.enabled && (module.isSupported() || SHOW_UNSUPPORTED.showsUnsupported());
+        return module.enabled && module.plugin.active && (module.isSupported() || SHOW_UNSUPPORTED.showsUnsupported());
     }
 
     /** The modules of one of a plugin's categories the settings screen lists (isShown), in button order. */
@@ -927,7 +992,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirModule var2 = (KirModule)modules.get(var1);
 
-            if (var2.enabled)
+            if (var2.isEnabled())
             {
                 try
                 {
@@ -948,7 +1013,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirModule var2 = (KirModule)modules.get(var1);
 
-            if (var2.enabled)
+            if (var2.isEnabled())
             {
                 try
                 {
@@ -970,7 +1035,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirModule var3 = (KirModule)modules.get(var2);
 
-            if (var3.enabled && var3.usesItemInsteadOfActivating(player, stack))
+            if (var3.isEnabled() && var3.usesItemInsteadOfActivating(player, stack))
             {
                 return true;
             }
@@ -988,7 +1053,7 @@ public class mod_Kirmod extends KirBaseMod
 
             try
             {
-                if (var2.enabled && var2.keepsCraftingGrid(player))
+                if (var2.isEnabled() && var2.keepsCraftingGrid(player))
                 {
                     return true;
                 }
@@ -1009,7 +1074,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirModule var9 = (KirModule)modules.get(var8);
 
-            if (var9.enabled && var9.onRightClickBlock(mc, player, world, stack, x, y, z, side))
+            if (var9.isEnabled() && var9.onRightClickBlock(mc, player, world, stack, x, y, z, side))
             {
                 return true;
             }
@@ -1025,7 +1090,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirModule var3 = (KirModule)modules.get(var2);
 
-            if (var3.enabled)
+            if (var3.isEnabled())
             {
                 try
                 {
@@ -1045,7 +1110,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirModule var1 = (KirModule)modules.get(var0);
 
-            if (var1.enabled && var1.hasServerPlayerTick())
+            if (var1.isEnabled() && var1.hasServerPlayerTick())
             {
                 return true;
             }
@@ -1079,7 +1144,7 @@ public class mod_Kirmod extends KirBaseMod
             {
                 KirModule var7 = (KirModule)modules.get(var6);
 
-                if (var7.enabled && var7.onWindowClick(mc, windowId, slot, button, shift, player))
+                if (var7.isEnabled() && var7.onWindowClick(mc, windowId, slot, button, shift, player))
                 {
                     return true;
                 }
@@ -1127,7 +1192,7 @@ public class mod_Kirmod extends KirBaseMod
         {
             KirModule var2 = (KirModule)modules.get(var1);
 
-            if (var2.enabled && var2.hasServerPlayerTick())
+            if (var2.isEnabled() && var2.hasServerPlayerTick())
             {
                 var2.onServerPlayerTick(player);
             }
@@ -1383,6 +1448,11 @@ public class mod_Kirmod extends KirBaseMod
         {
             public void execute(String[] args)
             {
+                if (!module.plugin.active)
+                {
+                    throw new ClientCommandException(module.getTitle() + " belongs to " + module.plugin.getName() + ", which is switched off in Kirmod's Plugins tab.");
+                }
+
                 if (args.length == 0)
                 {
                     showOption(this, module);
@@ -1398,6 +1468,11 @@ public class mod_Kirmod extends KirBaseMod
     private static KirModule parseModule(String name)
     {
         KirModule var1 = findModule(name);
+
+        if (var1 != null && var1.enabled && !var1.plugin.active)
+        {
+            throw new ClientCommandException(var1.getTitle() + " belongs to " + var1.plugin.getName() + ", which is switched off in Kirmod's Plugins tab.");
+        }
 
         if (var1 == null || !var1.enabled)
         {

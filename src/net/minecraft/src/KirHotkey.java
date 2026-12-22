@@ -119,9 +119,17 @@ public class KirHotkey
         return KirCompat.keyName(this.key);
     }
 
-    /** Shown in the panel: a module key whose module is switched off in Kirmod.cfg is not. */
+    /**
+     * Shown in the panel (and, for a module key, watched): not a module key whose module is switched off in Kirmod.cfg,
+     * nor any key of a plugin switched off in the Plugins tab (1.41).
+     */
     public boolean isShown()
     {
+        if (!this.getPlugin().active)
+        {
+            return false;
+        }
+
         return this.module == null || this.module.enabled && mod_Kirmod.getModules().contains(this.module);
     }
 

@@ -18,6 +18,13 @@ package net.minecraft.src;
  * Values still live in config/Kirmod.cfg under each module's key, so a module can move between Kirmod
  * and a plugin without losing its setting. The plugin mod's getPriorities() should say
  * "after:mod_Kirmod".
+ *
+ * Since 1.41 the player can switch a plugin off (and on again) while the game runs, in Kirmod's Plugins tab, which
+ * the settings screen shows once any plugin is registered. While a plugin is off its section leaves the sidebar, its
+ * modules' hooks stop (KirModule.isEnabled() is false for them), its module keys do nothing and its keys leave the
+ * Hotkeys panel. What a module already put into the game in install() (blocks, items) stays until a restart. Work a
+ * plugin mod does in its own hooks it should skip while isActive() is false; onActiveChanged says when that changes.
+ * The choice is kept in Kirmod.cfg as plugin.NAME.enabled.
  */
 public class KirPlugin
 {
@@ -29,6 +36,12 @@ public class KirPlugin
     private final String description;
     private final int iconItemId;
     private ItemStack icon;
+
+    /** False while the player has switched the plugin off (Kirmod's Plugins tab); see mod_Kirmod.setPluginActive. */
+    boolean active = true;
+
+    /** Its row in the Plugins tab, made when first needed. */
+    private KirPluginToggle toggle;
 
     /**
      * @param name        shown as the sidebar section's heading
@@ -84,6 +97,41 @@ public class KirPlugin
     public String getCategoryDescription(String category)
     {
         return null;
+    }
+
+    /** Whether the plugin is switched on (the default). Kirmod itself always is. New in Kirmod 1.41. */
+    public boolean isActive()
+    {
+        return this.active;
+    }
+
+    /** Whether the player can switch the plugin off: every plugin but Kirmod itself. */
+    public boolean canBeDisabled()
+    {
+        return this != KIRMOD;
+    }
+
+    /**
+     * Called after the player switches the plugin off or on, on the game's thread. Override it to stop or restart
+     * what the plugin mod does outside its modules (its own keys, tick handlers). New in Kirmod 1.41.
+     */
+    protected void onActiveChanged(boolean active) {}
+
+    /** The Kirmod.cfg key of whether the plugin is on: plugin.NAME.enabled, spaces as underscores. */
+    String getConfigKey()
+    {
+        return "plugin." + this.name.replace(' ', '_').replace('=', '_').replace(':', '_') + ".enabled";
+    }
+
+    /** Its checkbox row in the Plugins tab. */
+    KirPluginToggle getToggle()
+    {
+        if (this.toggle == null)
+        {
+            this.toggle = new KirPluginToggle(this);
+        }
+
+        return this.toggle;
     }
 
     public String toString()
