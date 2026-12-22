@@ -66,6 +66,8 @@ public class KirF3Info
             var1.add("Light: " + var3.getBlockLightValue(var4, var5, var6) + " (" + var9 + " sky, " + var10 + " block)");
 //#if MC < 1.2
             BiomeGenBase var11 = var3.getWorldChunkManager().getBiomeGenAt(var4, var6);
+//#elif MC < 1.2.4
+            BiomeGenBase var11 = var3.func_48454_a(var4, var6);
 //#else
             BiomeGenBase var11 = var3.getBiomeGenForCoords(var4, var6);
 //#endif

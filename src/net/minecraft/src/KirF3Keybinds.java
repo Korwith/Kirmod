@@ -33,7 +33,7 @@ public class KirF3Keybinds
     private static final String VANILLA = "ABDFHPST";
 //#elif MC >= 1.4
     private static final String VANILLA = "ABFHPST";
-//#elif MC >= 1.3
+//#elif MC >= 1.0
     private static final String VANILLA = "AFST";
 //#else
     private static final String VANILLA = "S";
@@ -94,7 +94,7 @@ public class KirF3Keybinds
 
             case 'B':
             case 'T':
-                return true; // before 1.4 / 1.3, see VANILLA
+                return true; // before 1.4 / 1.0, see VANILLA
 
             case 'A':
             case 'F':
@@ -373,7 +373,7 @@ public class KirF3Keybinds
 
     /* ------------------------------------------------------------------ Actions */
 
-    /** F3 + A (before 1.3): reloads all chunks. */
+    /** F3 + A (Beta, which lacks it): reloads all chunks. */
     private static void doReloadChunks(Minecraft mc)
     {
 //#if MC >= b1.0
@@ -385,17 +385,17 @@ public class KirF3Keybinds
 //#endif
     }
 
-    /** F3 + F (before 1.3): the next render distance, the previous one with Shift. */
+    /** F3 + F (Beta, which lacks it): the next render distance, the previous one with Shift. */
     private static void doRenderDistance(Minecraft mc)
     {
-//#if MC >= b1.0 && MC < 1.3
+//#if MC >= b1.0 && MC < 1.0
         boolean var1 = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
         mc.gameSettings.setOptionValue(EnumOptions.RENDER_DISTANCE, var1 ? -1 : 1);
         debugMessage(mc, "Render distance: " + mc.gameSettings.getKeyBinding(EnumOptions.RENDER_DISTANCE));
 //#endif
     }
 
-    /** F3 + T (before 1.3): reloads the textures. */
+    /** F3 + T (Alpha and Beta, which lack it): reloads the textures. */
     private static void doReloadTextures(Minecraft mc)
     {
         debugMessage(mc, "Reloading textures");
