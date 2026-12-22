@@ -204,8 +204,7 @@ public class KirModuleHeartColor extends KirModule
             }
 
             ByteBuffer var3 = BufferUtils.createByteBuffer(var1 * var2 * 4);
-            // Fully qualified: on 1.8 GL11 is Kirmod's KirGL, which has no glGetTexImage (it reads, so no cached state goes stale).
-            org.lwjgl.opengl.GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, var3);
+            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, var3);
             BufferedImage var4 = new BufferedImage(var1, var2, BufferedImage.TYPE_INT_ARGB);
             int[] var5 = new int[var1 * var2];
 

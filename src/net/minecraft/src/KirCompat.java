@@ -5065,12 +5065,12 @@ public final class KirCompat
     }
 
 //#if MC >= 1.0
-    /** The player's food saturation level (FoodStats.getSaturationLevel; foodSaturationLevel field before 1.3). */
+    /** The player's food saturation level (FoodStats.getSaturationLevel; getFoodSaturationLevel before 1.2's MCP). */
     public static float saturationLevel(EntityPlayer player)
     {
-//#if MC >= 1.0 && MC < 1.3
-        return player.getFoodStats().foodSaturationLevel;
-//#elif MC >= 1.3
+//#if MC < 1.2
+        return player.getFoodStats().getFoodSaturationLevel();
+//#else
         return player.getFoodStats().getSaturationLevel();
 //#endif
     }
@@ -5086,8 +5086,12 @@ public final class KirCompat
     /** The player's bed spawn location, or null if no bed spawn is set. Returns x, y, z. */
     public static int[] bedSpawnLocation(EntityPlayer player)
     {
-//#if MC >= 1.0 && MC < 1.8
-        ChunkCoordinates var1 = player.getBedLocation();
+//#if MC < 1.2
+        ChunkCoordinates var1 = player.getPlayerSpawnCoordinate();
+//#elif MC < 1.8
+        ChunkCoordinates var1 = bedLocation(player);
+//#endif
+//#if MC < 1.8
 
         if (var1 == null)
         {
@@ -5095,8 +5099,8 @@ public final class KirCompat
         }
 
         return new int[] {var1.posX, var1.posY, var1.posZ};
-//#elif MC >= 1.8
-        BlockPos var1 = player.getBedLocation();
+//#else
+        BlockPos var1 = bedLocation(player);
 
         if (var1 == null)
         {

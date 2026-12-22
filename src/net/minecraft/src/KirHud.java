@@ -449,17 +449,17 @@ public class KirHud extends GuiIngame
 
     private static float[] projectToScreen(EntityPlayer camera, Entity target, float partialTicks, int screenWidth, int screenHeight)
     {
-        double var6 = camera.prevPosX + (camera.posX - camera.prevPosX) * (double)partialTicks;
-        double var8 = camera.prevPosY + (camera.posY - camera.prevPosY) * (double)partialTicks + (double)camera.getEyeHeight();
-        double var10 = camera.prevPosZ + (camera.posZ - camera.prevPosZ) * (double)partialTicks;
+        double var6 = camera.lastTickPosX + (camera.posX - camera.lastTickPosX) * (double)partialTicks;
+        double var8 = camera.lastTickPosY + (camera.posY - camera.lastTickPosY) * (double)partialTicks + (double)camera.getEyeHeight();
+        double var10 = camera.lastTickPosZ + (camera.posZ - camera.lastTickPosZ) * (double)partialTicks;
 
-        double var12 = target.prevPosX + (target.posX - target.prevPosX) * (double)partialTicks;
+        double var12 = target.lastTickPosX + (target.posX - target.lastTickPosX) * (double)partialTicks;
 //#if MC < 1.8
-        double var14 = target.prevPosY + (target.posY - target.prevPosY) * (double)partialTicks + (double)target.height + 0.3D;
+        double var14 = target.lastTickPosY + (target.posY - target.lastTickPosY) * (double)partialTicks + (double)target.height + 0.3D;
 //#else
-        double var14 = target.prevPosY + (target.posY - target.prevPosY) * (double)partialTicks + (double)target.height + 0.3D;
+        double var14 = target.lastTickPosY + (target.posY - target.lastTickPosY) * (double)partialTicks + (double)target.height + 0.3D;
 //#endif
-        double var16 = target.prevPosZ + (target.posZ - target.prevPosZ) * (double)partialTicks;
+        double var16 = target.lastTickPosZ + (target.posZ - target.lastTickPosZ) * (double)partialTicks;
 
         double var18 = var12 - var6;
         double var20 = var14 - var8;
