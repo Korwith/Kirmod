@@ -68,7 +68,7 @@ public abstract class KirModule
      */
     public static final String CATEGORY_OPTIFINE = "OptiFine Patches";
 
-    /** Category of settings for Kirmod's own settings screen; the Interface tab. */
+    /** Category of how the menus and the HUD look; the Interface tab. */
     public static final String CATEGORY_INTERFACE = "Interface";
 
     /**
@@ -228,6 +228,21 @@ public abstract class KirModule
     {
         return false;
     }
+
+    /**
+     * True while the module has something to draw on the HUD (drawHud). Asked every frame in a world, so keep it cheap.
+     * New in Kirmod 1.41 (Kirmod Extras' Sleep Instant).
+     */
+    public boolean drawsHud()
+    {
+        return false;
+    }
+
+    /**
+     * Draws over the HUD, in the scaled resolution width by height, while drawsHud() is true. Not called when another mod
+     * has replaced the game's HUD (see KirHud). New in Kirmod 1.41.
+     */
+    public void drawHud(Minecraft mc, int width, int height, float partialTicks) {}
 
     /** True to show a slider over all values in the settings screen instead of a cycling button. */
     public boolean isSlider()

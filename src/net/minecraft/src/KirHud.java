@@ -1,0 +1,507 @@
+package net.minecraft.src;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import org.lwjgl.opengl.GL11;
+
+/**
+ * The game's HUD (mc.ingameGUI) with the status icons changed, for HUD Bars, Heart Color, Hardcore Hearts and (from
+ * 1.0) XP Bar Color, and what Mob Health, Spawn Display, Saturation Display, Nametags Through Walls, Mob Nametags and
+ * other modules (KirModule.drawHud) draw over it. In Kirmod Extras until 1.41.
+ *
+ * Every version from Beta 1.7.3 to 1.7.10 draws the hearts, armor, food and air bubbles as 9 x 9 cells of the icons
+ * texture with GuiIngame's own drawTexturedModalRect, at the same places in it: hearts on row v = 0 (v = 45 in a
+ * hardcore world, from 1.0), armor u = 16, 25, 34 on row 9 (1.6's mount hearts are on row 9 from u = 52), air bubbles
+ * on row 18 and food on row 27. The red hearts are u = 52 and 61 (full and half) and 70 and 79 (the same, flashing).
+ * So this subclass changes only that method: it leaves out food or armor cells, moves the armor cells to where the
+ * food was, draws hearts from the hardcore row, and draws red hearts from a recolored copy of the icons texture.
+ * The rest of the HUD is vanilla's own code. From 1.0 the experience bar's filled strip (u = 0, v = 69, 5 high) is drawn
+ * from XP Bar Color's grey copy of the icons texture, tinted, and the level number is drawn again in that color after
+ * vanilla's HUD, over its green one.
+ *
+ * It takes the place of the game's GuiIngame with that one's fields copied over (its chat, its tick counter, the
+ * record message), so nothing is lost. Only a GuiIngame of exactly the vanilla class is replaced: another mod's HUD
+ * (Forge's GuiIngameForge from 1.6) is left alone, and then these modules do nothing. KirHudHider, which
+ * stands in while its settings screen is open, is waited out: it puts back the HUD it hid.
+ */
+public class KirHud extends GuiIngame
+{
+    /** Where the food bar starts, from the left end of the armor bar (91 + 91 - 9 - 9 * 8), and how far up it is (from the bottom). */
+    private static final int FOOD_SHIFT_X = 101;
+    private static final int FOOD_ROW_UP = 39;
+
+    private static boolean failed;
+
+    private final Minecraft game;
+
+    /** Where this frame drew the experience bar (its y), or -1 if it didn't: the level number goes 6 above it. */
+    private int xpBarY = -1;
+
+    private KirHud(Minecraft mc)
+    {
+        super(mc);
+        this.game = mc;
+    }
+
+    /** Puts a KirHud in place of the game's own HUD if a module changes something and it isn't yet; every frame, from mod_Kirmod. */
+    static void install(Minecraft mc)
+    {
+        if (failed || mc.ingameGUI == null || mc.ingameGUI.getClass() != GuiIngame.class || !isNeeded())
+        {
+            return;
+        }
+
+        try
+        {
+            KirHud var1 = new KirHud(mc);
+            copyFields(GuiIngame.class, mc.ingameGUI, var1);
+            copyFields(Gui.class, mc.ingameGUI, var1);
+            mc.ingameGUI = var1;
+        }
+        catch (Throwable var2)
+        {
+            failed = true;
+            KirUtil.log("Could not take over the HUD: the HUD settings of the Interface tab won't change it", var2);
+        }
+    }
+
+    private static boolean isNeeded()
+    {
+        return usable(mod_Kirmod.HUD_BARS) || usable(mod_Kirmod.HEART_COLOR) || usable(mod_Kirmod.HARDCORE_HEARTS)
+            || usable(mod_Kirmod.XP_BAR_COLOR) || usable(mod_Kirmod.MOB_HEALTH) || usable(mod_Kirmod.SPAWN_DISPLAY)
+            || usable(mod_Kirmod.SATURATION_DISPLAY) || usable(mod_Kirmod.NAMETAG_WALLS) || usable(mod_Kirmod.MOB_NAMETAGS)
+            || mod_Kirmod.drawsHud();
+    }
+
+    private static void copyFields(Class owner, Object from, Object to) throws IllegalAccessException
+    {
+        Field[] var3 = owner.getDeclaredFields();
+
+        for (int var4 = 0; var4 < var3.length; ++var4)
+        {
+            if (!Modifier.isStatic(var3[var4].getModifiers()))
+            {
+                var3[var4].setAccessible(true);
+                var3[var4].set(to, var3[var4].get(from));
+            }
+        }
+    }
+
+    private static boolean usable(KirModule module)
+    {
+        return module.isEnabled() && module.isAvailable() && module.getValue() != 0;
+    }
+
+    public void drawTexturedModalRect(int x, int y, int u, int v, int width, int height)
+    {
+//#if MC >= 1.0
+        if (u == 0 && height == KirModuleXpBarColor.BAR_HEIGHT && (v == KirModuleXpBarColor.EMPTY_V || v == KirModuleXpBarColor.FILL_V) && width <= KirModuleXpBarColor.BAR_WIDTH)
+        {
+            this.drawXpBar(x, y, v, width);
+            return;
+        }
+
+//#endif
+        if (width != 9 || height != 9 || u < 16)
+        {
+            super.drawTexturedModalRect(x, y, u, v, width, height);
+            return;
+        }
+
+        int var7 = usable(mod_Kirmod.HUD_BARS) ? mod_Kirmod.HUD_BARS.getValue() : 0;
+        boolean var8 = var7 == KirModuleHudBars.HIDE_HUNGER || var7 == KirModuleHudBars.HIDE_BOTH;
+        boolean var9 = var7 == KirModuleHudBars.HIDE_ARMOR || var7 == KirModuleHudBars.HIDE_BOTH;
+
+        if (v == 27 && var8)
+        {
+            return;
+        }
+
+        if (v == 9 && u <= 34)
+        {
+            if (var9)
+            {
+                return;
+            }
+
+            if (var8 && KirCompat.ARMOR_ABOVE_HEARTS && !KirCompat.mountHealthShown(this.game.thePlayer))
+            {
+                // Into the food bar's place: right of the hearts, on their row.
+                x += FOOD_SHIFT_X;
+                y = KirCompat.scaledResolution(this.game).getScaledHeight() - FOOD_ROW_UP;
+            }
+        }
+
+//#if MC < b1.0
+        if (v == 0 && KirModuleHeartColor.isRedHeart(u) && usable(mod_Kirmod.HEART_COLOR))
+//#else
+        if (v == 0 && usable(mod_Kirmod.HARDCORE_HEARTS))
+        {
+            v = KirModuleHardcoreHearts.HARDCORE_ROW;
+        }
+
+        if ((v == 0 || v == KirModuleHardcoreHearts.HARDCORE_ROW) && KirModuleHeartColor.isRedHeart(u) && usable(mod_Kirmod.HEART_COLOR))
+//#endif
+        {
+            int var10 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            int var11 = mod_Kirmod.HEART_COLOR.recoloredIcons(var10);
+
+            if (var11 > 0)
+            {
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, var11);
+                super.drawTexturedModalRect(x, y, u, v, width, height);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, var10);
+                return;
+            }
+        }
+
+        super.drawTexturedModalRect(x, y, u, v, width, height);
+    }
+
+//#if MC >= 1.0
+    /** Draws a strip of the experience bar: the empty bar as it is, the filled part in XP Bar Color's color. */
+    private void drawXpBar(int x, int y, int v, int width)
+    {
+        KirModuleXpBarColor var5 = mod_Kirmod.XP_BAR_COLOR;
+
+        if (v == KirModuleXpBarColor.EMPTY_V)
+        {
+            this.xpBarY = y;
+        }
+
+        if (v != KirModuleXpBarColor.FILL_V || !usable(var5))
+        {
+            super.drawTexturedModalRect(x, y, 0, v, width, KirModuleXpBarColor.BAR_HEIGHT);
+            return;
+        }
+
+        int var6 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int var7 = var5.greyIcons(var6);
+
+        if (var7 <= 0)
+        {
+            super.drawTexturedModalRect(x, y, 0, v, width, KirModuleXpBarColor.BAR_HEIGHT);
+            return;
+        }
+
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, var7);
+
+        if (var5.getValue() == KirModuleXpBarColor.RAINBOW)
+        {
+            // A column at a time, each its own hue.
+            for (int var8 = 0; var8 < width; ++var8)
+            {
+                KirModuleXpBarColor.glTint(var5.tintAt(var8));
+                super.drawTexturedModalRect(x + var8, y, var8, v, 1, KirModuleXpBarColor.BAR_HEIGHT);
+            }
+        }
+        else
+        {
+            KirModuleXpBarColor.glTint(var5.tintAt(0));
+            super.drawTexturedModalRect(x, y, 0, v, width, KirModuleXpBarColor.BAR_HEIGHT);
+        }
+
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, var6);
+    }
+
+    /**
+     * Draws the level number again in XP Bar Color's color, over vanilla's green one: the same text at the same place
+     * (centered, 6 above the bar), so it covers it. Only when this frame drew the bar, as vanilla draws the number with it.
+     */
+    private void renderXpLevel()
+    {
+        KirModuleXpBarColor var1 = mod_Kirmod.XP_BAR_COLOR;
+
+        if (this.xpBarY < 0 || !usable(var1) || KirCompat.experienceLevel(this.game.thePlayer) <= 0)
+        {
+            return;
+        }
+
+        FontRenderer var2 = this.game.fontRenderer;
+        String var3 = "" + KirCompat.experienceLevel(this.game.thePlayer);
+        int var4 = (KirCompat.scaledResolution(this.game).getScaledWidth() - var2.getStringWidth(var3)) / 2;
+        var2.drawString(var3, var4, this.xpBarY - 6, var1.textColor());
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+//#endif
+//#if MC < 1.8
+    public void renderGameOverlay(float var1, boolean var2, int var3, int var4)
+    {
+        this.xpBarY = -1;
+        super.renderGameOverlay(var1, var2, var3, var4);
+//#else
+    public void renderGameOverlay(float var1)
+    {
+        this.xpBarY = -1;
+        super.renderGameOverlay(var1);
+//#endif
+//#if MC >= 1.0
+        if (this.game.thePlayer != null)
+        {
+            renderXpLevel();
+        }
+
+//#endif
+        renderOverlays(var1);
+    }
+
+    private void renderOverlays(float partialTicks)
+    {
+        if (this.game.thePlayer == null || this.game.theWorld == null)
+        {
+            return;
+        }
+
+        ScaledResolution var2 = KirCompat.scaledResolution(this.game);
+        int var3 = var2.getScaledWidth();
+        int var4 = var2.getScaledHeight();
+        FontRenderer var5 = this.game.fontRenderer;
+
+        GL11.glEnable(GL11.GL_BLEND);
+
+        renderMobHealth(var5, var3, var4);
+//#if MC >= 1.0
+        renderSpawnDisplay(var5, var3, var4);
+        renderSaturationDisplay(var5, var3, var4);
+//#endif
+        renderNametagWalls(var5, var3, var4, partialTicks);
+        renderMobNametags(var5, var3, var4, partialTicks);
+        mod_Kirmod.drawHud(this.game, var3, var4, partialTicks);
+    }
+
+    private void renderMobHealth(FontRenderer font, int width, int height)
+    {
+        KirModuleMobHealth var4 = mod_Kirmod.MOB_HEALTH;
+
+        if (!usable(var4) || !var4.hasTarget())
+        {
+            return;
+        }
+
+        int var5 = var4.getValue();
+        String var6 = var4.getTargetName();
+        float var7 = var4.getTargetHealth();
+        float var8 = var4.getTargetMaxHealth();
+        int var9 = width / 2;
+        int var10 = height / 2 - 20;
+
+        if (var6 != null)
+        {
+            font.drawStringWithShadow(var6, var9 - font.getStringWidth(var6) / 2, var10 - 12, 0xFFFFFF);
+        }
+
+        if (var5 == KirModuleMobHealth.BAR || var5 == KirModuleMobHealth.BOTH)
+        {
+            int var11 = 60;
+            int var12 = var9 - var11 / 2;
+            int var13 = var10;
+            float var14 = var8 > 0.0F ? var7 / var8 : 0.0F;
+            int var15 = (int)(var14 * (float)(var11 - 2));
+            drawRect(var12, var13, var12 + var11, var13 + 5, 0x80000000);
+            int var16 = var14 > 0.5F ? 0xFF00FF00 : (var14 > 0.25F ? 0xFFFFFF00 : 0xFFFF0000);
+            drawRect(var12 + 1, var13 + 1, var12 + 1 + var15, var13 + 4, var16);
+        }
+
+        if (var5 == KirModuleMobHealth.NUMBER || var5 == KirModuleMobHealth.BOTH)
+        {
+            int var17 = var5 == KirModuleMobHealth.BOTH ? var10 + 7 : var10;
+            String var18 = (int)var7 + "/" + (int)var8;
+            font.drawStringWithShadow(var18, var9 - font.getStringWidth(var18) / 2, var17, 0xFF4444);
+        }
+    }
+
+//#if MC >= 1.0
+    private void renderSpawnDisplay(FontRenderer font, int width, int height)
+    {
+        KirModuleSpawnDisplay var4 = mod_Kirmod.SPAWN_DISPLAY;
+
+        if (!usable(var4))
+        {
+            return;
+        }
+
+        int[] var5 = var4.getSpawnPos();
+
+        if (var5 == null)
+        {
+            return;
+        }
+
+        String var6 = "Spawn: " + var5[0] + ", " + var5[1] + ", " + var5[2];
+        font.drawStringWithShadow(var6, 2, height - 20, 0xAAAAFF);
+    }
+
+    private void renderSaturationDisplay(FontRenderer font, int width, int height)
+    {
+        KirModuleSaturationDisplay var4 = mod_Kirmod.SATURATION_DISPLAY;
+
+        if (!usable(var4))
+        {
+            return;
+        }
+
+        float var5 = var4.getSaturation();
+        int var6 = var4.getFood();
+        String var7 = "Sat: " + String.format("%.1f", Float.valueOf(var5));
+        int var8 = width / 2 + 91 + 4;
+        int var9 = height - 39;
+        font.drawStringWithShadow(var7, var8, var9, 0xFFAA00);
+    }
+//#endif
+
+    private void renderNametagWalls(FontRenderer font, int width, int height, float partialTicks)
+    {
+        KirModuleNametagWalls var5 = mod_Kirmod.NAMETAG_WALLS;
+
+        if (!usable(var5))
+        {
+            return;
+        }
+
+        double var6 = var5.getMaxDistance();
+
+        if (var6 <= 0.0D)
+        {
+            return;
+        }
+
+        EntityPlayer var8 = this.game.thePlayer;
+        List var9 = this.game.theWorld.playerEntities;
+
+        for (int var10 = 0; var10 < var9.size(); ++var10)
+        {
+            EntityPlayer var11 = (EntityPlayer)var9.get(var10);
+
+            if (var11 == var8)
+            {
+                continue;
+            }
+
+            double var12 = var11.getDistanceToEntity(var8);
+
+            if (var12 > var6)
+            {
+                continue;
+            }
+
+            float[] var14 = projectToScreen(var8, var11, partialTicks, width, height);
+
+            if (var14 != null)
+            {
+                String var15 = KirCompat.username(var11);
+                int var16 = (int)var14[0] - font.getStringWidth(var15) / 2;
+                int var17 = (int)var14[1];
+                font.drawStringWithShadow(var15, var16, var17, 0xFFFFFF);
+            }
+        }
+    }
+
+    private void renderMobNametags(FontRenderer font, int width, int height, float partialTicks)
+    {
+        if (!usable(mod_Kirmod.MOB_NAMETAGS))
+        {
+            return;
+        }
+
+        EntityPlayer var5 = this.game.thePlayer;
+        double var6 = 24.0D;
+        AxisAlignedBB var8 = KirCompat.aabb(var5.posX - var6, var5.posY - var6, var5.posZ - var6, var5.posX + var6, var5.posY + var6, var5.posZ + var6);
+        List var9 = this.game.theWorld.getEntitiesWithinAABB(EntityLiving.class, var8);
+
+        for (int var10 = 0; var10 < var9.size(); ++var10)
+        {
+            EntityLiving var11 = (EntityLiving)var9.get(var10);
+
+            if ((Entity)var11 == var5)
+            {
+                continue;
+            }
+
+            float[] var12 = projectToScreen(var5, var11, partialTicks, width, height);
+
+            if (var12 != null)
+            {
+                String var13 = KirCompat.entityCustomName(var11);
+
+                if (var13 == null || var13.length() == 0)
+                {
+                    var13 = EntityList.getEntityString(var11);
+
+                    if (var13 != null)
+                    {
+                        var13 = KirCompat.translate("entity." + var13 + ".name");
+                    }
+                }
+
+                if (var13 != null)
+                {
+                    int var14 = (int)var12[0] - font.getStringWidth(var13) / 2;
+                    int var15 = (int)var12[1];
+                    font.drawStringWithShadow(var13, var14, var15, 0xDDDDDD);
+                }
+            }
+        }
+    }
+
+    private static float[] projectToScreen(EntityPlayer camera, Entity target, float partialTicks, int screenWidth, int screenHeight)
+    {
+        double var6 = camera.prevPosX + (camera.posX - camera.prevPosX) * (double)partialTicks;
+        double var8 = camera.prevPosY + (camera.posY - camera.prevPosY) * (double)partialTicks + (double)camera.getEyeHeight();
+        double var10 = camera.prevPosZ + (camera.posZ - camera.prevPosZ) * (double)partialTicks;
+
+        double var12 = target.prevPosX + (target.posX - target.prevPosX) * (double)partialTicks;
+//#if MC < 1.8
+        double var14 = target.prevPosY + (target.posY - target.prevPosY) * (double)partialTicks + (double)target.height + 0.3D;
+//#else
+        double var14 = target.prevPosY + (target.posY - target.prevPosY) * (double)partialTicks + (double)target.height + 0.3D;
+//#endif
+        double var16 = target.prevPosZ + (target.posZ - target.prevPosZ) * (double)partialTicks;
+
+        double var18 = var12 - var6;
+        double var20 = var14 - var8;
+        double var22 = var16 - var10;
+
+        float var24 = camera.prevRotationYaw + (camera.rotationYaw - camera.prevRotationYaw) * partialTicks;
+        float var25 = camera.prevRotationPitch + (camera.rotationPitch - camera.prevRotationPitch) * partialTicks;
+
+        double var26 = Math.toRadians((double)(var24 + 180.0F));
+        double var28 = Math.toRadians((double)(-var25));
+
+        double var30 = Math.cos(var26);
+        double var32 = Math.sin(var26);
+        double var34 = Math.cos(var28);
+        double var36 = Math.sin(var28);
+
+        double var38 = var18 * var30 + var22 * var32;
+        double var40 = -var18 * var32 + var22 * var30;
+
+        double var42 = var20 * var34 - var40 * var36;
+        double var44 = var20 * var36 + var40 * var34;
+
+        if (var44 <= 0.1D)
+        {
+            return null;
+        }
+
+        double var46 = Math.toRadians(70.0D / 2.0D);
+        double var48 = Math.tan(var46);
+        double var50 = (double)screenWidth / (double)screenHeight;
+
+        double var52 = (var38 / var44) / (var48 * var50);
+        double var54 = -(var42 / var44) / var48;
+
+        float var56 = (float)((var52 + 1.0D) * (double)screenWidth / 2.0D);
+        float var58 = (float)((var54 + 1.0D) * (double)screenHeight / 2.0D);
+
+        if (var56 < -50.0F || var56 > (float)(screenWidth + 50) || var58 < -50.0F || var58 > (float)(screenHeight + 50))
+        {
+            return null;
+        }
+
+        return new float[] {var56, var58};
+    }
+}

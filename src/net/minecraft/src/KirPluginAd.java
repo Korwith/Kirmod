@@ -14,7 +14,7 @@ import java.util.List;
  */
 final class KirPluginAd
 {
-    static final KirPluginAd EXTRAS = new KirPluginAd("Kirmod Extras", "Gameplay extras: Item Magnet, Fullbright, Freecam, Minecart Speed, Mining Delay, Crop and Furnace Catch-Up, the Recipe Book and HUD tweaks like HUD Bars and Heart Color.", 266, "https://github.com/Korwith/Kirmod-Extras", "kirmod-extras");
+    static final KirPluginAd EXTRAS = new KirPluginAd("Kirmod Extras", "Gameplay extras: Item Magnet, Fullbright, Freecam, Minecart Speed, Mining Delay, Crop and Furnace Catch-Up and the Recipe Book.", 266, "https://github.com/Korwith/Kirmod-Extras", "kirmod-extras");
     static final KirPluginAd STORAGE_SPACES = new KirPluginAd("Storage Spaces", "Name the areas of your world that hold chests and see what is in them, added up per area and over all of them.", 54, "https://github.com/Korwith/Storage-Spaces", "storage-spaces");
 
     /** Every card, in the order the tab lists them. */

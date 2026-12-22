@@ -56,6 +56,10 @@ import net.minecraft.client.Minecraft;
  *   - KirModuleOptifineRenderFix OptiFine Render Fix (OptiFine Patches; KirPlayerManager sends chunks out to the render distance)
  *   - KirModuleMultiCoreChunks Multi-Core Chunks (OptiFine Patches; KirChunkBuilder, KirChunkCache, KirTessellator)
  *   - KirModuleLog4jFix        Log4j Exploit Fix (Security Fixes; 1.7 and later, which log through Log4j 2)
+ *   - KirModuleHudBars         HUD Bars (Interface; 1.41, like the ones below: Kirmod Extras' before. KirHud draws them)
+ *   - KirModuleHeartColor      Heart Color, KirModuleHardcoreHearts Hardcore Hearts, KirModuleXpBarColor XP Bar Color
+ *   - KirModuleMobHealth       Mob Health, KirModuleSpawnDisplay Spawn Display, KirModuleSaturationDisplay Saturation Display
+ *   - KirModuleNametagWalls    Nametags Through Walls, KirModuleMobNametags Mob Nametags
  *
  * KirRename adds /rename and /clearname (from InventoryManagerPlus).
  *
@@ -154,6 +158,18 @@ public class mod_Kirmod extends KirBaseMod
     public static final KirModuleMenuBlur MENU_BLUR = new KirModuleMenuBlur();
     public static final KirModuleDarkTheme DARK_THEME = new KirModuleDarkTheme();
     public static final KirModuleDarkThemeTint DARK_THEME_TINT = new KirModuleDarkThemeTint();
+
+    /** The HUD (1.41; Kirmod Extras' before, with the same keys in Kirmod.cfg); KirHud draws them. */
+    public static final KirModuleHudBars HUD_BARS = new KirModuleHudBars();
+    public static final KirModuleHeartColor HEART_COLOR = new KirModuleHeartColor();
+    public static final KirModuleHardcoreHearts HARDCORE_HEARTS = new KirModuleHardcoreHearts();
+    public static final KirModuleXpBarColor XP_BAR_COLOR = new KirModuleXpBarColor();
+    public static final KirModuleMobHealth MOB_HEALTH = new KirModuleMobHealth();
+    public static final KirModuleSpawnDisplay SPAWN_DISPLAY = new KirModuleSpawnDisplay();
+    public static final KirModuleSaturationDisplay SATURATION_DISPLAY = new KirModuleSaturationDisplay();
+    public static final KirModuleNametagWalls NAMETAG_WALLS = new KirModuleNametagWalls();
+    public static final KirModuleMobNametags MOB_NAMETAGS = new KirModuleMobNametags();
+
     public static final KirModuleShowUnsupported SHOW_UNSUPPORTED = new KirModuleShowUnsupported();
     public static final KirModuleMusic MUSIC_FREQUENCY = new KirModuleMusic();
     public static final KirModuleMusicPitch MUSIC_PITCH = new KirModuleMusicPitch();
@@ -270,6 +286,15 @@ public class mod_Kirmod extends KirBaseMod
         registerModule(MENU_BLUR);
         registerModule(DARK_THEME);
         registerModule(DARK_THEME_TINT);
+        registerModule(HUD_BARS);
+        registerModule(HEART_COLOR);
+        registerModule(HARDCORE_HEARTS);
+        registerModule(XP_BAR_COLOR);
+        registerModule(MOB_HEALTH);
+        registerModule(SPAWN_DISPLAY);
+        registerModule(SATURATION_DISPLAY);
+        registerModule(NAMETAG_WALLS);
+        registerModule(MOB_NAMETAGS);
         registerModule(SHOW_UNSUPPORTED);
 //#if MC >= b1.0
         registerModule(STATS_SCREEN);
@@ -600,6 +625,7 @@ public class mod_Kirmod extends KirBaseMod
             }
         }
 
+        KirHud.install(mc);
         KirInteraction.showClientMessages(mc);
 
         if (!KirEdition.LITE)
@@ -1132,6 +1158,36 @@ public class mod_Kirmod extends KirBaseMod
                 {
                     KirUtil.log(var3.getTitle() + " failed saving the player", var5);
                 }
+            }
+        }
+    }
+
+    /** Whether an enabled module draws on the HUD now (KirModule.drawsHud), so KirHud is needed. */
+    static boolean drawsHud()
+    {
+        for (int var0 = 0; var0 < modules.size(); ++var0)
+        {
+            KirModule var1 = (KirModule)modules.get(var0);
+
+            if (var1.isEnabled() && var1.isSupported() && var1.drawsHud())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Lets the enabled modules draw over the HUD (KirModule.drawHud); from KirHud. */
+    static void drawHud(Minecraft mc, int width, int height, float partialTicks)
+    {
+        for (int var4 = 0; var4 < modules.size(); ++var4)
+        {
+            KirModule var5 = (KirModule)modules.get(var4);
+
+            if (var5.isEnabled() && var5.isSupported() && var5.drawsHud())
+            {
+                var5.drawHud(mc, width, height, partialTicks);
             }
         }
     }

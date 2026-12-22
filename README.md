@@ -72,6 +72,19 @@ Everything is a setting in Kirmod's own searchable settings screen (or `/kirmod`
 | **Dark Theme · Blur · Festive Chests** | A dark coat over every menu, blurred backgrounds, and chests wrapped as presents. |
 | **Texture Packs · Skins · Capes** | Bundled packs (1.3/1.4 packs work on 1.5+ too), skin packs, and capes with `/skin` and `/cape`. |
 
+### Interface
+
+| Feature | What it does |
+|:--|:--|
+| **HUD Bars** | Hide the hunger bar, the armor bar, or both. |
+| **Heart Color · Hardcore Hearts** | Recolor the hearts, or draw hardcore hearts in any world. Only the look changes. |
+| **XP Bar Color** | Draw the experience bar and level number in another color, or as a scrolling rainbow. Pick from a preview of each. |
+| **Mob Health** | The health of the mob you look at, as a bar, a number or both. |
+| **Saturation Display · Spawn Display** | Your saturation as a number, and the coordinates of your bed respawn point. |
+| **Nametags Through Walls · Mob Nametags** | Player names shown through blocks up to a set distance, and names above every mob. |
+
+All of these start off, and only replace the *vanilla* HUD: another mod's (like Forge's on 1.6.4 to 1.8.9) wins.
+
 ### Security Fixes
 
 | Feature | What it does |
@@ -101,6 +114,7 @@ Most features work on every version. These are the exceptions:
 | OptiFine Render Fix | — | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes | — | — |
 | End Overworld Sky | — | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Render Crash Guard | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Hardcore Hearts · XP Bar Color · Saturation Display · Spawn Display | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Legacy Storage Blocks | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Classic Textures: Bricks · Cobblestone | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Classic Textures: Grass · Mob Spawner · Gravel · Glowstone | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |

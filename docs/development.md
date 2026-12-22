@@ -53,7 +53,7 @@ python3 ci/layout.py 1.4.7 && python3 ../MCPCommit/backend/build_mod.py all --co
 | `versions/<minecraft>/src/` | What only that version has: stand-ins that replace a shared class whole and classes no other version could share (Alpha 1.1.2_01's texture pack classes, `KirPack*`: see porting-alpha.md). A version's own way of making a call goes in the shared class under `//#if MC`, never in a copy here. |
 | `layers/pre-integrated-server/` | What the versions before 1.3 (Beta 1.6.6, 1.7.3, 1.0, 1.1, 1.2.5) share: no integrated server, so singleplayer runs on the client. Kirmod's frame hook is an `EntityRendererProxy` subclass and its world tick hook a `KirTileEntityList` (there is no profiler instance to hook), `KirInteraction`'s player controllers subclass each of `PlayerControllerSP`/`Creative`/`MP`, backups save on the client thread and hold the File IO thread during the copy, `KirTextField` stands in for `GuiTextField` (`renames.txt`), and the modules for what these versions lack say so (Integrated Server, OptiFine Render Fix, Rubies, End Overworld Sky, Multi-Core Chunks). |
 | `layers/pre-1.2/` | What Alpha, Beta 1.6.6 and 1.7.3, 1.0 and 1.1 share on top of that: `KirBaseMod` (ModLoader's capitalized hooks). (Text trimming and wrapping, `KirFont`, is in `src/` behind `//#if MC < 1.2.4`: 1.2.3 needs it too.) |
-| `layers/pre-1.0/` | What Alpha and Beta (1.6.6, 1.7.3) share: Beta Lighting as unavailable, plain chests (`KirModuleChests`), Beta's block renderer and player model (`KirRenderBlocks`, `KirSkinModel`). |
+| `layers/pre-1.0/` | What Alpha and Beta (1.6.6, 1.7.3) share: Beta Lighting as unavailable, plain chests (`KirModuleChests`), Beta's block renderer and player model (`KirRenderBlocks`, `KirSkinModel`), and Hardcore Hearts, XP Bar Color and Saturation Display as unavailable. |
 | `layers/alpha/` | Alpha only: Kirmod's own ModLoader hooks on top of Risugami's Alpha ModLoader (`KirModLoader`, `KirBaseMod`, and a `KirFrameHook` that replaces the entity renderer), and capes (`KirAlphaCape`: Alpha draws none, so Kirmod's player renderer draws the chosen one as Beta does). See [porting-alpha.md](porting-alpha.md). |
 | `layers/kirloader/` | Kirmod's own ModLoader (`ModLoader`, `ModLoaderHook`, and a `KirFrameHook` that uses it) for the versions Risugami's ModLoader never reached. Listed in the `layers.txt` of 1.6.4, 1.7.10, 1.8.8 and 1.8.9, with its `BaseMod` and `ModLoaderCompat`. |
 | `layers/netty-server/` | 1.7.10, 1.8.8 and 1.8.9: the stand-ins of `KirLocalGame` and `KirLocalServer` saying Integrated Server Off is not ported from 1.7 (the integrated server's connection is Netty's from then). |
@@ -361,6 +361,21 @@ Visuals; Off / Fast / Fancy). Nothing is written into the world, and no game cla
   light added. Other players and the first-person hand keep vanilla's light. Beta 1.7.3 lights blocks only.
 - When the OptiFine in the game has its own `DYNAMIC_LIGHTS` option (`KirOptifine.hasOption`), the module is
   unavailable, so the world is never lit twice. None of the standard builds DOWNLOADS.md links is known to have it.
+
+## The HUD (1.41)
+
+HUD Bars, Heart Color, Hardcore Hearts, XP Bar Color, Mob Health, Spawn Display, Saturation Display, Nametags Through
+Walls and Mob Nametags (Interface tab) were Kirmod Extras' until 1.41; their keys in `Kirmod.cfg` are the same, so their
+values carry over. An Extras from before the move has the same classes and should be updated with Kirmod.
+
+- `KirHud` takes the place of the game's own `GuiIngame` (never another mod's) once one of them is on, checked every
+  frame by `mod_Kirmod.updateModules`. It changes the icon cells vanilla draws and draws the rest over the HUD.
+- A module, a plugin's too, can draw on the HUD: `KirModule.drawsHud()` says when, `drawHud(...)` draws (Extras' Sleep
+  Instant hint).
+- Hardcore Hearts, XP Bar Color and Saturation Display are unavailable before 1.0 (stand-ins in `layers/pre-1.0/`), and
+  Spawn Display on Alpha, which has no beds (`layers/alpha/`); on Beta 1.6.6 and 1.7.3 Spawn Display is listed but shows
+  nothing yet (`KirCompat.bedSpawnLocation` starts at 1.0). On Beta 1.7.3 and before HUD Bars can only hide the armor
+  bar: there is no hunger bar yet, and the armor bar is right of the hearts already.
 
 ## Statistics screen and stats backups (1.40)
 

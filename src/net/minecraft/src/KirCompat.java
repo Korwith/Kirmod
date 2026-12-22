@@ -4979,4 +4979,144 @@ public final class KirCompat
         mc.getSoundHandler().onResourceManagerReload(null);
 //#endif
     }
+
+    /*
+     * The HUD (KirHud and the Interface tab's HUD modules; Kirmod Extras' until 1.41).
+     */
+
+    /** The HUD's icons texture (hearts, armor, food), for KirCompat.textureId. */
+//#if MC < 1.6
+    public static final String ICONS_TEXTURE = "/gui/icons.png";
+//#else
+    public static final String ICONS_TEXTURE = "textures/gui/icons.png";
+//#endif
+
+//#if MC < 1.0
+    /** Whether the HUD draws the armor bar above the hearts, on the left: from Beta 1.8. Beta 1.7.3 draws it right of the hearts, where the food bar went later. */
+    public static final boolean ARMOR_ABOVE_HEARTS = false;
+//#else
+    /** Whether the HUD draws the armor bar above the hearts, on the left (from Beta 1.8; Beta 1.7.3 draws it right of them). */
+    public static final boolean ARMOR_ABOVE_HEARTS = true;
+//#endif
+
+    /** Whether the HUD shows the health of the player's mount where the food bar is (from 1.6, riding a living entity). */
+    public static boolean mountHealthShown(EntityPlayer player)
+    {
+//#if MC < 1.6
+        return false;
+//#else
+        return player != null && player.ridingEntity instanceof EntityLivingBase;
+//#endif
+    }
+
+//#if MC >= 1.0
+    /** The player's experience level (EntityPlayer.experienceLevel; playerLevel on the client before 1.2's MCP). */
+    public static int experienceLevel(EntityPlayer player)
+    {
+//#if MC < 1.2
+        return player.playerLevel;
+//#else
+        return player.experienceLevel;
+//#endif
+    }
+
+//#endif
+    /** The health of an entity, as a float (EntityLivingBase.getHealth; before 1.6 it returns int). */
+    public static float entityHealth(EntityLiving entity)
+    {
+//#if MC < 1.6
+        return (float)entity.health;
+//#elif MC < 1.7
+        return ((EntityLivingBase)entity).getHealth();
+//#else
+        return ((EntityLivingBase)(Entity)entity).getHealth();
+//#endif
+    }
+
+    /** The maximum health of an entity. */
+    public static float entityMaxHealth(EntityLiving entity)
+    {
+//#if MC < 1.0
+        return (float)entity.health;
+//#elif MC < 1.6
+        return (float)entity.getMaxHealth();
+//#elif MC < 1.7
+        return ((EntityLivingBase)entity).getMaxHealth();
+//#else
+        return ((EntityLivingBase)(Entity)entity).getMaxHealth();
+//#endif
+    }
+
+    /** The entity at the player's crosshair, or null. */
+    public static Entity pointedEntity(Minecraft mc)
+    {
+        if (mc.objectMouseOver == null)
+        {
+            return null;
+        }
+
+//#if MC < 1.0
+        return mc.objectMouseOver.entityHit;
+//#elif MC < 1.8
+        return mc.objectMouseOver.entityHit;
+//#else
+        return mc.objectMouseOver.entityHit;
+//#endif
+    }
+
+//#if MC >= 1.0
+    /** The player's food saturation level (FoodStats.getSaturationLevel; foodSaturationLevel field before 1.3). */
+    public static float saturationLevel(EntityPlayer player)
+    {
+//#if MC >= 1.0 && MC < 1.3
+        return player.getFoodStats().foodSaturationLevel;
+//#elif MC >= 1.3
+        return player.getFoodStats().getSaturationLevel();
+//#endif
+    }
+
+    /** The player's food level (FoodStats.getFoodLevel). */
+    public static int foodLevel(EntityPlayer player)
+    {
+        return player.getFoodStats().getFoodLevel();
+    }
+//#endif
+
+//#if MC >= 1.0
+    /** The player's bed spawn location, or null if no bed spawn is set. Returns x, y, z. */
+    public static int[] bedSpawnLocation(EntityPlayer player)
+    {
+//#if MC >= 1.0 && MC < 1.8
+        ChunkCoordinates var1 = player.getBedLocation();
+
+        if (var1 == null)
+        {
+            return null;
+        }
+
+        return new int[] {var1.posX, var1.posY, var1.posZ};
+//#elif MC >= 1.8
+        BlockPos var1 = player.getBedLocation();
+
+        if (var1 == null)
+        {
+            return null;
+        }
+
+        return new int[] {var1.getX(), var1.getY(), var1.getZ()};
+//#endif
+    }
+//#endif
+
+    /** The custom name of an entity, or null (EntityLiving.getCustomNameTag from 1.6, Entity's from 1.8). */
+    public static String entityCustomName(Entity entity)
+    {
+//#if MC < 1.6
+        return null;
+//#elif MC < 1.8
+        return entity instanceof EntityLiving ? ((EntityLiving)entity).getCustomNameTag() : null;
+//#else
+        return entity.getCustomNameTag();
+//#endif
+    }
 }
