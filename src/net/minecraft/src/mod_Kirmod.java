@@ -445,9 +445,10 @@ public class mod_Kirmod extends KirBaseMod
             }
         }
 
+        // The modern debug screen lines the version lacks, over its own (KirF3Info).
         try
         {
-            KirF3Keybinds.drawPauseOverlay(mc);
+            KirF3Info.draw(mc);
         }
         catch (Throwable var5)
         {

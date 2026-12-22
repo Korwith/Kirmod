@@ -310,7 +310,7 @@ public class KirHotkey
 
             boolean var4 = isDown(KirCompat.keyCode(var3.key));
 
-            if (var4 && !var3.wasDown && var1 && var3.isShown() && !isComboHeld(KirCompat.keyCode(var3.key)))
+            if (var4 && !var3.wasDown && var1 && var3.isShown() && !isComboHeld(KirCompat.keyCode(var3.key)) && !KirF3Keybinds.isF3Held())
             {
                 var3.module.cycleValue(1);
 

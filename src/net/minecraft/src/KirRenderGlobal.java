@@ -437,7 +437,7 @@ public class KirRenderGlobal extends KirRenderGlobalBase
         if (var5 == null)
         {
             this.renderEntitiesDistance(viewer, par2ICamera, par3);
-            KirEntityHitboxRenderer.render(ModLoader.getMinecraftInstance(), par3);
+            afterEntities(par3);
             return;
         }
 
@@ -457,7 +457,15 @@ public class KirRenderGlobal extends KirRenderGlobalBase
             var5.afterEntities(par3);
         }
 
-        KirEntityHitboxRenderer.render(ModLoader.getMinecraftInstance(), par3);
+        afterEntities(par3);
+    }
+
+    /** F3 + B and F3 + G (KirF3Keybinds): hitboxes before 1.4, chunk borders. */
+    private static void afterEntities(float partialTicks)
+    {
+        Minecraft var1 = ModLoader.getMinecraftInstance();
+        KirEntityHitboxRenderer.render(var1, partialTicks);
+        KirChunkBorderRenderer.render(var1, partialTicks);
     }
 
     private void renderEntitiesDistance(Object viewer, ICamera par2ICamera, float par3)
@@ -565,11 +573,6 @@ public class KirRenderGlobal extends KirRenderGlobalBase
         else
         {
             this.vanillaDrawBlockSelection(player, target, pass, partialTicks);
-        }
-
-        if (pass == 0)
-        {
-            KirChunkBorderRenderer.render(ModLoader.getMinecraftInstance(), partialTicks);
         }
     }
 }

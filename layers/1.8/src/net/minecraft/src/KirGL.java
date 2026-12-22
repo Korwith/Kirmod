@@ -74,6 +74,12 @@ public final class KirGL
         set(cap, false);
     }
 
+    /** Whether cap is on in GL (GlStateManager's cache matches it when everything goes through here). */
+    public static boolean glIsEnabled(int cap)
+    {
+        return GL11.glIsEnabled(cap);
+    }
+
     private static void set(int cap, boolean on)
     {
         switch (cap)

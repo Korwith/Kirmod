@@ -2,66 +2,153 @@ package net.minecraft.src;
 
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
+//#if MC >= 1.0
+import java.lang.reflect.Field;
+//#endif
 import net.minecraft.client.Minecraft;
 import org.lwjgl.input.Keyboard;
 
 /**
- * Modern-style F3 combo keybinds backported to old Minecraft versions. When F3 is held with another key,
- * the combo's action fires instead of the debug screen toggling. If F3 goes up without any combo having
- * been used, the debug screen toggles as usual.
+ * Modern F3 key combos on every version: F3 held with another key runs that combo, and the debug screen only
+ * toggles when F3 is let go without any combo having run, as in modern Minecraft.
  *
- * Vanilla toggles showDebugInfo on the F3 key-down event (in Minecraft.runTick). This class undoes that
- * toggle on the first frame F3 is detected as newly down, then re-applies it on release only if no combo
- * was used. The result is: F3 alone = debug toggles on key-up; F3+key = combo fires, debug stays put.
+ * Kirmod runs only the combos the version lacks (VANILLA lists the ones each version has itself); a combo the game
+ * has still counts as used, so it doesn't toggle the debug screen either. Called every frame while a player exists
+ * (mod_Kirmod.frame, right before the frame is drawn when KirFrameHook is in place):
  *
- * Called from mod_Kirmod.frame() every frame while in a world.
+ * - The game toggles the debug screen as F3 goes down (when no screen is open). That toggle is undone here before the
+ *   frame is drawn, and done again as F3 goes up if no combo ran.
+ * - While F3 is held (from 1.0, where KeyBinding looks keys up in its hash), the combo keys are taken out of
+ *   KeyBinding's hash, so F3 + Q doesn't drop the held item and F3 + A doesn't walk left. The key codes stay as they
+ *   are (the options file is never saved with a key missing); KirCompat.resetKeyBindings puts them back.
+ * - F3 + Esc: the game opens its pause menu on Esc; that menu is swapped for GuiKirmodPaused (just "Game Paused").
  */
 public class KirF3Keybinds
 {
+    /** Every combo key, Esc aside: the game's and Kirmod's. */
+    private static final String COMBOS = "ABCDFGHINPQST";
+
+    /** The combos the game has itself in this version: Kirmod leaves them to it. */
+//#if MC >= 1.8
+    private static final String VANILLA = "ABDFHPST";
+//#elif MC >= 1.4
+    private static final String VANILLA = "ABFHPST";
+//#elif MC >= 1.3
+    private static final String VANILLA = "AFST";
+//#else
+    private static final String VANILLA = "S";
+//#endif
+
+//#if MC >= 1.0
+    private static final Field KEY_HASH = KirUtil.findField(KeyBinding.class, "hash");
+//#endif
+
     private static boolean f3WasDown;
-    private static boolean f3ComboUsed;
-    private static boolean preF3DebugState;
+    private static boolean comboUsed;
+    /** Whether the game toggled the debug screen as F3 went down (it doesn't with a screen open). */
+    private static boolean pendingToggle;
+    /** The debug screen's state at the end of the last update. */
+    private static boolean lastDebug;
+    private static boolean keysTakenOut;
+    private static GuiScreen lastScreen;
+    private static final boolean[] wasDown = new boolean[COMBOS.length()];
 
     private static boolean showChunkBorders;
     private static boolean showEntityHitboxes;
-    private static boolean advancedTooltips;
-    private static boolean pauseOnLostFocus = true;
+//#if MC >= 1.8
+    private static int gameTypeBeforeSpectator = 1;
+//#endif
 
-    private static final int KEY_F3 = Keyboard.KEY_F3;
-
-    /** Whether chunk border rendering is active (F3+G). */
+    /** Whether chunk borders are drawn (F3 + G). */
     public static boolean showChunkBorders()
     {
         return showChunkBorders;
     }
 
-    /** Whether entity hitbox rendering is active (F3+B). */
+    /** Whether Kirmod draws entity hitboxes (F3 + B before 1.4; from 1.4 the game draws its own). */
     public static boolean showEntityHitboxes()
     {
         return showEntityHitboxes;
     }
 
-    /** Whether advanced tooltips are active (F3+H): item IDs and durability in tooltips. */
-    public static boolean advancedTooltips()
+    /** Whether F3 is held: Kirmod's own hotkeys wait while it is, as the key belongs to a combo. */
+    public static boolean isF3Held()
     {
-        return advancedTooltips;
+        return Keyboard.isCreated() && Keyboard.isKeyDown(Keyboard.KEY_F3);
     }
 
-    /** Whether the game pauses when the window loses focus (F3+P toggle). */
-    public static boolean pauseOnLostFocus()
+    /** Whether Kirmod runs this combo in this version (the game runs it, or nobody does, otherwise). */
+    private static boolean kirmodHas(char id)
     {
-        return pauseOnLostFocus;
+        if (VANILLA.indexOf(id) >= 0)
+        {
+            return false;
+        }
+
+        switch (id)
+        {
+            case 'C':
+            case 'G':
+            case 'Q':
+                return true;
+
+            case 'B':
+            case 'T':
+                return true; // before 1.4 / 1.3, see VANILLA
+
+            case 'A':
+            case 'F':
+            case 'I':
+//#if MC >= b1.0
+                return true;
+//#else
+                return false;
+//#endif
+
+            case 'D':
+//#if MC >= b1.7
+                return true;
+//#else
+                return false;
+//#endif
+
+            case 'N':
+//#if MC >= 1.3
+                return true;
+//#else
+                return false;
+//#endif
+
+            default:
+                return false;
+        }
     }
 
-    /**
-     * Per-frame update. Detects F3 key state transitions, watches for combo keys while F3 is held,
-     * and handles the debug screen toggle suppression.
-     */
+    /** Whether F3 + this key does something in this version, so the key is held back from its key binding. */
+    private static boolean isCombo(char id)
+    {
+        return VANILLA.indexOf(id) >= 0 || kirmodHas(id);
+    }
+
+    private static int keyOf(char id)
+    {
+        return Keyboard.getKeyIndex(String.valueOf(id));
+    }
+
+    /** Per-frame update (see the class comment). */
     static void update(Minecraft mc)
     {
+        boolean var2 = KirCompat.showDebugInfo(mc);
+
         if (mc.theWorld == null || mc.thePlayer == null)
         {
-            f3WasDown = false;
+            if (f3WasDown)
+            {
+                release(mc);
+            }
+
+            lastDebug = var2;
+            lastScreen = mc.currentScreen;
             return;
         }
 
@@ -70,87 +157,170 @@ public class KirF3Keybinds
         {
             KirRenderGlobal.install(mc);
         }
+//#else
+        if (showChunkBorders)
+        {
+            KirRenderGlobal.install(mc);
+        }
 //#endif
 
-        boolean f3Down = Keyboard.isKeyDown(KEY_F3);
+        boolean var3 = Keyboard.isKeyDown(Keyboard.KEY_F3);
 
-        if (f3Down && !f3WasDown)
+        if (var3 && !f3WasDown)
         {
-            // F3 just pressed. Vanilla already toggled showDebugInfo in its key event: undo it.
-            // We remember what the state was BEFORE vanilla toggled (the opposite of current).
-            preF3DebugState = !KirCompat.showDebugInfo(mc);
-            KirCompat.setShowDebugInfo(mc, preF3DebugState);
-            f3ComboUsed = false;
-        }
+            comboUsed = false;
+            pendingToggle = var2 != lastDebug;
 
-        if (f3Down && mc.currentScreen == null)
-        {
-            checkCombos(mc);
-        }
-
-        if (!f3Down && f3WasDown)
-        {
-            // F3 released.
-            if (!f3ComboUsed)
+            if (pendingToggle)
             {
-                // No combo was used: toggle the debug screen (what vanilla would have done).
-                KirCompat.setShowDebugInfo(mc, !preF3DebugState);
+                // The game toggled it on the key going down: put it back until F3 goes up.
+                KirCompat.setShowDebugInfo(mc, lastDebug);
+                var2 = lastDebug;
             }
-            // If a combo was used, debug state stays at preF3DebugState (unchanged).
+
+            for (int var4 = 0; var4 < wasDown.length; ++var4)
+            {
+                wasDown[var4] = Keyboard.isKeyDown(keyOf(COMBOS.charAt(var4)));
+            }
+
+            takeOutKeys();
         }
 
-        f3WasDown = f3Down;
-    }
+        f3WasDown = var3;
 
-    /** Tracks per-key "was down" states for edge detection of combo keys while F3 is held. */
-    private static boolean wasA, wasB, wasC, wasD, wasG, wasH, wasI, wasL, wasN, wasP, wasQ, wasS, wasT;
-    private static boolean wasEsc;
-
-    private static void checkCombos(Minecraft mc)
-    {
-        checkEsc(mc);
-        wasA = checkCombo(mc, Keyboard.KEY_A, wasA, 'A');
-        wasB = checkCombo(mc, Keyboard.KEY_B, wasB, 'B');
-        wasC = checkCombo(mc, Keyboard.KEY_C, wasC, 'C');
-        wasD = checkCombo(mc, Keyboard.KEY_D, wasD, 'D');
-        wasG = checkCombo(mc, Keyboard.KEY_G, wasG, 'G');
-        wasH = checkCombo(mc, Keyboard.KEY_H, wasH, 'H');
-        wasI = checkCombo(mc, Keyboard.KEY_I, wasI, 'I');
-        wasL = checkCombo(mc, Keyboard.KEY_L, wasL, 'L');
-        wasN = checkCombo(mc, Keyboard.KEY_N, wasN, 'N');
-        wasP = checkCombo(mc, Keyboard.KEY_P, wasP, 'P');
-        wasQ = checkCombo(mc, Keyboard.KEY_Q, wasQ, 'Q');
-        wasS = checkCombo(mc, Keyboard.KEY_S, wasS, 'S');
-        wasT = checkCombo(mc, Keyboard.KEY_T, wasT, 'T');
-    }
-
-    private static void checkEsc(Minecraft mc)
-    {
-        boolean down = Keyboard.isKeyDown(Keyboard.KEY_ESCAPE);
-
-        if (down && !wasEsc)
+        if (var3)
         {
-            f3ComboUsed = true;
-            doEsc(mc);
+            checkScreens(mc);
+
+            if (mc.currentScreen == null)
+            {
+                checkCombos(mc);
+            }
+        }
+        else if (pendingToggle || keysTakenOut)
+        {
+            if (pendingToggle && !comboUsed)
+            {
+                var2 = !var2;
+                KirCompat.setShowDebugInfo(mc, var2);
+            }
+
+            release(mc);
         }
 
-        wasEsc = down;
+        lastDebug = KirCompat.showDebugInfo(mc);
+        lastScreen = mc.currentScreen;
+    }
+
+    private static void release(Minecraft mc)
+    {
+        f3WasDown = false;
+        pendingToggle = false;
+        putBackKeys();
+    }
+
+    /** Takes the combo keys out of KeyBinding's hash while F3 is held (from 1.0), except keys already held down. */
+    private static void takeOutKeys()
+    {
+//#if MC >= 1.0
+        if (KEY_HASH == null)
+        {
+            return;
+        }
+
+        try
+        {
+            IntHashMap var1 = (IntHashMap)KEY_HASH.get((Object)null);
+
+            for (int var2 = 0; var2 < COMBOS.length(); ++var2)
+            {
+                char var3 = COMBOS.charAt(var2);
+                int var4 = keyOf(var3);
+
+                if (isCombo(var3) && !Keyboard.isKeyDown(var4) && var1.lookup(var4) != null)
+                {
+                    var1.removeObject(var4);
+                    keysTakenOut = true;
+                }
+            }
+        }
+        catch (Throwable var5)
+        {
+            KirUtil.log("F3 combos: could not hold the keys back from their key bindings", var5);
+        }
+//#endif
+    }
+
+    private static void putBackKeys()
+    {
+        if (keysTakenOut)
+        {
+            keysTakenOut = false;
+            KirCompat.resetKeyBindings();
+        }
     }
 
     /**
-     * Checks one combo key; returns its new "was down" state. Fires the action on the key's down edge.
+     * Screens the game opened on a key pressed with F3 held: its pause menu (Esc) becomes GuiKirmodPaused, and the
+     * chat (before 1.0 its key can't be held back) is closed again when its key is a combo key.
      */
-    private static boolean checkCombo(Minecraft mc, int key, boolean wasDown, char id)
+    private static void checkScreens(Minecraft mc)
     {
-        boolean down = Keyboard.isKeyDown(key);
+        GuiScreen var1 = mc.currentScreen;
 
-        if (down && !wasDown)
+        if (var1 == null || lastScreen != null)
         {
-            f3ComboUsed = true;
-            fireCombo(mc, id);
+            return;
         }
 
-        return down;
+        if (var1.getClass() == GuiIngameMenu.class && Keyboard.isKeyDown(Keyboard.KEY_ESCAPE))
+        {
+            comboUsed = true;
+            mc.displayGuiScreen(new GuiKirmodPaused());
+        }
+        else if (var1.getClass() == GuiChat.class)
+        {
+            int var2 = KirCompat.keyCode(mc.gameSettings.keyBindChat);
+
+            for (int var3 = 0; var3 < COMBOS.length(); ++var3)
+            {
+                char var4 = COMBOS.charAt(var3);
+
+                if (keyOf(var4) == var2 && isCombo(var4))
+                {
+                    mc.displayGuiScreen((GuiScreen)null);
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void checkCombos(Minecraft mc)
+    {
+        for (int var2 = 0; var2 < COMBOS.length(); ++var2)
+        {
+            char var3 = COMBOS.charAt(var2);
+            boolean var4 = Keyboard.isKeyDown(keyOf(var3));
+
+            if (var4 && !wasDown[var2] && isCombo(var3))
+            {
+                comboUsed = true;
+
+                if (kirmodHas(var3))
+                {
+                    try
+                    {
+                        fireCombo(mc, var3);
+                    }
+                    catch (Throwable var6)
+                    {
+                        KirUtil.log("F3 + " + var3 + " failed", var6);
+                    }
+                }
+            }
+
+            wasDown[var2] = var4;
+        }
     }
 
     private static void fireCombo(Minecraft mc, char id)
@@ -162,47 +332,37 @@ public class KirF3Keybinds
                 break;
 
             case 'B':
-                doToggleHitboxes(mc);
+                showEntityHitboxes = !showEntityHitboxes;
+                chatToggle(mc, "Hitboxes", showEntityHitboxes);
                 break;
 
             case 'C':
-                doCopyCoordinates(mc);
+                doCopyLocation(mc);
                 break;
 
             case 'D':
                 doClearChat(mc);
                 break;
 
-            case 'G':
-                doToggleChunkBorders(mc);
+            case 'F':
+                doRenderDistance(mc);
                 break;
 
-            case 'H':
-                doToggleAdvancedTooltips(mc);
+            case 'G':
+                showChunkBorders = !showChunkBorders;
+                chatToggle(mc, "Chunk borders", showChunkBorders);
                 break;
 
             case 'I':
-                doCopyTargetData(mc);
-                break;
-
-            case 'L':
-                doToggleProfiling(mc);
+                doCopyTarget(mc);
                 break;
 
             case 'N':
                 doToggleGameMode(mc);
                 break;
 
-            case 'P':
-                doTogglePauseOnLostFocus(mc);
-                break;
-
             case 'Q':
                 doShowHelp(mc);
-                break;
-
-            case 'S':
-                doReloadSounds(mc);
                 break;
 
             case 'T':
@@ -213,301 +373,133 @@ public class KirF3Keybinds
 
     /* ------------------------------------------------------------------ Actions */
 
-    /** F3+Esc: pause without the pause menu — shows a text overlay at the top instead. */
-    private static boolean f3Paused;
-
-    static boolean isF3Paused()
-    {
-        return f3Paused;
-    }
-
-    private static void doEsc(Minecraft mc)
-    {
-        f3Paused = !f3Paused;
-    }
-
-    /** Draws the "Game paused" text when F3+Esc is active, from the HUD or overlay. */
-    static void drawPauseOverlay(Minecraft mc)
-    {
-        if (!f3Paused)
-        {
-            return;
-        }
-
-        KirCompat.setupOverlay(mc);
-        ScaledResolution var1 = KirCompat.scaledResolution(mc);
-        int var2 = var1.getScaledWidth();
-        String var3 = "\u00a7eGame paused \u2014 press F3 + Esc to resume";
-        int var4 = mc.fontRenderer.getStringWidth(var3);
-        int var5 = (var2 - var4) / 2;
-
-        KirCompat.drawRect(var5 - 4, 0, var5 + var4 + 4, 13, 0x90000000);
-        mc.fontRenderer.drawStringWithShadow(var3, var5, 2, 0xFFFFFFFF);
-    }
-
-    /** F3+G: toggle chunk border rendering. */
-    private static void doToggleChunkBorders(Minecraft mc)
-    {
-        showChunkBorders = !showChunkBorders;
-        chatToggle(mc, "Chunk Borders", showChunkBorders);
-    }
-
-    /** F3+B: toggle entity hitbox rendering. */
-    private static void doToggleHitboxes(Minecraft mc)
-    {
-        showEntityHitboxes = !showEntityHitboxes;
-        chatToggle(mc, "Entity Hitboxes", showEntityHitboxes);
-    }
-
-    /** F3+H: toggle advanced tooltips. */
-    private static void doToggleAdvancedTooltips(Minecraft mc)
-    {
-        advancedTooltips = !advancedTooltips;
-        chatToggle(mc, "Advanced Tooltips", advancedTooltips);
-    }
-
-    /** F3+P: toggle pausing when window loses focus. */
-    private static void doTogglePauseOnLostFocus(Minecraft mc)
-    {
-        pauseOnLostFocus = !pauseOnLostFocus;
-        chatToggle(mc, "Pause on Lost Focus", pauseOnLostFocus);
-    }
-
-    /** F3+A: reload all chunks. */
+    /** F3 + A (before 1.3): reloads all chunks. */
     private static void doReloadChunks(Minecraft mc)
     {
+//#if MC >= b1.0
         if (mc.renderGlobal != null)
         {
             mc.renderGlobal.loadRenderers();
-            KirCompat.printChat(mc, "\u00a7eReloading all chunks");
+            debugMessage(mc, "Reloading all chunks");
         }
+//#endif
     }
 
-    /** F3+T: reload textures and resource packs. */
+    /** F3 + F (before 1.3): the next render distance, the previous one with Shift. */
+    private static void doRenderDistance(Minecraft mc)
+    {
+//#if MC >= b1.0 && MC < 1.3
+        boolean var1 = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+        mc.gameSettings.setOptionValue(EnumOptions.RENDER_DISTANCE, var1 ? -1 : 1);
+        debugMessage(mc, "Render distance: " + mc.gameSettings.getKeyBinding(EnumOptions.RENDER_DISTANCE));
+//#endif
+    }
+
+    /** F3 + T (before 1.3): reloads the textures. */
     private static void doReloadTextures(Minecraft mc)
     {
-        KirCompat.printChat(mc, "\u00a7eReloading textures");
-
-        try
-        {
-            KirCompat.refreshTextures(mc);
-        }
-        catch (Throwable var2)
-        {
-            KirUtil.log("F3+T: texture reload failed", var2);
-        }
+        debugMessage(mc, "Reloading textures");
+        KirCompat.refreshTextures(mc);
     }
 
-    /** F3+S: reload sounds (pre-1.19 behavior). */
-    private static void doReloadSounds(Minecraft mc)
-    {
-        KirCompat.printChat(mc, "\u00a7eReloading sounds");
-
-        try
-        {
-            KirCompat.reloadSounds(mc);
-        }
-        catch (Throwable var2)
-        {
-            KirUtil.log("F3+S: sound reload failed", var2);
-        }
-    }
-
-    /** F3+D: clear chat history. */
+    /** F3 + D (where the game doesn't): clears the chat. */
     private static void doClearChat(Minecraft mc)
     {
         KirCompat.clearChat(mc);
-        KirCompat.printChat(mc, "\u00a7eChat cleared");
     }
 
-    /** F3+C: copy the player's coordinates to the clipboard. */
-    private static void doCopyCoordinates(Minecraft mc)
+    /** F3 + C: copies the player's location as a /tp command, as modern versions do. */
+    private static void doCopyLocation(Minecraft mc)
     {
-        if (mc.thePlayer != null)
+        String var1 = String.format(java.util.Locale.ROOT, "/tp %.2f %.2f %.2f %.2f %.2f", new Object[] {Double.valueOf(mc.thePlayer.posX), Double.valueOf(KirF3Info.feetY(mc.thePlayer)), Double.valueOf(mc.thePlayer.posZ), Float.valueOf(KirF3Info.wrapDegrees(mc.thePlayer.rotationYaw)), Float.valueOf(mc.thePlayer.rotationPitch)});
+        copy(mc, var1, "Copied location to clipboard");
+    }
+
+    /** F3 + I: copies what the crosshair is on: the block (id, data and position) or the entity. */
+    private static void doCopyTarget(Minecraft mc)
+    {
+        String var1 = KirF3Info.describeTarget(mc);
+
+        if (var1 == null)
         {
-            int var1 = (int)Math.floor(mc.thePlayer.posX);
-            int var2 = (int)Math.floor(mc.thePlayer.posY);
-            int var3 = (int)Math.floor(mc.thePlayer.posZ);
-            float var4 = mc.thePlayer.rotationYaw;
-            float var5 = mc.thePlayer.rotationPitch;
-
-            String var6 = "/tp " + var1 + " " + var2 + " " + var3 + " " + String.format("%.1f", var4) + " " + String.format("%.1f", var5);
-
-            try
-            {
-                Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(var6), null);
-                KirCompat.printChat(mc, "\u00a7eCopied coordinates: " + var6);
-            }
-            catch (Throwable var7)
-            {
-                KirCompat.printChat(mc, "\u00a7cCould not copy to clipboard");
-            }
+            debugMessage(mc, "Not looking at a block or entity");
+        }
+        else
+        {
+            copy(mc, var1, "Copied: " + var1);
         }
     }
 
-    /** F3+I: copy targeted block or entity data. */
-    private static void doCopyTargetData(Minecraft mc)
+    /** F3 + N (from 1.3): creative and survival, by /gamemode (cheats needed); on 1.8 spectator and the mode before. */
+    private static void doToggleGameMode(Minecraft mc)
     {
-        if (mc.objectMouseOver == null)
+//#if MC >= 1.8
+        if (mc.thePlayer.isSpectator())
         {
-            KirCompat.printChat(mc, "\u00a7cNot looking at anything");
+            mc.thePlayer.sendChatMessage("/gamemode " + gameTypeBeforeSpectator);
+        }
+        else
+        {
+            gameTypeBeforeSpectator = mc.playerController.getCurrentGameType().getID();
+            mc.thePlayer.sendChatMessage("/gamemode 3");
+        }
+//#elif MC >= 1.3
+        mc.thePlayer.sendChatMessage(mc.playerController.isInCreativeMode() ? "/gamemode 0" : "/gamemode 1");
+//#endif
+    }
+
+    /** F3 + Q: lists the combos of this version in the chat. */
+    private static void doShowHelp(Minecraft mc)
+    {
+        KirCompat.printChat(mc, "\u00a7e\u00a7l[Debug]:\u00a7r Key bindings:");
+        help(mc, "Esc", "Pause without pause menu");
+        help(mc, "A", "Reload chunks");
+        help(mc, "B", "Show hitboxes");
+        help(mc, "C", "Copy location as /tp command");
+        help(mc, "D", "Clear chat");
+        help(mc, "F", "Cycle render distance (Shift to reverse)");
+        help(mc, "G", "Show chunk borders");
+        help(mc, "H", "Advanced tooltips");
+        help(mc, "I", "Copy targeted block or entity");
+        help(mc, "N", "Cycle game mode (needs cheats)");
+        help(mc, "P", "Pause on lost focus");
+        help(mc, "Q", "Show this list");
+        help(mc, "S", "Reload sounds and resources");
+        help(mc, "T", "Reload textures");
+    }
+
+    private static void help(Minecraft mc, String key, String text)
+    {
+        if (key.length() == 1 && !isCombo(key.charAt(0)))
+        {
             return;
         }
 
-//#if MC >= b1.0 && MC < 1.8
-        String var1 = null;
-
-//#if MC < 1.7
-        if (mc.objectMouseOver.typeOfHit == EnumMovingObjectType.TILE)
-//#else
-        if (mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
-//#endif
-        {
-            int var2 = mc.objectMouseOver.blockX;
-            int var3 = mc.objectMouseOver.blockY;
-            int var4 = mc.objectMouseOver.blockZ;
-//#if MC < 1.7
-            int var5 = mc.theWorld.getBlockId(var2, var3, var4);
-            int var6 = mc.theWorld.getBlockMetadata(var2, var3, var4);
-            var1 = "Block at " + var2 + ", " + var3 + ", " + var4 + " \u2014 ID " + var5 + ":" + var6;
-//#else
-            Block var5 = mc.theWorld.getBlock(var2, var3, var4);
-            int var6 = mc.theWorld.getBlockMetadata(var2, var3, var4);
-            var1 = "Block at " + var2 + ", " + var3 + ", " + var4 + " \u2014 " + Block.blockRegistry.getNameForObject(var5) + ":" + var6;
-//#endif
-        }
-//#if MC < 1.7
-        else if (mc.objectMouseOver.typeOfHit == EnumMovingObjectType.ENTITY && mc.objectMouseOver.entityHit != null)
-//#else
-        else if (mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY && mc.objectMouseOver.entityHit != null)
-//#endif
-        {
-            Entity var7 = mc.objectMouseOver.entityHit;
-            var1 = "Entity: " + var7.getClass().getSimpleName() + " at " + (int)var7.posX + ", " + (int)var7.posY + ", " + (int)var7.posZ;
-        }
-
-        if (var1 != null)
-        {
-            try
-            {
-                Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(var1), null);
-                KirCompat.printChat(mc, "\u00a7eCopied: " + var1);
-            }
-            catch (Throwable var8)
-            {
-                KirCompat.printChat(mc, "\u00a7cCould not copy to clipboard");
-            }
-        }
-//#elif MC >= 1.8
-        String var1 = null;
-
-        if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK
-                && mc.objectMouseOver.getBlockPos() != null)
-        {
-            BlockPos var2 = mc.objectMouseOver.getBlockPos();
-            IBlockState var3 = mc.theWorld.getBlockState(var2);
-            Block var4 = var3.getBlock();
-            var1 = "Block at " + var2.getX() + ", " + var2.getY() + ", " + var2.getZ()
-                    + " \u2014 " + Block.blockRegistry.getNameForObject(var4) + ":" + var4.getMetaFromState(var3);
-        }
-        else if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY
-                && mc.objectMouseOver.entityHit != null)
-        {
-            Entity var5 = mc.objectMouseOver.entityHit;
-            var1 = "Entity: " + var5.getClass().getSimpleName() + " at " + (int)var5.posX + ", " + (int)var5.posY + ", " + (int)var5.posZ;
-        }
-
-        if (var1 != null)
-        {
-            try
-            {
-                Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(var1), null);
-                KirCompat.printChat(mc, "\u00a7eCopied: " + var1);
-            }
-            catch (Throwable var6)
-            {
-                KirCompat.printChat(mc, "\u00a7cCould not copy to clipboard");
-            }
-        }
-//#endif
-    }
-
-    /** F3+N: toggle between creative and survival (older MC doesn't have spectator). */
-    private static void doToggleGameMode(Minecraft mc)
-    {
-//#if MC >= 1.3
-        if (mc.thePlayer != null && mc.playerController != null)
-        {
-            if (mc.playerController.isInCreativeMode())
-            {
-//#if MC < 1.7
-                mc.playerController.setGameType(EnumGameType.SURVIVAL);
-//#else
-                mc.playerController.setGameType(WorldSettings.GameType.SURVIVAL);
-//#endif
-                KirCompat.printChat(mc, "\u00a7eGame mode: Survival");
-            }
-            else
-            {
-//#if MC < 1.7
-                mc.playerController.setGameType(EnumGameType.CREATIVE);
-//#else
-                mc.playerController.setGameType(WorldSettings.GameType.CREATIVE);
-//#endif
-                KirCompat.printChat(mc, "\u00a7eGame mode: Creative");
-            }
-        }
-//#else
-        KirCompat.printChat(mc, "\u00a77Game mode switching requires 1.3+");
-//#endif
-    }
-
-    /** F3+L: toggle profiler results (the pie chart). */
-    private static void doToggleProfiling(Minecraft mc)
-    {
-//#if MC >= 1.3
-        mc.mcProfiler.profilingEnabled = !mc.mcProfiler.profilingEnabled;
-        chatToggle(mc, "Profiler", mc.mcProfiler.profilingEnabled);
-//#else
-        KirCompat.printChat(mc, "\u00a77Profiler requires 1.3+");
-//#endif
-    }
-
-    /** F3+Q: show a list of all F3 keybinds in chat. */
-    private static void doShowHelp(Minecraft mc)
-    {
-        KirCompat.printChat(mc, "\u00a7e--- F3 Keybinds ---");
-        KirCompat.printChat(mc, "\u00a7bF3\u00a7f — Toggle debug screen");
-        KirCompat.printChat(mc, "\u00a7bF3 + Esc\u00a7f — Pause without menu (singleplayer)");
-        KirCompat.printChat(mc, "\u00a7bF3 + A\u00a7f — Reload all chunks");
-        KirCompat.printChat(mc, "\u00a7bF3 + B\u00a7f — Toggle entity hitboxes");
-        KirCompat.printChat(mc, "\u00a7bF3 + C\u00a7f — Copy coordinates to clipboard");
-        KirCompat.printChat(mc, "\u00a7bF3 + D\u00a7f — Clear chat");
-        KirCompat.printChat(mc, "\u00a7bF3 + G\u00a7f — Toggle chunk borders");
-        KirCompat.printChat(mc, "\u00a7bF3 + H\u00a7f — Toggle advanced tooltips");
-        KirCompat.printChat(mc, "\u00a7bF3 + I\u00a7f — Copy targeted block/entity data");
-        KirCompat.printChat(mc, "\u00a7bF3 + L\u00a7f — Toggle profiler");
-        KirCompat.printChat(mc, "\u00a7bF3 + N\u00a7f — Toggle creative/survival");
-        KirCompat.printChat(mc, "\u00a7bF3 + P\u00a7f — Toggle pause on lost focus");
-        KirCompat.printChat(mc, "\u00a7bF3 + Q\u00a7f — Show this help");
-        KirCompat.printChat(mc, "\u00a7bF3 + S\u00a7f — Reload sounds");
-        KirCompat.printChat(mc, "\u00a7bF3 + T\u00a7f — Reload textures");
+        KirCompat.printChat(mc, "F3 + " + key + " = " + text);
     }
 
     /* ------------------------------------------------------------------ Helpers */
 
-    private static void chatToggle(Minecraft mc, String name, boolean on)
+    private static void copy(Minecraft mc, String text, String message)
     {
-        KirCompat.printChat(mc, "\u00a7e" + name + ": " + (on ? "\u00a7aOn" : "\u00a7cOff"));
+        try
+        {
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), (java.awt.datatransfer.ClipboardOwner)null);
+            debugMessage(mc, message);
+        }
+        catch (Throwable var4)
+        {
+            debugMessage(mc, "\u00a7cCould not copy to the clipboard");
+        }
     }
 
-    /** Resets transient state when the world changes. */
-    static void onWorldChange()
+    private static void debugMessage(Minecraft mc, String text)
     {
-        f3WasDown = false;
-        f3ComboUsed = false;
-        f3Paused = false;
-        wasA = wasB = wasC = wasD = wasG = wasH = wasI = wasL = wasN = wasP = wasQ = wasS = wasT = false;
-        wasEsc = false;
+        KirCompat.printChat(mc, "\u00a7e\u00a7l[Debug]:\u00a7r " + text);
+    }
+
+    private static void chatToggle(Minecraft mc, String name, boolean on)
+    {
+        debugMessage(mc, name + ": " + (on ? "shown" : "hidden"));
     }
 }

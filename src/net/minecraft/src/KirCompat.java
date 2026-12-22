@@ -4925,24 +4925,24 @@ public final class KirCompat
 //#endif
     }
 
-    /** Clears the chat GUI's messages. */
+    /** Clears the chat (GuiIngame.clearChatMessages before 1.3, GuiNewChat's from 1.3; Beta 1.6.6 has none). */
     public static void clearChat(Minecraft mc)
     {
-//#if MC >= 1.5 && MC < 1.7
-        if (mc.ingameGUI != null && mc.ingameGUI.getChatGUI() != null)
+        if (mc.ingameGUI == null)
         {
-            mc.ingameGUI.getChatGUI().clearChatMessages();
+            return;
         }
+
+//#if MC >= b1.7 && MC < 1.3
+        mc.ingameGUI.clearChatMessages();
+//#elif MC >= 1.3 && MC < 1.5
+        mc.ingameGUI.getChatGUI().func_73761_a();
+//#elif MC >= 1.5 && MC < 1.7
+        mc.ingameGUI.getChatGUI().clearChatMessages();
 //#elif MC == 1.7.10
-        if (mc.ingameGUI != null && mc.ingameGUI.getChatGUI() != null)
-        {
-            mc.ingameGUI.getChatGUI().func_146231_a();
-        }
+        mc.ingameGUI.getChatGUI().func_146231_a();
 //#elif MC >= 1.8
-        if (mc.ingameGUI != null && mc.ingameGUI.getChatGUI() != null)
-        {
-            mc.ingameGUI.getChatGUI().clearChatMessages();
-        }
+        mc.ingameGUI.getChatGUI().clearChatMessages();
 //#endif
     }
 

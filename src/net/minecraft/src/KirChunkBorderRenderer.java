@@ -1,20 +1,21 @@
-//#if MC < 1.8
 package net.minecraft.src;
 
 import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Draws chunk borders when F3+G is active (KirF3Keybinds.showChunkBorders). The borders are vertical
- * lines at the edges of the 16x16 chunk the player stands in, from y=0 to y=256, in the colors modern
- * Minecraft uses: yellow for the chunk edges, blue for the 16-block lines along y, and red/green markers
- * at the chunk's south-west corner to show orientation.
- *
- * Called from mod_Kirmod's per-frame rendering, after the world is drawn and before the HUD.
+ * F3 + G (KirF3Keybinds.showChunkBorders): the chunk borders of modern Minecraft. Around the chunk the player is in:
+ * yellow lines every 2 blocks on its walls, blue ones at its corners and at each 16-block section's bottom, and red
+ * lines at the corners of the chunks around it. Drawn after the entities (KirRenderGlobal), hidden behind blocks.
  */
 public class KirChunkBorderRenderer
 {
-    /** Draws the chunk borders around the player's current chunk. */
+//#if MC < 1.2
+    private static final int HEIGHT = 128;
+//#else
+    private static final int HEIGHT = 256;
+//#endif
+
     public static void render(Minecraft mc, float partialTicks)
     {
         if (!KirF3Keybinds.showChunkBorders() || mc.thePlayer == null || mc.theWorld == null)
@@ -22,97 +23,123 @@ public class KirChunkBorderRenderer
             return;
         }
 
-        double var2 = mc.thePlayer.lastTickPosX + (mc.thePlayer.posX - mc.thePlayer.lastTickPosX) * (double)partialTicks;
-        double var4 = mc.thePlayer.lastTickPosY + (mc.thePlayer.posY - mc.thePlayer.lastTickPosY) * (double)partialTicks;
-        double var6 = mc.thePlayer.lastTickPosZ + (mc.thePlayer.posZ - mc.thePlayer.lastTickPosZ) * (double)partialTicks;
+        EntityPlayer var2 = mc.thePlayer;
+        double var3 = var2.lastTickPosX + (var2.posX - var2.lastTickPosX) * (double)partialTicks;
+        double var5 = var2.lastTickPosY + (var2.posY - var2.lastTickPosY) * (double)partialTicks;
+        double var7 = var2.lastTickPosZ + (var2.posZ - var2.lastTickPosZ) * (double)partialTicks;
+        // The chunk's north-west corner, relative to the camera.
+        double var9 = (double)(MathHelper.floor_double(var2.posX) >> 4 << 4) - var3;
+        double var11 = -var5;
+        double var13 = (double)(MathHelper.floor_double(var2.posZ) >> 4 << 4) - var7;
 
-        int var8 = ((int)Math.floor(mc.thePlayer.posX)) >> 4;
-        int var9 = ((int)Math.floor(mc.thePlayer.posZ)) >> 4;
-
-        double var10 = (double)(var8 << 4) - var2;
-        double var12 = -var4;
-        double var14 = (double)(var9 << 4) - var6;
-
-        GL11.glPushMatrix();
-        GL11.glTranslated(var10, var12, var14);
-
+        boolean var15 = GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
+        boolean var16 = GL11.glIsEnabled(GL11.GL_LIGHTING);
+        boolean var17 = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean var18 = GL11.glIsEnabled(GL11.GL_FOG);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_FOG);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glDepthMask(false);
-        GL11.glLineWidth(1.5F);
+        // Full brightness from the lightmap, which may still be on.
+        KirCompat.setLightmapCoords(240.0F, 240.0F);
 
-        Tessellator var16 = Tessellator.instance;
+        Tessellator var19 = Tessellator.instance;
 
-        int var17 = 256;
+        // The neighbouring chunks' corners.
+        GL11.glLineWidth(1.0F);
+        var19.startDrawing(GL11.GL_LINES);
+        var19.setColorRGBA(255, 0, 0, 255);
 
-        // Yellow vertical lines at the four chunk edges.
-        var16.startDrawing(GL11.GL_LINES);
-        var16.setColorRGBA(255, 255, 0, 160);
-
-        for (int var18 = 0; var18 <= 16; ++var18)
+        for (int var20 = -16; var20 <= 32; var20 += 16)
         {
-            // Lines along x edges (z = 0 and z = 16).
-            var16.addVertex((double)var18, 0.0D, 0.0D);
-            var16.addVertex((double)var18, (double)var17, 0.0D);
-            var16.addVertex((double)var18, 0.0D, 16.0D);
-            var16.addVertex((double)var18, (double)var17, 16.0D);
-
-            // Lines along z edges (x = 0 and x = 16).
-            var16.addVertex(0.0D, 0.0D, (double)var18);
-            var16.addVertex(0.0D, (double)var17, (double)var18);
-            var16.addVertex(16.0D, 0.0D, (double)var18);
-            var16.addVertex(16.0D, (double)var17, (double)var18);
+            for (int var21 = -16; var21 <= 32; var21 += 16)
+            {
+                if (var20 == -16 || var20 == 32 || var21 == -16 || var21 == 32)
+                {
+                    vertical(var19, var9 + (double)var20, var11, var13 + (double)var21);
+                }
+            }
         }
 
-        var16.draw();
+        var19.draw();
 
-        // Blue horizontal lines every 16 blocks along y.
-        var16.startDrawing(GL11.GL_LINES);
-        var16.setColorRGBA(0, 150, 255, 120);
+        // The chunk's walls: a line every 2 blocks across and up.
+        var19.startDrawing(GL11.GL_LINES);
+        var19.setColorRGBA(255, 255, 0, 255);
 
-        for (int var19 = 0; var19 <= var17; var19 += 16)
+        for (int var22 = 2; var22 < 16; var22 += 2)
         {
-            // Rectangle at this y level around the chunk.
-            var16.addVertex(0.0D, (double)var19, 0.0D);
-            var16.addVertex(16.0D, (double)var19, 0.0D);
-            var16.addVertex(16.0D, (double)var19, 0.0D);
-            var16.addVertex(16.0D, (double)var19, 16.0D);
-            var16.addVertex(16.0D, (double)var19, 16.0D);
-            var16.addVertex(0.0D, (double)var19, 16.0D);
-            var16.addVertex(0.0D, (double)var19, 16.0D);
-            var16.addVertex(0.0D, (double)var19, 0.0D);
+            vertical(var19, var9 + (double)var22, var11, var13);
+            vertical(var19, var9 + (double)var22, var11, var13 + 16.0D);
+            vertical(var19, var9, var11, var13 + (double)var22);
+            vertical(var19, var9 + 16.0D, var11, var13 + (double)var22);
         }
 
-        var16.draw();
+        for (int var23 = 2; var23 < HEIGHT; var23 += 2)
+        {
+            if (var23 % 16 != 0)
+            {
+                ring(var19, var9, var11 + (double)var23, var13);
+            }
+        }
 
-        // Corner markers: a thicker red line at x=0, green at z=0, to show orientation.
-        GL11.glLineWidth(3.0F);
+        var19.draw();
 
-        // Red marker along the south edge (x axis) at z=0.
-        var16.startDrawing(GL11.GL_LINES);
-        var16.setColorRGBA(255, 0, 0, 200);
-        var16.addVertex(0.0D, 0.0D, 0.0D);
-        var16.addVertex(0.0D, (double)var17, 0.0D);
-        var16.draw();
+        // The chunk's corners and the 16-block sections.
+        GL11.glLineWidth(2.0F);
+        var19.startDrawing(GL11.GL_LINES);
+        var19.setColorRGBA(63, 63, 255, 255);
+        vertical(var19, var9, var11, var13);
+        vertical(var19, var9 + 16.0D, var11, var13);
+        vertical(var19, var9, var11, var13 + 16.0D);
+        vertical(var19, var9 + 16.0D, var11, var13 + 16.0D);
 
-        // Green marker along the east edge (z axis) at x=0.
-        var16.startDrawing(GL11.GL_LINES);
-        var16.setColorRGBA(0, 255, 0, 200);
-        var16.addVertex(0.0D, 0.0D, 0.0D);
-        var16.addVertex(0.0D, 0.0D, 16.0D);
-        var16.draw();
+        for (int var24 = 0; var24 <= HEIGHT; var24 += 16)
+        {
+            ring(var19, var9, var11 + (double)var24, var13);
+        }
+
+        var19.draw();
 
         GL11.glLineWidth(1.0F);
         GL11.glDepthMask(true);
-        GL11.glEnable(GL11.GL_DEPTH_TEST);
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
-        GL11.glEnable(GL11.GL_LIGHTING);
+        restore(GL11.GL_TEXTURE_2D, var15);
+        restore(GL11.GL_LIGHTING, var16);
+        restore(GL11.GL_BLEND, var17);
+        restore(GL11.GL_FOG, var18);
+    }
 
-        GL11.glPopMatrix();
+    private static void vertical(Tessellator tess, double x, double y, double z)
+    {
+        tess.addVertex(x, y, z);
+        tess.addVertex(x, y + (double)HEIGHT, z);
+    }
+
+    /** The four sides of the chunk at one height. */
+    private static void ring(Tessellator tess, double x, double y, double z)
+    {
+        tess.addVertex(x, y, z);
+        tess.addVertex(x + 16.0D, y, z);
+        tess.addVertex(x + 16.0D, y, z);
+        tess.addVertex(x + 16.0D, y, z + 16.0D);
+        tess.addVertex(x + 16.0D, y, z + 16.0D);
+        tess.addVertex(x, y, z + 16.0D);
+        tess.addVertex(x, y, z + 16.0D);
+        tess.addVertex(x, y, z);
+    }
+
+    private static void restore(int cap, boolean on)
+    {
+        if (on)
+        {
+            GL11.glEnable(cap);
+        }
+        else
+        {
+            GL11.glDisable(cap);
+        }
     }
 }
-//#endif
