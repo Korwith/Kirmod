@@ -241,7 +241,7 @@ public class KirF3Keybinds
         int var4 = mc.fontRenderer.getStringWidth(var3);
         int var5 = (var2 - var4) / 2;
 
-        KirCompat.drawRect(var5 - 4, 0, var5 + var4 + 4, mc.fontRenderer.FONT_HEIGHT + 4, 0x90000000);
+        KirCompat.drawRect(var5 - 4, 0, var5 + var4 + 4, 13, 0x90000000);
         mc.fontRenderer.drawStringWithShadow(var3, var5, 2, 0xFFFFFFFF);
     }
 
@@ -354,10 +354,14 @@ public class KirF3Keybinds
             return;
         }
 
-//#if MC >= b1.0
+//#if MC >= b1.0 && MC < 1.8
         String var1 = null;
 
+//#if MC < 1.7
         if (mc.objectMouseOver.typeOfHit == EnumMovingObjectType.TILE)
+//#else
+        if (mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
+//#endif
         {
             int var2 = mc.objectMouseOver.blockX;
             int var3 = mc.objectMouseOver.blockY;
@@ -365,14 +369,18 @@ public class KirF3Keybinds
 //#if MC < 1.7
             int var5 = mc.theWorld.getBlockId(var2, var3, var4);
             int var6 = mc.theWorld.getBlockMetadata(var2, var3, var4);
-            var1 = "Block at " + var2 + ", " + var3 + ", " + var4 + " — ID " + var5 + ":" + var6;
+            var1 = "Block at " + var2 + ", " + var3 + ", " + var4 + " \u2014 ID " + var5 + ":" + var6;
 //#else
             Block var5 = mc.theWorld.getBlock(var2, var3, var4);
             int var6 = mc.theWorld.getBlockMetadata(var2, var3, var4);
-            var1 = "Block at " + var2 + ", " + var3 + ", " + var4 + " — " + Block.blockRegistry.getNameForObject(var5) + ":" + var6;
+            var1 = "Block at " + var2 + ", " + var3 + ", " + var4 + " \u2014 " + Block.blockRegistry.getNameForObject(var5) + ":" + var6;
 //#endif
         }
+//#if MC < 1.7
         else if (mc.objectMouseOver.typeOfHit == EnumMovingObjectType.ENTITY && mc.objectMouseOver.entityHit != null)
+//#else
+        else if (mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY && mc.objectMouseOver.entityHit != null)
+//#endif
         {
             Entity var7 = mc.objectMouseOver.entityHit;
             var1 = "Entity: " + var7.getClass().getSimpleName() + " at " + (int)var7.posX + ", " + (int)var7.posY + ", " + (int)var7.posZ;
@@ -390,6 +398,37 @@ public class KirF3Keybinds
                 KirCompat.printChat(mc, "\u00a7cCould not copy to clipboard");
             }
         }
+//#elif MC >= 1.8
+        String var1 = null;
+
+        if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK
+                && mc.objectMouseOver.getBlockPos() != null)
+        {
+            BlockPos var2 = mc.objectMouseOver.getBlockPos();
+            IBlockState var3 = mc.theWorld.getBlockState(var2);
+            Block var4 = var3.getBlock();
+            var1 = "Block at " + var2.getX() + ", " + var2.getY() + ", " + var2.getZ()
+                    + " \u2014 " + Block.blockRegistry.getNameForObject(var4) + ":" + var4.getMetaFromState(var3);
+        }
+        else if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY
+                && mc.objectMouseOver.entityHit != null)
+        {
+            Entity var5 = mc.objectMouseOver.entityHit;
+            var1 = "Entity: " + var5.getClass().getSimpleName() + " at " + (int)var5.posX + ", " + (int)var5.posY + ", " + (int)var5.posZ;
+        }
+
+        if (var1 != null)
+        {
+            try
+            {
+                Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(var1), null);
+                KirCompat.printChat(mc, "\u00a7eCopied: " + var1);
+            }
+            catch (Throwable var6)
+            {
+                KirCompat.printChat(mc, "\u00a7cCould not copy to clipboard");
+            }
+        }
 //#endif
     }
 
@@ -401,12 +440,20 @@ public class KirF3Keybinds
         {
             if (mc.playerController.isInCreativeMode())
             {
+//#if MC < 1.7
                 mc.playerController.setGameType(EnumGameType.SURVIVAL);
+//#else
+                mc.playerController.setGameType(WorldSettings.GameType.SURVIVAL);
+//#endif
                 KirCompat.printChat(mc, "\u00a7eGame mode: Survival");
             }
             else
             {
+//#if MC < 1.7
                 mc.playerController.setGameType(EnumGameType.CREATIVE);
+//#else
+                mc.playerController.setGameType(WorldSettings.GameType.CREATIVE);
+//#endif
                 KirCompat.printChat(mc, "\u00a7eGame mode: Creative");
             }
         }

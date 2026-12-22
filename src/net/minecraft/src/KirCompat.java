@@ -4925,38 +4925,23 @@ public final class KirCompat
 //#endif
     }
 
-    /** Whether the F3 profiler pie chart is shown (GameSettings.showDebugProfilerChart). */
-    public static boolean showDebugProfilerChart(Minecraft mc)
-    {
-//#if MC < 1.3
-        return false;
-//#else
-        return mc.gameSettings.showDebugProfilerChart;
-//#endif
-    }
-
-    /** Sets the profiler chart state. */
-    public static void setShowDebugProfilerChart(Minecraft mc, boolean show)
-    {
-//#if MC >= 1.3
-        mc.gameSettings.showDebugProfilerChart = show;
-//#endif
-    }
-
     /** Clears the chat GUI's messages. */
     public static void clearChat(Minecraft mc)
     {
-//#if MC < 1.3
-        // Before 1.3 the chat has no clear method.
-//#elif MC < 1.7
+//#if MC >= 1.5 && MC < 1.7
         if (mc.ingameGUI != null && mc.ingameGUI.getChatGUI() != null)
         {
             mc.ingameGUI.getChatGUI().clearChatMessages();
         }
-//#else
+//#elif MC == 1.7.10
         if (mc.ingameGUI != null && mc.ingameGUI.getChatGUI() != null)
         {
             mc.ingameGUI.getChatGUI().func_146231_a();
+        }
+//#elif MC >= 1.8
+        if (mc.ingameGUI != null && mc.ingameGUI.getChatGUI() != null)
+        {
+            mc.ingameGUI.getChatGUI().clearChatMessages();
         }
 //#endif
     }
@@ -4974,9 +4959,11 @@ public final class KirCompat
     /** Reloads sounds. */
     public static void reloadSounds(Minecraft mc)
     {
-//#if MC < 1.7
+//#if MC < 1.6
         mc.sndManager.closeMinecraft();
-        mc.sndManager.loadSoundSettings();
+        mc.sndManager.loadSoundSettings(mc.gameSettings);
+//#elif MC < 1.7
+        mc.sndManager.onResourceManagerReload(null);
 //#else
         mc.getSoundHandler().onResourceManagerReload(null);
 //#endif

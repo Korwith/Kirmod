@@ -1,3 +1,4 @@
+//#if MC < 1.8
 package net.minecraft.src;
 
 import net.minecraft.client.Minecraft;
@@ -114,3 +115,4 @@ public class KirChunkBorderRenderer
         GL11.glPopMatrix();
     }
 }
+//#endif

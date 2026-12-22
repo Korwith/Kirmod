@@ -1,3 +1,4 @@
+//#if MC < 1.8
 package net.minecraft.src;
 
 import java.util.Iterator;
@@ -32,11 +33,7 @@ public class KirEntityHitboxRenderer
         GL11.glDepthMask(false);
         GL11.glLineWidth(1.0F);
 
-//#if MC < b1.0
-        List var8 = mc.theWorld.field_1012_M;
-//#else
         List var8 = mc.theWorld.loadedEntityList;
-//#endif
 
         for (int var9 = 0; var9 < var8.size(); ++var9)
         {
@@ -135,3 +132,4 @@ public class KirEntityHitboxRenderer
         var14.draw();
     }
 }
+//#endif
