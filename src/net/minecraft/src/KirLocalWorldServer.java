@@ -84,7 +84,7 @@ public class KirLocalWorldServer extends WorldServer
     {
         if (changed && !world.getChunkFromChunkCoords(x >> 4, z >> 4).deferRender)
         {
-            world.markBlockNeedsUpdate(x, y, z);
+            KirCompat.markBlockForUpdate(world, x, y, z);
         }
     }
 
@@ -97,7 +97,7 @@ public class KirLocalWorldServer extends WorldServer
 
             if (!var5.deferRender || !Block.requiresSelfNotify[var5.getBlockID(x & 15, y, z & 15) & 4095])
             {
-                world.markBlockNeedsUpdate(x, y, z);
+                KirCompat.markBlockForUpdate(world, x, y, z);
             }
         }
     }
