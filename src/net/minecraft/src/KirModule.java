@@ -206,6 +206,16 @@ public abstract class KirModule
      */
     public void onSaveHostPlayer(EntityPlayer player, NBTTagCompound tag) {}
 
+    /**
+     * True if player's 2x2 inventory crafting grid is storage that keeps its items: Inventory Tweaks' sorting then
+     * leaves the grid alone instead of emptying it into the inventory. Asked on the client, only of enabled
+     * modules. New in Kirmod 1.41 (Kirmod Extras' Crafting Grid Storage).
+     */
+    public boolean keepsCraftingGrid(EntityPlayer player)
+    {
+        return false;
+    }
+
     /** True to show a slider over all values in the settings screen instead of a cycling button. */
     public boolean isSlider()
     {

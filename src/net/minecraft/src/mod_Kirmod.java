@@ -978,6 +978,29 @@ public class mod_Kirmod extends KirBaseMod
         return false;
     }
 
+    /** Whether an enabled module keeps the player's inventory crafting grid as storage (KirModule.keepsCraftingGrid). */
+    public static boolean keepsCraftingGrid(EntityPlayer player)
+    {
+        for (int var1 = 0; var1 < modules.size(); ++var1)
+        {
+            KirModule var2 = (KirModule)modules.get(var1);
+
+            try
+            {
+                if (var2.enabled && var2.keepsCraftingGrid(player))
+                {
+                    return true;
+                }
+            }
+            catch (RuntimeException var3)
+            {
+                KirUtil.log(var2.getTitle() + " failed answering about the crafting grid", var3);
+            }
+        }
+
+        return false;
+    }
+
     /** Asks the enabled modules about a right-click on a block (KirModule.onRightClickBlock); true if one dealt with it. */
     static boolean handleRightClickBlock(Minecraft mc, EntityPlayer player, World world, ItemStack stack, int x, int y, int z, int side)
     {

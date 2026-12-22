@@ -204,9 +204,8 @@ public class KirInvTweaksSorter
             return;
         }
 
-        // Kirmod Extras' Crafting Grid Storage replaces ContainerPlayer with a subclass that keeps the grid's
-        // items: when it is in use, the grid is extra storage and sorting should leave it alone.
-        if (this.container.getContainer().getClass() != ContainerPlayer.class)
+        // A module that keeps the grid as storage (Kirmod Extras' Crafting Grid Storage): sorting leaves it alone.
+        if (this.container.keepsCraftingGrid())
         {
             return;
         }

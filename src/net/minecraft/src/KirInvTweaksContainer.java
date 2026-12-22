@@ -147,6 +147,12 @@ public class KirInvTweaksContainer
         return this.container;
     }
 
+    /** Whether this is the player's inventory and a module keeps its crafting grid as storage (KirModule.keepsCraftingGrid). */
+    public boolean keepsCraftingGrid()
+    {
+        return this.container instanceof ContainerPlayer && this.hasSection(CRAFTING_IN) && mod_Kirmod.keepsCraftingGrid(this.mc.thePlayer);
+    }
+
     public boolean hasSection(int section)
     {
         return this.sections.containsKey(Integer.valueOf(section));
@@ -415,10 +421,19 @@ public class KirInvTweaksContainer
     private int getFirstEmptyUsableSlotNumber()
     {
         Iterator it = this.sectionOrder.iterator();
+        boolean skipGrid = this.keepsCraftingGrid();
 
         while (it.hasNext())
         {
-            List slots = this.getSlots(((Integer)it.next()).intValue());
+            int section = ((Integer)it.next()).intValue();
+
+            if (skipGrid && section == CRAFTING_IN)
+            {
+                // Grid kept as storage: a stack left there by a failed swap would look like the player put it there.
+                continue;
+            }
+
+            List slots = this.getSlots(section);
 
             for (int i = 0; i < slots.size(); ++i)
             {
