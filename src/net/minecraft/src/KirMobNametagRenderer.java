@@ -222,7 +222,6 @@ public class KirMobNametagRenderer extends RenderLiving
 //#endif
         GL11.glPushMatrix();
         GL11.glTranslatef((float)x, (float)(y + this.tagHeight(mob)), (float)z);
-        GL11.glNormal3f(0.0F, 1.0F, 0.0F);
         GL11.glRotatef(-this.renderManager.playerViewY, 0.0F, 1.0F, 0.0F);
         GL11.glRotatef(this.renderManager.playerViewX, 1.0F, 0.0F, 0.0F);
         GL11.glScalef(-var16, -var16, var16);

@@ -4,7 +4,7 @@
 
 **Performance and quality-of-life mod for classic Minecraft, from Alpha 1.1.2_01 to r1.8.9.**
 
-[![Version](https://img.shields.io/badge/Kirmod-1.40-2ea44f?style=for-the-badge)](https://github.com/Korwith/Kirmod/releases)
+[![Version](https://img.shields.io/badge/Kirmod-1.41-2ea44f?style=for-the-badge)](https://github.com/Korwith/Kirmod/releases)
 [![Minecraft](https://img.shields.io/badge/Minecraft-a1.1.2_01%20→%201.8.9-8250df?style=for-the-badge)](#where-each-one-works)
 [![Versions](https://img.shields.io/badge/Builds-15%20versions-1f6feb?style=for-the-badge)](#one-codebase-fifteen-versions)
 [![OptiFine](https://img.shields.io/badge/OptiFine-optional-d9822b?style=for-the-badge)](https://github.com/Korwith/OptiArchive)

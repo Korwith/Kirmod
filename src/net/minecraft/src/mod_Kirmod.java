@@ -362,7 +362,7 @@ public class mod_Kirmod extends KirBaseMod
     }
 
     /** Kirmod's own version; omnimcp.json reads it from here for the file name. */
-    public static final String KIRMOD_VERSION = "1.40";
+    public static final String KIRMOD_VERSION = "1.41";
 
     public String getVersion()
     {
