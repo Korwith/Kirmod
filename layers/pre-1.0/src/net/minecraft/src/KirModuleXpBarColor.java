@@ -6,7 +6,7 @@ package net.minecraft.src;
  */
 public class KirModuleXpBarColor extends KirModule
 {
-    private static final String[] VALUES = new String[] {"Green", "Red", "Orange", "Yellow", "Aqua", "Blue", "Purple", "Pink", "White", "Rainbow"};
+    private static final String[] VALUES = new String[] {"Green", "Red", "Orange", "Yellow", "Aqua", "Blue", "Purple", "Pink", "White", "Rainbow", "Still Rainbow"};
 
     public KirModuleXpBarColor()
     {
@@ -30,7 +30,8 @@ public class KirModuleXpBarColor extends KirModule
             "Draws your experience bar and level number in another color. Only the look changes.",
             describeValue("Green", "the vanilla bar."),
             describeValue("A color", "the bar and the level number take that color."),
-            describeValue("Rainbow", "every hue along the bar, scrolling.")
+            describeValue("Rainbow", "every hue along the bar, scrolling."),
+            describeValue("Still Rainbow", "the same rainbow without the scrolling.")
         };
     }
 }

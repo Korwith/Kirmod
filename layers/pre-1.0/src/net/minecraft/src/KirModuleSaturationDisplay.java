@@ -5,7 +5,7 @@ package net.minecraft.src;
  */
 public class KirModuleSaturationDisplay extends KirModule
 {
-    private static final String[] VALUES = new String[] {"Off", "On"};
+    private static final String[] VALUES = new String[] {"Off", "Bar Above", "Overlay", "Text"};
 
     public KirModuleSaturationDisplay()
     {
@@ -23,13 +23,21 @@ public class KirModuleSaturationDisplay extends KirModule
         return new String[] {
             "Shows the saturation value behind the hunger bar.",
             describeValue("Off", "no saturation display."),
-            describeValue("On", "shows your saturation level as a number on the HUD.")
+            describeValue("Bar Above", "a second, golden food bar above the hunger bar."),
+            describeValue("Overlay", "the hunger bar itself turns golden as far as your saturation reaches."),
+            describeValue("Text", "your saturation level as a number next to the hunger bar.")
         };
     }
 
     public String[] getValueNames()
     {
         return VALUES;
+    }
+
+    /** "On" is what Kirmod.cfg has from when the number was the only style: it is the first style now. */
+    public int findValue(String name)
+    {
+        return "on".equals(KirUtil.normalize(name)) ? 1 : super.findValue(name);
     }
 
     public float getSaturation()

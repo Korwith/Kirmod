@@ -372,6 +372,9 @@ values carry over. An Extras from before the move has the same classes and shoul
   frame by `mod_Kirmod.updateModules`. It changes the icon cells vanilla draws and draws the rest over the HUD.
 - A module, a plugin's too, can draw on the HUD: `KirModule.drawsHud()` says when, `drawHud(...)` draws (Extras' Sleep
   Instant hint).
+- Saturation Display (Off / Bar Above / Overlay / Text) draws over the food cells `KirHud` saw vanilla draw that frame, so
+  its bar and overlay follow vanilla's shaking and are gone whenever the hunger bar is (Creative, mounts, HUD Bars). The
+  air bubbles move up a row for Bar Above. `On`, the only style's name before, is read as Bar Above.
 - Hardcore Hearts, XP Bar Color and Saturation Display are unavailable before 1.0 (stand-ins in `layers/pre-1.0/`), and
   Spawn Display on Alpha, which has no beds (`layers/alpha/`); on Beta 1.6.6 and 1.7.3 Spawn Display is listed but shows
   nothing yet (`KirCompat.bedSpawnLocation` starts at 1.0). On Beta 1.7.3 and before HUD Bars can only hide the armor
@@ -379,8 +382,11 @@ values carry over. An Extras from before the move has the same classes and shoul
 
 Mob Nametags is not on the HUD: `KirMobNametagRenderer`, called by `KirRenderGlobal` after the entities, has the game's
 own `renderLivingLabel` draw the tag in the world, as over players (Alpha has no such method: its `RenderPlayer` code is
-repeated there). Mob Health is drawn there too: the mob looked at (`KirModuleMobHealth.getTarget`) gets the tag, with its
-health above it. The names are the game's (`KirCompat.entityDisplayName`); the mobs aren't changed, so nothing is saved.
+repeated there). Mob Health is part of that tag: hearts from the icons texture between the name and the mob's head (the
+name moves up for more than one row), on every tag, or without Mob Nametags on the mob looked at
+(`KirModuleMobHealth.getTarget`). `KirCompat.mobHealth` reads the health: from 1.3 to 1.5 the client's mobs never lose
+any, so it comes from the integrated server's, and before 1.6 on a multiplayer server it isn't known and not shown.
+Alpha and Beta have no maximum health; `KirCompat.entityMaxHealth` has what each mob starts with. The names are the game's (`KirCompat.entityDisplayName`); the mobs aren't changed, so nothing is saved.
 
 ## Statistics screen and stats backups (1.40)
 

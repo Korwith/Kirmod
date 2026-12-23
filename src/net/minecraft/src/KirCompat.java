@@ -5033,11 +5033,76 @@ public final class KirCompat
 //#endif
     }
 
+    /**
+     * The health of a mob in the client's world, or -1 if it isn't known: before 1.6 servers don't send it, so the
+     * client's copy of a mob always looks unhurt. In singleplayer it is read from the integrated server's own mob.
+     */
+    public static float mobHealth(Minecraft mc, EntityLiving mob)
+    {
+//#if MC < 1.3
+        if (isRemote(mc.theWorld))
+        {
+            return -1.0F;
+        }
+
+//#elif MC < 1.6
+        // The client is told when a mob dies.
+        if (isRemote(mc.theWorld) && !KirLocalGame.isLocal(mc) && mob.health > 0)
+        {
+            MinecraftServer var2 = mc.getIntegratedServer();
+            WorldServer var3 = var2 == null ? null : var2.worldServerForDimension(mc.thePlayer.dimension);
+            Entity var4 = var3 == null ? null : var3.getEntityByID(mob.entityId);
+            return var4 instanceof EntityLiving ? Math.max(0.0F, entityHealth((EntityLiving)var4)) : -1.0F;
+        }
+
+//#endif
+        return Math.max(0.0F, entityHealth(mob));
+    }
+
     /** The maximum health of an entity. */
     public static float entityMaxHealth(EntityLiving entity)
     {
 //#if MC < 1.0
-        return (float)entity.health;
+        // Alpha and Beta have no maximum, only what each mob starts with: 10 unless its class says otherwise.
+        int var1 = 10;
+
+//#if MC < b1.0
+        if (entity instanceof EntityZombieSimple)
+//#else
+        if (entity instanceof EntityGiantZombie)
+//#endif
+        {
+            var1 = 200;
+        }
+//#if MC < b1.0
+        else if (entity instanceof EntityMobs || (Entity)entity instanceof EntityPlayer)
+//#else
+        else if (entity instanceof EntityMob || (Entity)entity instanceof EntityPlayer)
+//#endif
+        {
+            var1 = 20;
+        }
+        else if (entity instanceof EntityChicken)
+        {
+            var1 = 4;
+        }
+        else if (entity instanceof EntitySlime)
+        {
+//#if MC < b1.0
+            int var2 = ((EntitySlime)entity).field_770_c;
+//#else
+            int var2 = ((EntitySlime)entity).getSlimeSize();
+//#endif
+            var1 = var2 * var2;
+        }
+//#if MC >= b1.0
+        else if (entity instanceof EntityWolf)
+        {
+            var1 = ((EntityWolf)entity).isWolfTamed() ? 20 : 8;
+        }
+//#endif
+
+        return (float)Math.max(var1, entity.health);
 //#elif MC < 1.6
         return (float)entity.getMaxHealth();
 //#elif MC < 1.7

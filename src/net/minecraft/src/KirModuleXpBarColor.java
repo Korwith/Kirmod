@@ -7,7 +7,7 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * XP Bar Color: draws the HUD's green experience bar, and the level number above it, in another color, or in a
- * rainbow that scrolls along it. Only the look changes.
+ * rainbow along it, scrolling or still. Only the look changes.
  *
  * Every version from 1.0 to 1.8.9 draws the bar as two strips of the icons texture with GuiIngame's own
  * drawTexturedModalRect: the empty bar (u = 0, v = 64, 182 x 5) and over it the filled part (u = 0, v = 69, as wide as
@@ -21,15 +21,16 @@ import org.lwjgl.opengl.GL11;
  */
 public class KirModuleXpBarColor extends KirModule
 {
-    private static final String[] VALUES = new String[] {"Green", "Red", "Orange", "Yellow", "Aqua", "Blue", "Purple", "Pink", "White", "Rainbow"};
+    private static final String[] VALUES = new String[] {"Green", "Red", "Orange", "Yellow", "Aqua", "Blue", "Purple", "Pink", "White", "Rainbow", "Still Rainbow"};
 
-    /** Each value's tint (RGB), multiplied into the grey strip. Green (0) is the texture as it is; Rainbow has none. */
-    private static final int[] TINTS = new int[] {-1, 0xFF3B3B, 0xFF8C1A, 0xFFE81F, 0x2EE6FF, 0x3F6FFF, 0xA64DFF, 0xFF70C8, 0xFFFFFF, -1};
+    /** Each value's tint (RGB), multiplied into the grey strip. Green (0) is the texture as it is; the rainbows have none. */
+    private static final int[] TINTS = new int[] {-1, 0xFF3B3B, 0xFF8C1A, 0xFFE81F, 0x2EE6FF, 0x3F6FFF, 0xA64DFF, 0xFF70C8, 0xFFFFFF, -1, -1};
 
     /** The level number's color for each value (vanilla's is 0x80FF20). */
-    private static final int[] TEXT_COLORS = new int[] {0x80FF20, 0xFF5050, 0xFF9A30, 0xFFF040, 0x50EEFF, 0x6A8CFF, 0xB870FF, 0xFF88D2, 0xFFFFFF, -1};
+    private static final int[] TEXT_COLORS = new int[] {0x80FF20, 0xFF5050, 0xFF9A30, 0xFFF040, 0x50EEFF, 0x6A8CFF, 0xB870FF, 0xFF88D2, 0xFFFFFF, -1, -1};
 
     public static final int RAINBOW = 9;
+    public static final int STILL_RAINBOW = 10;
 
     /** Where the strips are in the icons texture (in 256ths of it). */
     public static final int EMPTY_V = 64;
@@ -76,8 +77,15 @@ public class KirModuleXpBarColor extends KirModule
             describeValue("Green", "the vanilla bar, as your texture pack has it."),
             describeValue("A color", "the bar takes that color, keeping its shading, and so does the level number."),
             describeValue("Rainbow", "every hue along the bar, scrolling; the level number cycles through them."),
+            describeValue("Still Rainbow", "the same rainbow without the scrolling; the level number takes the color of the bar's middle."),
             note("Click the arrow at the left of the row for a piece of bar in each color; click one to pick it.")
         };
+    }
+
+    /** Whether a value colors each column of the bar its own hue. */
+    static boolean isRainbow(int value)
+    {
+        return value == RAINBOW || value == STILL_RAINBOW;
     }
 
     /** The tint (RGB) of the filled strip at column x of the bar (0 at its left end), for the current value. */
@@ -85,9 +93,9 @@ public class KirModuleXpBarColor extends KirModule
     {
         int var2 = this.getValue();
 
-        if (var2 == RAINBOW)
+        if (isRainbow(var2))
         {
-            return rainbow((float)x / (float)BAR_WIDTH);
+            return rainbow((float)x / (float)BAR_WIDTH, var2 == RAINBOW);
         }
 
         return var2 > 0 && var2 < TINTS.length ? TINTS[var2] : 0xFFFFFF;
@@ -98,20 +106,20 @@ public class KirModuleXpBarColor extends KirModule
     {
         int var1 = this.getValue();
 
-        if (var1 == RAINBOW)
+        if (isRainbow(var1))
         {
-            return rainbow(0.5F);
+            return rainbow(0.5F, var1 == RAINBOW);
         }
 
         return var1 >= 0 && var1 < TEXT_COLORS.length ? TEXT_COLORS[var1] : TEXT_COLORS[0];
     }
 
-    /** The rainbow's color at a point along the bar (0 to 1), scrolling with the time. */
-    private static int rainbow(float along)
+    /** The rainbow's color at a point along the bar (0 to 1), scrolling with the time or still. */
+    private static int rainbow(float along, boolean scrolling)
     {
-        float var1 = (float)(System.currentTimeMillis() % RAINBOW_PERIOD_MS) / (float)RAINBOW_PERIOD_MS;
-        float var2 = along - var1;
-        return Color.HSBtoRGB(var2 - (float)Math.floor((double)var2), 0.8F, 1.0F) & 0xFFFFFF;
+        float var2 = scrolling ? (float)(System.currentTimeMillis() % RAINBOW_PERIOD_MS) / (float)RAINBOW_PERIOD_MS : 0.0F;
+        float var3 = along - var2;
+        return Color.HSBtoRGB(var3 - (float)Math.floor((double)var3), 0.8F, 1.0F) & 0xFFFFFF;
     }
 
     /** Sets the GL color to a tint (RGB). */
@@ -257,11 +265,11 @@ public class KirModuleXpBarColor extends KirModule
             {
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, var12);
 
-                if (var15 == RAINBOW)
+                if (isRainbow(var15))
                 {
                     for (int var20 = 0; var20 < PREVIEW_FILLED; ++var20)
                     {
-                        glTint(rainbow((float)var20 / (float)PREVIEW_FILLED));
+                        glTint(rainbow((float)var20 / (float)PREVIEW_FILLED, var15 == RAINBOW));
                         drawStrip(var18 + var20 * 2, var19, var20, FILL_V, 1);
                     }
                 }

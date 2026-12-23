@@ -9,7 +9,8 @@ import org.lwjgl.opengl.GL11;
  * tag). The label is drawn by the game's own renderLivingLabel, which only renderers can call, so this is one. It never
  * draws a mob. Alpha has no such method (RenderPlayer draws the name itself), so its code is repeated here.
  *
- * Mob Health uses it too: the mob it shows gets the tag, with its health above it, facing the camera the same way.
+ * Mob Health is part of the tag: a row of hearts between the name and the mob's head, facing the camera the same way. It
+ * is on every tag Mob Nametags draws; without Mob Nametags the mob looked at gets a tag.
  *
  * The mobs themselves are not changed: naming them would end up in the save, and stop them from despawning.
  *
@@ -24,9 +25,23 @@ public class KirMobNametagRenderer extends RenderLiving
     /** The size of a pixel of the game's name tags, in blocks. */
     private static final float TAG_SCALE = 0.016666668F * 1.6F;
 
-    /** Mob Health's bar, in the tag's pixels. */
-    private static final int BAR_WIDTH = 60;
-    private static final int BAR_HEIGHT = 5;
+    /** Mob Health's hearts, as the HUD has them: their size, and from one to the next, in the tag's pixels. */
+    private static final int HEART = 9;
+    private static final int HEART_STEP = 8;
+    private static final int HEARTS_PER_ROW = 10;
+    private static final int MAX_HEARTS = 150;
+
+    /** The hearts in the icons texture. */
+    private static final int EMPTY_HEART = 16;
+    private static final int FULL_HEART = 52;
+    private static final int HALF_HEART = 61;
+
+    /** Mob Health's number, a line of the tag. */
+    private static final int NUMBER_HEIGHT = 10;
+
+    /** Where the name's background ends below the tag's height, and where the mob's head is, in the tag's pixels. */
+    private static final int NAME_BOTTOM = 9;
+    private static final int HEAD_TOP = 18;
 
     private static KirMobNametagRenderer instance;
 
@@ -106,8 +121,21 @@ public class KirMobNametagRenderer extends RenderLiving
             double var17 = var13.lastTickPosY + (var13.posY - var13.lastTickPosY) * (double)partialTicks - var6;
             double var19 = var13.lastTickPosZ + (var13.posZ - var13.lastTickPosZ) * (double)partialTicks - var8;
 
+            // Mobs only: a player's health isn't known. Less than 0 is a mob's that isn't either.
+            float var23 = mod_Kirmod.MOB_HEALTH.isActive() && !(var12 instanceof EntityPlayer) ? KirCompat.mobHealth(mc, var13) : -1.0F;
+            float var24 = var23 >= 0.0F ? KirCompat.entityMaxHealth(var13) : 0.0F;
+            int var25 = var23 >= 0.0F ? healthHeight(var24) : 0;
+            int var26 = NAME_BOTTOM;
+
             if (!this.gameDrawsTag(var13))
             {
+                // Between the name and the head there is room for one row of hearts; the name moves up for more.
+                // (Or, on Alpha, for a tag drawn larger.)
+                if (var25 > 0)
+                {
+                    var17 += (double)Math.max(0.0F, (float)(NAME_BOTTOM + var25) * this.tagScale(var13) - (float)HEAD_TOP * TAG_SCALE);
+                }
+
                 String var14 = KirCompat.entityDisplayName(var13);
 
                 if (var14 != null && var14.length() > 0)
@@ -115,10 +143,15 @@ public class KirMobNametagRenderer extends RenderLiving
                     this.drawTag(var13, var14, var15, var17, var19);
                 }
             }
-
-            if (var13 == var22)
+            else if (NAME_BOTTOM + var25 > HEAD_TOP)
             {
-                this.drawHealth(var13, var15, var17, var19);
+                // The game's own tag stays where it is: more than one row goes above it.
+                var26 = -2 - var25;
+            }
+
+            if (var23 >= 0.0F)
+            {
+                this.drawHealth(mc, var13, var23, var24, var26, var15, var17 + this.tagHeight(var13), var19);
             }
         }
     }
@@ -201,79 +234,67 @@ public class KirMobNametagRenderer extends RenderLiving
 //#endif
     }
 
-    /**
-     * Draws Mob Health's bar and number above the mob's tag, as the game draws a tag: facing the camera, and faint where
-     * something is in front of it.
-     */
-    private void drawHealth(EntityLiving mob, double x, double y, double z)
+    /** The size of a pixel of the mob's tag, in blocks. */
+    private float tagScale(EntityLiving mob)
     {
-        int var8 = mod_Kirmod.MOB_HEALTH.getValue();
-        boolean var9 = var8 == KirModuleMobHealth.BAR || var8 == KirModuleMobHealth.BOTH;
-        boolean var10 = var8 == KirModuleMobHealth.NUMBER || var8 == KirModuleMobHealth.BOTH;
-        float var11 = Math.max(0.0F, KirCompat.entityHealth(mob));
-        float var12 = KirCompat.entityMaxHealth(mob);
-        float var13 = var12 > 0.0F ? Math.min(1.0F, var11 / var12) : 0.0F;
-        String var14 = (int)var11 + "/" + (int)var12;
-        FontRenderer var15 = this.getFontRendererFromRenderManager();
-        float var16 = TAG_SCALE;
 //#if MC < b1.0
-        // As large as the name under it, see drawAlphaLabel.
-        var16 = (float)((double)var16 * (Math.sqrt((double)mob.getDistanceToEntity(this.renderManager.field_1226_h)) / 2.0D));
+        // Alpha draws a name larger the further away it is, see drawAlphaLabel.
+        return (float)((double)TAG_SCALE * (Math.sqrt((double)mob.getDistanceToEntity(this.renderManager.field_1226_h)) / 2.0D));
+//#else
+        return TAG_SCALE;
 //#endif
+    }
+
+    /** How many hearts a mob with that much health has: 2 health each, up to MAX_HEARTS. */
+    private static int heartCount(float maxHealth)
+    {
+        return Math.max(1, Math.min(MAX_HEARTS, (int)Math.ceil((double)(maxHealth / 2.0F))));
+    }
+
+    /** How far apart rows of hearts are: closer together the more there are, as the game stacks the player's. */
+    private static int heartRowStep(int hearts)
+    {
+        return Math.max(10 - (heartRows(hearts) - 2), 3);
+    }
+
+    private static int heartRows(int hearts)
+    {
+        return (hearts + HEARTS_PER_ROW - 1) / HEARTS_PER_ROW;
+    }
+
+    /** The height of what Mob Health adds to a tag, in the tag's pixels. */
+    private static int healthHeight(float maxHealth)
+    {
+        int var1 = heartCount(maxHealth);
+        int var2 = mod_Kirmod.MOB_HEALTH.showsNumber() ? NUMBER_HEIGHT : 0;
+        return mod_Kirmod.MOB_HEALTH.showsHearts() ? var2 + HEART + (heartRows(var1) - 1) * heartRowStep(var1) : var2;
+    }
+
+    /**
+     * Draws Mob Health's number and hearts as part of the mob's tag, as the game draws a tag: facing the camera, and
+     * faint where something is in front of it. top is where they start, in the tag's pixels down from y.
+     */
+    private void drawHealth(Minecraft mc, EntityLiving mob, float health, float maxHealth, int top, double x, double y, double z)
+    {
+        float var12 = this.tagScale(mob);
         GL11.glPushMatrix();
-        GL11.glTranslatef((float)x, (float)(y + this.tagHeight(mob)), (float)z);
+        GL11.glTranslatef((float)x, (float)y, (float)z);
         GL11.glRotatef(-this.renderManager.playerViewY, 0.0F, 1.0F, 0.0F);
         GL11.glRotatef(this.renderManager.playerViewX, 1.0F, 0.0F, 0.0F);
-        GL11.glScalef(-var16, -var16, var16);
+        GL11.glScalef(-var12, -var12, var12);
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-        // Up is negative. The name's background ends at -1; the number goes above it, the bar above that.
-        int var17 = -var15.getStringWidth(var14) / 2;
-        int var18 = var10 ? -14 : -3;
-        int var19 = -BAR_WIDTH / 2;
-        int var20 = var19 + 1 + (int)(var13 * (float)(BAR_WIDTH - 2));
-        float var21 = var13 > 0.5F ? 0.0F : 1.0F;
-        float var22 = var13 > 0.25F ? 1.0F : 0.0F;
-
-        // Through what is in front, then over it where nothing is.
-        for (int var23 = 0; var23 < 2; ++var23)
+        if (mod_Kirmod.MOB_HEALTH.showsNumber())
         {
-            boolean var24 = var23 == 1;
+            this.drawNumber((int)Math.ceil((double)health) + "/" + (int)Math.ceil((double)maxHealth), top);
+            top += NUMBER_HEIGHT;
+        }
 
-            if (var24)
-            {
-                GL11.glEnable(GL11.GL_DEPTH_TEST);
-            }
-            else
-            {
-                GL11.glDisable(GL11.GL_DEPTH_TEST);
-            }
-
-            GL11.glDepthMask(false);
-
-            if (var10 && !var24)
-            {
-                drawQuad(var17 - 1, -12, -var17 + 1, -3, 0.0F, 0.0F, 0.0F, 0.25F);
-            }
-
-            if (var9)
-            {
-                drawQuad(var19, var18 - BAR_HEIGHT, var19 + BAR_WIDTH, var18, 0.0F, 0.0F, 0.0F, 0.25F);
-            }
-
-            GL11.glDepthMask(var24);
-
-            if (var9 && var20 > var19 + 1)
-            {
-                drawQuad(var19 + 1, var18 - BAR_HEIGHT + 1, var20, var18 - 1, var21, var22, 0.0F, var24 ? 1.0F : 0.125F);
-            }
-
-            if (var10)
-            {
-                var15.drawString(var14, var17, -11, var24 ? 0xFFFF4444 : 0x20FF4444);
-            }
+        if (mod_Kirmod.MOB_HEALTH.showsHearts())
+        {
+            drawHearts(mc, health, maxHealth, top);
         }
 
         GL11.glEnable(GL11.GL_LIGHTING);
@@ -282,18 +303,98 @@ public class KirMobNametagRenderer extends RenderLiving
         GL11.glPopMatrix();
     }
 
-    private static void drawQuad(int left, int top, int right, int bottom, float red, float green, float blue, float alpha)
+    private void drawNumber(String text, int top)
     {
+        FontRenderer var3 = this.getFontRendererFromRenderManager();
+        int var4 = -var3.getStringWidth(text) / 2;
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDepthMask(false);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
-        Tessellator var8 = Tessellator.instance;
-        var8.startDrawingQuads();
-        var8.setColorRGBA_F(red, green, blue, alpha);
-        var8.addVertex((double)left, (double)top, 0.0D);
-        var8.addVertex((double)left, (double)bottom, 0.0D);
-        var8.addVertex((double)right, (double)bottom, 0.0D);
-        var8.addVertex((double)right, (double)top, 0.0D);
-        var8.draw();
+        Tessellator var5 = Tessellator.instance;
+        var5.startDrawingQuads();
+        var5.setColorRGBA_F(0.0F, 0.0F, 0.0F, 0.25F);
+        var5.addVertex((double)(var4 - 1), (double)top, 0.0D);
+        var5.addVertex((double)(var4 - 1), (double)(top + 9), 0.0D);
+        var5.addVertex((double)(1 - var4), (double)(top + 9), 0.0D);
+        var5.addVertex((double)(1 - var4), (double)top, 0.0D);
+        var5.draw();
         GL11.glEnable(GL11.GL_TEXTURE_2D);
+        var3.drawString(text, var4, top + 1, 0x20FF4444);
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
+        GL11.glDepthMask(true);
+        var3.drawString(text, var4, top + 1, 0xFFFF4444);
+    }
+
+    /** Draws the hearts, the texture pack's own: the first ten at the bottom, more in rows above and behind them. */
+    private static void drawHearts(Minecraft mc, float health, float maxHealth, int top)
+    {
+        int var4 = heartCount(maxHealth);
+        // In half hearts. A mob with more health than MAX_HEARTS has hearts worth more than 2.
+        float var5 = maxHealth > (float)(2 * MAX_HEARTS) ? health * (float)(2 * MAX_HEARTS) / maxHealth : health;
+        int var6 = (int)Math.ceil((double)var5);
+        int var7 = -(Math.min(var4, HEARTS_PER_ROW) * HEART_STEP + HEART - HEART_STEP) / 2;
+        int var8 = heartRows(var4);
+        int var9 = heartRowStep(var4);
+        int var10 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        KirCompat.bindTexture(mc, KirCompat.ICONS_TEXTURE);
+        GL11.glDepthMask(false);
+
+        // Faint through what is in front, then over it where nothing is, then (not seen) into the depth buffer, so that
+        // water and clouds behind the hearts aren't drawn over them.
+        for (int var11 = 0; var11 < 3; ++var11)
+        {
+            if (var11 == 0)
+            {
+                GL11.glDisable(GL11.GL_DEPTH_TEST);
+            }
+            else
+            {
+                GL11.glEnable(GL11.GL_DEPTH_TEST);
+            }
+
+            if (var11 == 2)
+            {
+                GL11.glColorMask(false, false, false, false);
+                GL11.glDepthMask(true);
+            }
+
+            Tessellator var12 = Tessellator.instance;
+            var12.startDrawingQuads();
+            var12.setColorRGBA_F(1.0F, 1.0F, 1.0F, var11 == 0 ? 0.125F : 1.0F);
+
+            for (int var13 = var8 - 1; var13 >= 0; --var13)
+            {
+                int var14 = top + (var8 - 1 - var13) * var9;
+
+                for (int var15 = var13 * HEARTS_PER_ROW; var15 < var4 && var15 < (var13 + 1) * HEARTS_PER_ROW; ++var15)
+                {
+                    int var16 = var7 + var15 % HEARTS_PER_ROW * HEART_STEP;
+                    addIcon(var12, var16, var14, EMPTY_HEART);
+
+                    if (var6 > 2 * var15)
+                    {
+                        addIcon(var12, var16, var14, var6 == 2 * var15 + 1 ? HALF_HEART : FULL_HEART);
+                    }
+                }
+            }
+
+            var12.draw();
+        }
+
+        GL11.glColorMask(true, true, true, true);
+        KirCompat.bindTexture(mc, var10);
+    }
+
+    /** Adds a heart of the icons texture (its u there, in 256ths, in the top row). */
+    private static void addIcon(Tessellator tessellator, int x, int y, int u)
+    {
+        double var4 = (double)u / 256.0D;
+        double var6 = (double)(u + HEART) / 256.0D;
+        double var8 = (double)HEART / 256.0D;
+        tessellator.addVertexWithUV((double)x, (double)y, 0.0D, var4, 0.0D);
+        tessellator.addVertexWithUV((double)x, (double)(y + HEART), 0.0D, var4, var8);
+        tessellator.addVertexWithUV((double)(x + HEART), (double)(y + HEART), 0.0D, var6, var8);
+        tessellator.addVertexWithUV((double)(x + HEART), (double)y, 0.0D, var6, 0.0D);
     }
 //#if MC < b1.0
 
@@ -301,8 +402,7 @@ public class KirMobNametagRenderer extends RenderLiving
     private void drawAlphaLabel(EntityLiving mob, String name, double x, double y, double z)
     {
         FontRenderer var9 = this.getFontRendererFromRenderManager();
-        float var10 = TAG_SCALE;
-        var10 = (float)((double)var10 * (Math.sqrt((double)mob.getDistanceToEntity(this.renderManager.field_1226_h)) / 2.0D));
+        float var10 = this.tagScale(mob);
         GL11.glPushMatrix();
         GL11.glTranslatef((float)x, (float)y + 2.3F, (float)z);
         GL11.glNormal3f(0.0F, 1.0F, 0.0F);

@@ -3,20 +3,20 @@ package net.minecraft.src;
 import net.minecraft.client.Minecraft;
 
 /**
- * Mob Health Display: shows the health of the mob the player is looking at, over its head like a name tag, as a bar,
- * a number, or both. These old versions give zero feedback on mob HP.
+ * Mob Health: a mob's health as part of its name tag, as a row of hearts, a number, or both. These old versions give
+ * zero feedback on mob HP.
  *
- * Uses mc.objectMouseOver to find the entity at the crosshair; KirMobNametagRenderer draws its name and health in the
- * world, called from KirRenderGlobal.
+ * With Mob Nametags on every mob's tag has it. Without, the mob at the crosshair (mc.objectMouseOver) gets a tag with
+ * it. KirMobNametagRenderer draws them in the world, called from KirRenderGlobal.
  */
 public class KirModuleMobHealth extends KirModule
 {
     public static final int OFF = 0;
-    public static final int BAR = 1;
+    public static final int HEARTS = 1;
     public static final int NUMBER = 2;
     public static final int BOTH = 3;
 
-    private static final String[] VALUES = new String[] {"Off", "Bar", "Number", "Both"};
+    private static final String[] VALUES = new String[] {"Off", "Hearts", "Number", "Both"};
 
     /** How long the health stays after the player looks away, in milliseconds. */
     private static final long SHOW_TIME = 2000L;
@@ -37,11 +37,11 @@ public class KirModuleMobHealth extends KirModule
     public String[] getTooltip()
     {
         return new String[] {
-            "Shows the health of the mob you are looking at, above its head.",
+            "Shows the health of mobs on their name tags: of every mob with Mob Nametags on, otherwise of the one you look at.",
             describeValue("Off", "no mob health display."),
-            describeValue("Bar", "its name and a health bar."),
-            describeValue("Number", "its name and its health as a number."),
-            describeValue("Both", "its name, a health bar and a number.")
+            describeValue("Hearts", "a row of hearts under its name."),
+            describeValue("Number", "its health as a number under its name."),
+            describeValue("Both", "a number and a row of hearts.")
         };
     }
 
@@ -58,6 +58,16 @@ public class KirModuleMobHealth extends KirModule
     public boolean isActive()
     {
         return this.isEnabled() && this.isAvailable() && this.getValue() != OFF;
+    }
+
+    public boolean showsHearts()
+    {
+        return this.getValue() == HEARTS || this.getValue() == BOTH;
+    }
+
+    public boolean showsNumber()
+    {
+        return this.getValue() == NUMBER || this.getValue() == BOTH;
     }
 
     public void update(Minecraft mc)

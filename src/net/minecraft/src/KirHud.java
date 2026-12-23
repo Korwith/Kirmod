@@ -32,6 +32,18 @@ public class KirHud extends GuiIngame
     private static final int FOOD_SHIFT_X = 101;
     private static final int FOOD_ROW_UP = 39;
 
+//#if MC >= 1.0
+    /** The food cells' row in the icons texture, the empty cell and the full one in it, and how many the bar has. */
+    private static final int FOOD_V = 27;
+    private static final int FOOD_EMPTY_U = 16;
+    private static final int FOOD_FULL_U = 52;
+    private static final int FOOD_CELLS = 10;
+
+    /** How far above the hunger bar Saturation Display's bar is; the air bubbles, there in vanilla, move up as much. */
+    private static final int SATURATION_BAR_UP = 10;
+    private static final float SATURATION_BAR_ALPHA = 0.75F;
+
+//#endif
     private static boolean failed;
 
     private final Minecraft game;
@@ -39,6 +51,14 @@ public class KirHud extends GuiIngame
     /** Where this frame drew the experience bar (its y), or -1 if it didn't: the level number goes 6 above it. */
     private int xpBarY = -1;
 
+//#if MC >= 1.0
+    /** The food cells this frame drew, from the right: where, and the food in each (its u; -1 for an empty one). */
+    private final int[] foodX = new int[FOOD_CELLS];
+    private final int[] foodY = new int[FOOD_CELLS];
+    private final int[] foodU = new int[FOOD_CELLS];
+    private int foodCells;
+
+//#endif
     private KirHud(Minecraft mc)
     {
         super(mc);
@@ -119,6 +139,18 @@ public class KirHud extends GuiIngame
             return;
         }
 
+//#if MC >= 1.0
+        if (v == FOOD_V)
+        {
+            this.recordFood(x, y, u);
+        }
+        else if (v == 18 && u <= 25 && this.foodCells > 0 && usable(mod_Kirmod.SATURATION_DISPLAY)
+            && mod_Kirmod.SATURATION_DISPLAY.getValue() == KirModuleSaturationDisplay.BAR_ABOVE)
+        {
+            y -= SATURATION_BAR_UP;
+        }
+
+//#endif
         if (v == 9 && u <= 34)
         {
             if (var9)
@@ -188,7 +220,7 @@ public class KirHud extends GuiIngame
 
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, var7);
 
-        if (var5.getValue() == KirModuleXpBarColor.RAINBOW)
+        if (KirModuleXpBarColor.isRainbow(var5.getValue()))
         {
             // A column at a time, each its own hue.
             for (int var8 = 0; var8 < width; ++var8)
@@ -232,11 +264,15 @@ public class KirHud extends GuiIngame
     public void renderGameOverlay(float var1, boolean var2, int var3, int var4)
     {
         this.xpBarY = -1;
+//#if MC >= 1.0
+        this.foodCells = 0;
+//#endif
         super.renderGameOverlay(var1, var2, var3, var4);
 //#else
     public void renderGameOverlay(float var1)
     {
         this.xpBarY = -1;
+        this.foodCells = 0;
         super.renderGameOverlay(var1);
 //#endif
 //#if MC >= 1.0
@@ -302,11 +338,88 @@ public class KirHud extends GuiIngame
         }
 
         float var5 = var4.getSaturation();
-        int var6 = var4.getFood();
+
+        if (var4.getValue() != KirModuleSaturationDisplay.TEXT)
+        {
+            this.renderSaturationIcons(var5, height, var4.getValue() == KirModuleSaturationDisplay.BAR_ABOVE);
+            return;
+        }
+
         String var7 = "Sat: " + String.format("%.1f", Float.valueOf(var5));
         int var8 = width / 2 + 91 + 4;
         int var9 = height - 39;
         font.drawStringWithShadow(var7, var8, var9, 0xFFAA00);
+    }
+
+    /** Notes a food cell vanilla draws: each is its empty cell (16; 25 flashing, 133 with the hunger effect), then its food. */
+    private void recordFood(int x, int y, int u)
+    {
+        if (u == FOOD_EMPTY_U || u == 25 || u == 133)
+        {
+            if (this.foodCells < FOOD_CELLS)
+            {
+                this.foodX[this.foodCells] = x;
+                this.foodY[this.foodCells] = y;
+                this.foodU[this.foodCells++] = -1;
+            }
+        }
+        else if (this.foodCells > 0)
+        {
+            this.foodU[this.foodCells - 1] = u;
+        }
+    }
+
+    /**
+     * Saturation Display's bar above the hunger bar (above), or its tint over the hunger bar's own food. Two points of
+     * saturation are one piece of food, as for hunger, filled from the right. Only over food cells this frame drew, so
+     * not in Creative, on a mount, or with the hunger bar hidden.
+     */
+    private void renderSaturationIcons(float saturation, int height, boolean above)
+    {
+        if (this.foodCells == 0)
+        {
+            return;
+        }
+
+        int var4 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        KirCompat.bindTexture(this.game, KirCompat.ICONS_TEXTURE);
+        GL11.glEnable(GL11.GL_BLEND);
+
+        for (int var5 = 0; var5 < this.foodCells; ++var5)
+        {
+            int var6 = this.foodX[var5];
+            int var7 = above ? height - FOOD_ROW_UP - SATURATION_BAR_UP : this.foodY[var5];
+            int var8 = above ? FOOD_FULL_U : this.foodU[var5];
+            float var9 = Math.max(0.0F, Math.min(1.0F, saturation / 2.0F - (float)var5));
+            int var10 = var9 > 0.0F ? Math.max(1, Math.round(var9 * 9.0F)) : 0;
+
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glColor4f(1.0F, 1.0F, 1.0F, SATURATION_BAR_ALPHA);
+
+            if (above)
+            {
+                super.drawTexturedModalRect(var6, var7, FOOD_EMPTY_U, FOOD_V, 9, 9);
+            }
+
+            if (var10 == 0 || var8 < 0)
+            {
+                continue;
+            }
+
+            if (above)
+            {
+                super.drawTexturedModalRect(var6 + 9 - var10, var7, var8 + 9 - var10, FOOD_V, var10, 9);
+            }
+
+            // The food again, added to itself in gold: it brightens and keeps its shading and dark outline.
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            GL11.glColor4f(1.0F, 0.85F, 0.1F, SATURATION_BAR_ALPHA);
+            super.drawTexturedModalRect(var6 + 9 - var10, var7, var8 + 9 - var10, FOOD_V, var10, 9);
+        }
+
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        KirCompat.bindTexture(this.game, var4);
     }
 //#endif
 

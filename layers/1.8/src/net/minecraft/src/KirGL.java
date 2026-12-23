@@ -209,6 +209,11 @@ public final class KirGL
         GlStateManager.depthMask(flag);
     }
 
+    public static void glColorMask(boolean red, boolean green, boolean blue, boolean alpha)
+    {
+        GlStateManager.colorMask(red, green, blue, alpha);
+    }
+
     public static void glDepthFunc(int func)
     {
         GlStateManager.depthFunc(func);
