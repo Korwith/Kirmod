@@ -13,7 +13,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import org.lwjgl.opengl.GL11;
 
@@ -35,7 +37,13 @@ import org.lwjgl.opengl.GL11;
  *    recording KirTessellator (Tessellator.instance hands worker calls to it).
  *
  * The old display list stays on screen until the new one is compiled, so nothing flickers. A result
- * is dropped if the renderer was moved or marked dirty again meanwhile, or the renderers were reloaded.
+ * is dropped if the renderer was moved meanwhile, or the renderers were reloaded. One marked dirty again while it is
+ * being built is shown first and built again after, so a chunk that keeps changing still gets drawn.
+ *
+ * Chunks right around the player (URGENT_DISTANCE_SQ) are urgent: a block placed or broken there has to show at once, as
+ * in vanilla, which builds those in the same frame. They go ahead of every other chunk, whatever is queued, the frame waits
+ * a few milliseconds for them, and they are shown together: a new block hides the faces of its neighbours, so a
+ * neighbouring chunk shown before the block's own would leave a hole to see through.
  *
  * Kept on the render thread, built the vanilla way (the renderer's own updateRenderer): chunks with a
  * block whose render type isn't vanilla's (a mod's own renderer may use OpenGL), or, with Forge, a
@@ -108,19 +116,36 @@ public class KirChunkBuilder
     private static final long UPLOAD_BUDGET_NS = 3000000L;
     private static final long SUBMIT_BUDGET_NS = 2000000L;
 
-    /** Chunks queued or being built, per worker. */
+    /** Chunks whose middle is this close (squared, in blocks) to the player are urgent: all that the player can reach into. */
+    private static final float URGENT_DISTANCE_SQ = 400.0F;
+
+    /** How many urgent chunks a frame may queue, and how long it waits for them to be built. */
+    private static final int URGENT_PER_FRAME = 16;
+    private static final long URGENT_WAIT_NS = 5000000L;
+
+    /** Urgent chunks are shown without the ones still being built once the first of them has waited this long. */
+    private static final long URGENT_HOLD_NS = 50000000L;
+
+    /** Chunks queued or being built, per worker, besides the urgent ones. */
     private static final int JOBS_PER_WORKER = 3;
 
     /** Workers take this for each chunk; the render thread takes it for a Forge build. */
     static final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 
-    private static final LinkedBlockingQueue jobs = new LinkedBlockingQueue();
+    /** The urgent jobs are put in front. */
+    private static final LinkedBlockingDeque jobs = new LinkedBlockingDeque();
     private static final ConcurrentLinkedQueue results = new ConcurrentLinkedQueue();
+    private static final LinkedBlockingQueue urgentResults = new LinkedBlockingQueue();
+
+    /** Urgent jobs that are built, waiting for the others to be shown together; render thread only. */
+    private static final List urgentDone = new ArrayList();
     private static final List workers = new ArrayList();
 
-    /** Latest job number per renderer; a result whose number differs is stale. */
-    private static final Map generations = new IdentityHashMap();
-    private static int nextGeneration = 1;
+    /** The latest job of each renderer that has one queued or being built; the result of any other is stale. */
+    private static final Map latestJobs = new IdentityHashMap();
+
+    /** How many of latestJobs are urgent, and how many aren't. */
+    private static int urgentInFlight = 0;
     private static int inFlight = 0;
 
     /** Bumped when the renderers are reloaded; older results are dropped. */
@@ -162,7 +187,8 @@ public class KirChunkBuilder
     static class Job
     {
         WorldRenderer renderer;
-        int generation;
+        boolean urgent;
+        long queuedAt;
         int epoch;
         int posX;
         int posY;
@@ -241,7 +267,15 @@ public class KirChunkBuilder
                 }
 
                 var1.cache = null;
-                results.add(var1);
+
+                if (var1.urgent)
+                {
+                    urgentResults.add(var1);
+                }
+                else
+                {
+                    results.add(var1);
+                }
             }
         }
     }
@@ -311,12 +345,12 @@ public class KirChunkBuilder
         setWorkerCount(0);
         jobs.clear();
 
-        if (renderGlobal != null && !generations.isEmpty() && fieldToUpdate != null)
+        if (renderGlobal != null && !latestJobs.isEmpty() && fieldToUpdate != null)
         {
             try
             {
                 List var1 = (List)fieldToUpdate.get(renderGlobal);
-                Iterator var2 = generations.keySet().iterator();
+                Iterator var2 = latestJobs.keySet().iterator();
 
                 while (var2.hasNext())
                 {
@@ -335,19 +369,47 @@ public class KirChunkBuilder
             }
         }
 
-        generations.clear();
         results.clear();
-        inFlight = 0;
-        ++epoch;
+        clearJobs();
     }
 
     /** The renderers were reloaded (KirRenderGlobal.loadRenderers): everything pending is stale. */
     static void invalidate()
     {
         jobs.clear();
-        generations.clear();
+        clearJobs();
+    }
+
+    private static void clearJobs()
+    {
+        latestJobs.clear();
+        urgentResults.clear();
+        urgentDone.clear();
+        urgentInFlight = 0;
         inFlight = 0;
         ++epoch;
+    }
+
+    /** Takes a renderer's job off the books: it is done, or replaced. */
+    private static void forget(Job job)
+    {
+        latestJobs.remove(job.renderer);
+
+        if (job.urgent)
+        {
+            --urgentInFlight;
+        }
+        else
+        {
+            --inFlight;
+        }
+    }
+
+    /** Whether a dirty renderer has to wait for the job it already has: not if it was moved, or has become urgent. */
+    private static boolean mustWait(WorldRenderer renderer, boolean urgent)
+    {
+        Job var2 = (Job)latestJobs.get(renderer);
+        return var2 != null && (var2.urgent || !urgent) && var2.posX == renderer.posX && var2.posY == renderer.posY && var2.posZ == renderer.posZ;
     }
 
     /** One frame's chunk updates, in place of RenderGlobal.updateRenderers. Render thread. */
@@ -371,6 +433,8 @@ public class KirChunkBuilder
             {
                 submit(renderGlobal, viewer);
             }
+
+            finishUrgent(renderGlobal);
         }
         catch (Exception var4)
         {
@@ -383,7 +447,7 @@ public class KirChunkBuilder
     }
 
     /**
-     * Snapshots and queues the nearest dirty renderers. One pass over the update list drops renderers that
+     * Snapshots and queues the urgent dirty renderers and the nearest of the others. One pass over the update list drops renderers that
      * are no longer dirty and keeps the few best in a small sorted array, since after a reload the list can
      * hold every renderer (67600 at OptiFine's 512 blocks) and sorting it each frame would cost more than
      * building.
@@ -403,6 +467,7 @@ public class KirChunkBuilder
         float[] var6 = new float[var4];
         int var7 = 0;
         int var8 = 0;
+        ArrayList var16 = null;
 
         for (int var9 = 0; var9 < var2.size(); ++var9)
         {
@@ -414,13 +479,29 @@ public class KirChunkBuilder
             }
 
             var2.set(var8++, var10);
+            float var11 = var10.distanceToEntitySquared(viewer);
+            boolean var17 = var11 <= URGENT_DISTANCE_SQ;
+
+            if (mustWait(var10, var17))
+            {
+                continue;
+            }
+
+            if (var17 && (var16 == null || var16.size() < URGENT_PER_FRAME))
+            {
+                if (var16 == null)
+                {
+                    var16 = new ArrayList();
+                }
+
+                var16.add(var10);
+                continue;
+            }
 
             if (var4 == 0)
             {
                 continue;
             }
-
-            float var11 = var10.distanceToEntitySquared(viewer);
 
             if (!var10.isInFrustum)
             {
@@ -448,6 +529,11 @@ public class KirChunkBuilder
             var2.subList(var8, var2.size()).clear();
         }
 
+        for (int var18 = 0; var16 != null && var18 < var16.size(); ++var18)
+        {
+            submitOne(renderGlobal, (WorldRenderer)var16.get(var18), true);
+        }
+
         long var13 = System.nanoTime();
 
         for (int var15 = 0; var15 < var7; ++var15)
@@ -458,25 +544,26 @@ public class KirChunkBuilder
             }
 
             // Submitted renderers are no longer dirty, so the next pass drops them from the list.
-            submitOne(renderGlobal, var5[var15]);
+            submitOne(renderGlobal, var5[var15], false);
         }
     }
 
     /** Queues one renderer, or builds it right away; returns whether a job was queued. */
-    private static boolean submitOne(RenderGlobal renderGlobal, WorldRenderer renderer) throws Exception
+    private static boolean submitOne(RenderGlobal renderGlobal, WorldRenderer renderer, boolean urgent) throws Exception
     {
         renderer.needsUpdate = false;
-        int var2 = nextGeneration++;
-        Integer var3 = (Integer)generations.put(renderer, Integer.valueOf(var2));
+        Job var3 = (Job)latestJobs.get(renderer);
 
         if (var3 != null)
         {
-            --inFlight;
+            forget(var3);
+            jobs.remove(var3);
         }
 
         Job var4 = new Job();
         var4.renderer = renderer;
-        var4.generation = var2;
+        var4.urgent = urgent;
+        var4.queuedAt = System.nanoTime();
         var4.epoch = epoch;
         var4.posX = renderer.posX;
         var4.posY = renderer.posY;
@@ -518,7 +605,6 @@ public class KirChunkBuilder
 
                             if (!isSafe(var10, var11))
                             {
-                                generations.remove(renderer);
                                 buildOnRenderThread(renderer);
                                 return false;
                             }
@@ -538,14 +624,24 @@ public class KirChunkBuilder
             }
 
             var4.cache = var6;
-            ++inFlight;
-            jobs.add(var4);
+            latestJobs.put(renderer, var4);
+
+            if (urgent)
+            {
+                ++urgentInFlight;
+                jobs.addFirst(var4);
+            }
+            else
+            {
+                ++inFlight;
+                jobs.add(var4);
+            }
+
             return true;
         }
 
         // Nothing but air: done.
         apply(renderGlobal, var4);
-        generations.remove(renderer);
         return false;
     }
 
@@ -741,48 +837,104 @@ public class KirChunkBuilder
                 return;
             }
 
-            if (var4.epoch != epoch)
+            if (isCurrent(var4))
             {
-                continue;
-            }
-
-            Integer var5 = (Integer)generations.get(var4.renderer);
-
-            if (var5 == null || var5.intValue() != var4.generation)
-            {
-                continue;
-            }
-
-            generations.remove(var4.renderer);
-            --inFlight;
-            WorldRenderer var6 = var4.renderer;
-
-            if (var6.worldObj == null || var6.posX != var4.posX || var6.posY != var4.posY || var6.posZ != var4.posZ || var4.optifine && (fieldGlobalOffsetX.getInt((Object)null) != var4.offsetX || fieldGlobalOffsetZ.getInt((Object)null) != var4.offsetZ))
-            {
-                continue;
-            }
-
-            if (var4.error != null)
-            {
-                if (!loggedWorkerError)
-                {
-                    loggedWorkerError = true;
-                    KirUtil.log("A chunk failed to build on a worker thread, building it the normal way (logged once)", var4.error);
-                    var4.error.printStackTrace();
-                }
-
-                buildOnRenderThread(var6);
+                finish(renderGlobal, var4);
                 var3 = false;
-                continue;
+            }
+        }
+    }
+
+    /**
+     * Shows the urgent chunks, once all of them are built: waits for them for a moment, then leaves them for the next
+     * frame. One that takes long, or chunks that keep changing, don't hold up the others for more than URGENT_HOLD_NS.
+     */
+    private static void finishUrgent(RenderGlobal renderGlobal) throws Exception
+    {
+        // A renderer that was moved while its job waited here has a new one.
+        for (int var8 = urgentDone.size() - 1; var8 >= 0; --var8)
+        {
+            if (!isCurrent((Job)urgentDone.get(var8)))
+            {
+                urgentDone.remove(var8);
+            }
+        }
+
+        if (urgentInFlight == 0)
+        {
+            return;
+        }
+
+        long var1 = System.nanoTime() + URGENT_WAIT_NS;
+
+        while (urgentDone.size() < urgentInFlight)
+        {
+            Job var3 = (Job)urgentResults.poll(Math.max(0L, var1 - System.nanoTime()), TimeUnit.NANOSECONDS);
+
+            if (var3 == null)
+            {
+                break;
             }
 
-            long var7 = System.nanoTime();
-            apply(renderGlobal, var4);
-            uploadNs += System.nanoTime() - var7;
-            ++uploads;
-            ++builtOnWorkers;
-            var3 = false;
+            if (isCurrent(var3))
+            {
+                urgentDone.add(var3);
+            }
         }
+
+        boolean var4 = urgentDone.size() >= urgentInFlight;
+
+        for (int var5 = 0; !var4 && var5 < urgentDone.size(); ++var5)
+        {
+            var4 = System.nanoTime() - ((Job)urgentDone.get(var5)).queuedAt > URGENT_HOLD_NS;
+        }
+
+        if (var4)
+        {
+            for (int var6 = 0; var6 < urgentDone.size(); ++var6)
+            {
+                finish(renderGlobal, (Job)urgentDone.get(var6));
+            }
+
+            urgentDone.clear();
+        }
+    }
+
+    /** Whether a job is still its renderer's latest, not replaced or dropped since. */
+    private static boolean isCurrent(Job job)
+    {
+        return job.epoch == epoch && latestJobs.get(job.renderer) == job;
+    }
+
+    /** Shows a built chunk, unless its renderer was moved meanwhile (it is dirty then). */
+    private static void finish(RenderGlobal renderGlobal, Job job) throws Exception
+    {
+        forget(job);
+        WorldRenderer var2 = job.renderer;
+
+        if (var2.worldObj == null || var2.posX != job.posX || var2.posY != job.posY || var2.posZ != job.posZ || job.optifine && (fieldGlobalOffsetX.getInt((Object)null) != job.offsetX || fieldGlobalOffsetZ.getInt((Object)null) != job.offsetZ))
+        {
+            return;
+        }
+
+        if (job.error != null)
+        {
+            if (!loggedWorkerError)
+            {
+                loggedWorkerError = true;
+                KirUtil.log("A chunk failed to build on a worker thread, building it the normal way (logged once)", job.error);
+                job.error.printStackTrace();
+            }
+
+            buildOnRenderThread(var2);
+            return;
+        }
+
+        long var3 = System.nanoTime();
+        apply(renderGlobal, job);
+        uploadNs += System.nanoTime() - var3;
+        ++uploads;
+        ++builtOnWorkers;
     }
 
     /** The end of WorldRenderer.updateRenderer, with the recorded draws. Render thread. */
@@ -842,19 +994,45 @@ public class KirChunkBuilder
             var2.skipRenderPass[var5] = job.skip[var5];
         }
 
-        HashSet var8 = new HashSet(var2.tileEntityRenderers);
-        var2.tileEntityRenderers.clear();
-        var2.tileEntityRenderers.addAll(job.tileEntityRenderers);
-        List var9 = (List)fieldTileEntities.get(renderGlobal);
-        HashSet var10 = new HashSet(job.tileEntityRenderers);
-        var10.removeAll(var8);
-        var9.addAll(var10);
-        var8.removeAll(job.tileEntityRenderers);
-        var9.removeAll(var8);
+        updateTileEntities(renderGlobal, var2, job.tileEntityRenderers);
         var2.isChunkLit = true;
         fieldBytesDrawn.setInt(var2, var4);
         fieldIsInitialized.setBoolean(var2, true);
         ++WorldRenderer.chunksUpdated;
+    }
+
+    /**
+     * Changes the chunk's tile entities, and the renderer's list of all of them: only looked through if the chunk has lost
+     * some, as with thousands of chests and signs around that takes a while.
+     */
+    private static void updateTileEntities(RenderGlobal renderGlobal, WorldRenderer renderer, List tileEntities) throws Exception
+    {
+        if (renderer.tileEntityRenderers.isEmpty() && tileEntities.isEmpty())
+        {
+            return;
+        }
+
+        HashSet var3 = new HashSet(renderer.tileEntityRenderers);
+        renderer.tileEntityRenderers.clear();
+        renderer.tileEntityRenderers.addAll(tileEntities);
+        List var4 = (List)fieldTileEntities.get(renderGlobal);
+        Iterator var5 = new HashSet(tileEntities).iterator();
+
+        while (var5.hasNext())
+        {
+            Object var6 = var5.next();
+
+            // Off the old ones if it was there already; what is left of those is gone.
+            if (!var3.remove(var6))
+            {
+                var4.add(var6);
+            }
+        }
+
+        if (!var3.isEmpty())
+        {
+            var4.removeAll(var3);
+        }
     }
 
     /** Draws recorded commands the way Tessellator.draw does (OptiFine's sub-textures first). */
@@ -984,6 +1162,6 @@ public class KirChunkBuilder
     /** Chunks queued or being built now. */
     static int getPending()
     {
-        return inFlight;
+        return inFlight + urgentInFlight;
     }
 }
